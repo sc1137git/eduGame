@@ -2320,16 +2320,16 @@ var require_extension = __commonJS({
         throw new SyntaxError("Unexpected end of input");
       }
       if (end === -1) end = i;
-      const token = header.slice(start, end);
+      const token2 = header.slice(start, end);
       if (extensionName === void 0) {
-        push(offers, token, params);
+        push(offers, token2, params);
       } else {
         if (paramName === void 0) {
-          push(params, token, true);
+          push(params, token2, true);
         } else if (mustUnescape) {
-          push(params, paramName, token.replace(/\\/g, ""));
+          push(params, paramName, token2.replace(/\\/g, ""));
         } else {
-          push(params, paramName, token);
+          push(params, paramName, token2);
         }
         push(offers, extensionName, params);
       }
@@ -2364,9 +2364,9 @@ var require_websocket = __commonJS({
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes, createHash } = __require("crypto");
+    var { randomBytes: randomBytes3, createHash } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
-    var { URL } = __require("url");
+    var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
     var Receiver2 = require_receiver();
     var Sender2 = require_sender();
@@ -2884,17 +2884,17 @@ var require_websocket = __commonJS({
         );
       }
       let parsedUrl;
-      if (address instanceof URL) {
+      if (address instanceof URL2) {
         parsedUrl = address;
       } else {
         try {
-          parsedUrl = new URL(address);
+          parsedUrl = new URL2(address);
         } catch {
           throw new SyntaxError(`Invalid URL: ${address}`);
         }
       }
       if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
-        parsedUrl = new URL(parsedUrl);
+        parsedUrl = new URL2(parsedUrl);
         parsedUrl.protocol = parsedUrl.protocol === "http:" ? "ws:" : "wss:";
       }
       websocket._url = parsedUrl.href;
@@ -2918,7 +2918,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes(16).toString("base64");
+      const key = randomBytes3(16).toString("base64");
       const request = isSecure ? https.request : http2.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -3046,7 +3046,7 @@ var require_websocket = __commonJS({
           req.abort();
           let addr;
           try {
-            addr = new URL(location, address);
+            addr = new URL2(location, address);
           } catch (e) {
             const err = new SyntaxError(`Invalid URL: ${location}`);
             emitErrorAndClose(websocket, err);
@@ -3858,12 +3858,13 @@ var require_websocket_server = __commonJS({
 });
 
 // src/server.mjs
-import http from "http";
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { fileURLToPath } from "url";
-import { exec } from "child_process";
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { execFile } from "node:child_process";
 
 // node_modules/ws/wrapper.mjs
 var import_stream = __toESM(require_stream(), 1);
@@ -3877,23 +3878,22 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/sim.js
 var DT = 1 / 60;
+var countDown = (seconds, dt = DT) => dt === DT ? Math.max(0, Math.round(seconds / DT) - 1) * DT : Math.max(0, seconds - dt);
 var G = 9.81;
 var ARENA = { hx: 3.5, h: 5, hz: 7 };
 var BALL_R = 0.2;
 var RING = { y: 3, z: 5.5, tube: 0.1 };
 var RING_INNER = { easy: 0.55, std: 0.3 };
+var PEN_LIMIT = 5;
+var SHOOTOUT_LIMIT = 16;
+var GOLDEN_SECONDS = 60;
+var ROOM_MODES = ["attack", "standard"];
+var parked = (pen, id) => !!pen && id !== pen.sid && id !== pen.did;
 var GEARS = [
   { name: "慢速", tilt: 0.26, climb: 1.7, yaw: 1.9 },
   { name: "標準", tilt: 0.42, climb: 2.5, yaw: 2.6 },
   { name: "高速", tilt: 0.6, climb: 3.3, yaw: 3.3 }
 ];
-var MODES = {
-  attack: { name: "全攻擊球", desc: "六台都能得分，可以衝刺撞人" },
-  standard: { name: "標準攻守", desc: "只有前鋒能得分，犯規要罰球" },
-  free: { name: "自由練習", desc: "沒有對手，慢慢練穿環" },
-  atk: { name: "練習攻球門", desc: "球門從地上升起，一個一個穿過去" },
-  def: { name: "練習守球門", desc: "站在球門前，把飛來的球機撞開" }
-};
 var DEFAULTS = { mode: "attack", minutes: 3, sets: 1, goal: "easy", ai: 1 };
 var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 var wrap = (a) => {
@@ -3904,8 +3904,8 @@ var wrap = (a) => {
 var attackDir = (team) => team === 0 ? -1 : 1;
 var emptyInput = () => ({ t: 0, y: 0, p: 0, r: 0, b: 0, g: 1 });
 function cleanInput(i) {
-  const n = (v) => Number.isFinite(+v) ? clamp(+v, -1, 1) : 0;
-  return { t: n(i && i.t), y: n(i && i.y), p: n(i && i.p), r: n(i && i.r), b: i && i.b ? 1 : 0, g: clamp((i && i.g) | 0, 0, 2) };
+  const n = (v) => Number.isFinite(v) ? clamp(v, -1, 1) : 0;
+  return { t: n(i?.t), y: n(i?.y), p: n(i?.p), r: n(i?.r), b: i?.b === true || i?.b === 1 ? 1 : 0, g: [0, 1, 2].includes(i?.g) ? i.g : 1 };
 }
 function makeDrone(id, team, role) {
   return {
@@ -3934,12 +3934,12 @@ function makeDrone(id, team, role) {
   };
 }
 function stepDrone(d, inp, cfg, dt, ev) {
-  if (d.bench) return;
+  if (d.bench || d.off) return;
   const gear = GEARS[inp.g] || GEARS[1];
   const ctl = d.stun > 0 ? 0.12 : 1;
-  if (d.stun > 0) d.stun = Math.max(0, d.stun - dt);
+  if (d.stun > 0) d.stun = countDown(d.stun, dt);
   if (cfg.boost) {
-    if (d.bt > 0) d.bt = Math.max(0, d.bt - dt);
+    if (d.bt > 0) d.bt = countDown(d.bt, dt);
     else d.boost = Math.min(1, d.boost + dt / 4);
     if (inp.b && !d.pb && d.bt <= 0 && d.boost >= 0.999 && d.stun <= 0) {
       d.bt = 0.55;
@@ -4077,6 +4077,7 @@ var Sim = class {
     this.events = [];
     this.prev = this.drones.map(() => 0);
     this.thru = this.drones.map(() => 0);
+    this.front = [];
     this.lastHit = this.drones.map(() => ({ by: -1, t: -9 }));
     if (this.opt.mode === "free") for (let i = 1; i < 6; i++) this.drones[i].bench = true;
     this.place();
@@ -4106,13 +4107,23 @@ var Sim = class {
         stun: 0,
         wash: 0,
         armed: true,
-        ringT: 0
+        ringT: 0,
+        outT: 0,
+        saveT: 0,
+        off: false,
+        pb: 0
       });
+      this.brains[d.id] = newBrain(d);
       this.prev[d.id] = d.z;
       this.thru[d.id] = 0;
+      this.front[d.id] = true;
     }
   }
   start() {
+    this.so = null;
+    this.queue = [];
+    this.tick = 0;
+    this.events.length = 0;
     this.score = [0, 0];
     this.sets = [0, 0];
     this.setNo = 1;
@@ -4137,12 +4148,16 @@ var Sim = class {
   canScore(d) {
     return this.opt.mode !== "standard" || d.role === 0;
   }
+  eligible(d) {
+    return this.canScore(d) && (this.opt.mode === "standard" ? this.drones.every((q) => q.team !== d.team || q.armed) : d.armed);
+  }
   step() {
+    if (this.phase === "end") return;
     this.tick++;
     const dt = DT;
     if (this.phase === "count") {
       const a = Math.ceil(this.timer);
-      this.timer -= dt;
+      this.timer = countDown(this.timer);
       const b = Math.ceil(this.timer);
       if (a !== b && b > 0 && b <= 3) this.ev("beep", { n: b });
       if (this.timer <= 0) {
@@ -4152,7 +4167,7 @@ var Sim = class {
     } else if (this.phase === "play") {
       if (this.opt.mode !== "free") {
         const a = Math.ceil(this.time);
-        this.time -= dt;
+        this.time = countDown(this.time);
         const b = Math.ceil(this.time);
         if (a !== b && b > 0 && b <= 10) this.ev("tick", { n: b });
         if (this.time <= 0) {
@@ -4160,25 +4175,22 @@ var Sim = class {
           this.endRegular();
         }
       } else this.time += dt;
-    } else if (this.phase === "pen") this.stepPenaltyClock(dt);
+    } else if (this.phase === "pen") this.stepPenaltyClock();
     else if (this.phase === "pause") {
-      this.timer -= dt;
+      this.timer = countDown(this.timer);
       if (this.timer <= 0) this.next();
     }
     const live = this.phase === "play" || this.phase === "pen" && this.pen.live;
+    if (!live) return;
     for (const d of this.drones) {
-      if (d.bench) continue;
-      let inp = this.human[d.id] ? this.inputs[d.id] : live ? think(this, d, this.brains[d.id], dt) : emptyInput();
-      if (!live) inp = { ...inp, t: 0, y: 0, p: 0, r: 0, b: 0 };
-      this.applied = inp;
+      if (d.bench || d.off) continue;
+      const inp = this.human[d.id] ? this.inputs[d.id] : think(this, d, this.brains[d.id], dt);
       stepDrone(d, inp, this.cfg, dt, this.events);
     }
     this.collideDrones();
     this.wash();
-    if (live) {
-      this.checkGoals();
-      if (this.phase === "play" && this.opt.mode === "standard") this.checkRingFoul(dt);
-    }
+    this.checkGoals();
+    if (this.opt.mode === "standard" && (this.phase === "play" || this.pen?.live)) this.checkRingFoul(dt);
     if (this.phase === "play" && this.opt.mode !== "free") this.referee(dt);
     for (const d of this.drones) this.prev[d.id] = d.z;
   }
@@ -4197,11 +4209,13 @@ var Sim = class {
   }
   collideDrones() {
     const D = this.drones;
+    let touched = 0;
     for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
       const a = D[i], b = D[j];
-      if (a.bench || b.bench) continue;
+      if (a.bench || b.bench || a.off || b.off) continue;
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, dist = Math.hypot(dx, dy, dz);
       if (dist >= BALL_R * 2 || dist < 1e-5) continue;
+      touched |= 1 << i | 1 << j;
       const nx = dx / dist, ny = dy / dist, nz = dz / dist, push = (BALL_R * 2 - dist) / 2;
       a.x -= nx * push;
       a.y -= ny * push;
@@ -4211,6 +4225,7 @@ var Sim = class {
       b.z += nz * push;
       const va = a.vx * nx + a.vy * ny + a.vz * nz, vb = b.vx * nx + b.vy * ny + b.vz * nz, rel = va - vb;
       if (rel <= 0) continue;
+      const az = a.vz, bz = b.vz;
       const J = rel * 0.5 * 1.7;
       a.vx -= J * nx;
       a.vy -= J * ny;
@@ -4223,8 +4238,9 @@ var Sim = class {
       this.lastHit[j] = { by: i, t: this.tick };
       if (this.cfg.boost && a.team !== b.team && rel > 3.2) {
         const A = a.bt > 0, B = b.bt > 0;
+        const tied = A && B && Math.abs(va + vb) < 1e-9;
         const hitB = A && (!B || va > -vb), victim = hitB ? b : B ? a : null, by = hitB ? a : b;
-        if (victim && victim.stun <= 0) {
+        if (!tied && victim && victim.stun <= 0) {
           victim.stun = 0.9;
           victim.bt = 0;
           this.stats[by.id].k++;
@@ -4232,19 +4248,24 @@ var Sim = class {
         }
       }
       if (a.team !== b.team && rel > 1.4) for (const [p, q] of [[a, b], [b, a]]) {
-        const gz = -attackDir(p.team) * RING.z;
-        if (this.canScore(q) && q.armed && Math.hypot(q.x, q.y - RING.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
+        const dir = attackDir(q.team), gz = dir * RING.z;
+        if ((q === a ? az : bz) * dir <= 0 || (q.z - p.z) * dir > 1e-9) continue;
+        if (q.z * dir >= RING.z + BALL_R - 1e-9) continue;
+        if (this.eligible(q) && Math.hypot(q.x, q.y - RING.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
           p.saveT = this.tick;
           this.stats[p.id].s++;
           this.ev("save", { id: p.id });
         }
       }
     }
+    if (touched) {
+      for (const d of D) if (touched & 1 << d.id) collideArena(d, this.cfg, this.events);
+    }
   }
   wash() {
     for (const d of this.drones) d.wash = 0;
     for (const lo of this.drones) for (const hi of this.drones) {
-      if (lo === hi || lo.bench || hi.bench) continue;
+      if (lo === hi || lo.bench || hi.bench || lo.off || hi.off) continue;
       const dy = hi.y - lo.y;
       if (dy < 0.3 || dy > 1.8) continue;
       const h = Math.hypot(hi.x - lo.x, hi.z - lo.z);
@@ -4253,36 +4274,53 @@ var Sim = class {
     }
   }
   checkGoals() {
+    const crossings = [];
     for (const d of this.drones) {
-      if (d.bench) continue;
-      const dir = attackDir(d.team), gz = dir * RING.z, a = (this.prev[d.id] - gz) * dir, b = (d.z - gz) * dir;
-      const inside = Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
-      if (a < 0 && b >= 0 && inside) this.thru[d.id] = 1;
-      if (b < 0) this.thru[d.id] = 0;
-      if (this.thru[d.id] && b >= BALL_R) {
-        this.thru[d.id] = 0;
-        if (this.phase === "pen") {
-          if (d.id === this.pen.sid) this.finishPenalty(true);
-          return;
-        }
-        this.goalBy(d);
-        if (this.phase !== "play") return;
+      if (d.bench || d.off || this.pen && d.id !== this.pen.sid) continue;
+      const dir = attackDir(d.team), from = this.prev[d.id] * dir, to = d.z * dir;
+      if (to < 0 && (!d.armed || from >= 0)) {
+        crossings.push({ d, back: true, at: from <= 0 ? 0 : from / (from - to) });
       }
-      if (!d.armed && d.z * dir < 0) {
+      if (from >= RING.z + BALL_R) this.front[d.id] = false;
+      if (Math.min(from, to) <= RING.z - BALL_R) this.front[d.id] = true;
+      if (from < RING.z && to >= RING.z) {
+        this.thru[d.id] = this.front[d.id] && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      }
+      if (to < RING.z) this.thru[d.id] = false;
+      if (to >= RING.z + BALL_R) {
+        this.front[d.id] = false;
+        if (!this.thru[d.id]) continue;
+        this.thru[d.id] = false;
+        if (this.pen) return this.finishPenalty(true);
+        crossings.push({ d, back: false, at: (RING.z + BALL_R - from) / (to - from) });
+      }
+    }
+    crossings.sort((a, b) => a.at - b.at);
+    for (let start = 0; start < crossings.length; ) {
+      let end = start + 1;
+      while (end < crossings.length && crossings[end].at - crossings[start].at <= 1e-9) end++;
+      for (let i = start; i < end; i++) {
+        const { d, back } = crossings[i];
+        if (!back || d.armed) continue;
         d.armed = true;
         if (this.opt.mode !== "standard") this.ev("armed", { id: d.id });
         else if (this.drones.every((q) => q.team !== d.team || q.armed)) this.ev("armed", { id: d.team * 3, team: d.team });
       }
+      for (let i = start; i < end; i++) {
+        const { d, back, at } = crossings[i];
+        if (!back) this.goalBy(d, at);
+      }
+      if (this.over && this.score[0] !== this.score[1]) return this.closeSet();
+      start = end;
     }
   }
-  goalBy(d) {
+  goalBy(d, at = 1) {
     if (!this.canScore(d)) {
       this.ev("nogoal", { id: d.id, why: "role" });
       return;
     }
     const std = this.opt.mode === "standard";
-    const ok = std ? this.drones.every((q) => q.team !== d.team || q.armed) : d.armed;
-    if (!ok) {
+    if (!this.eligible(d)) {
       this.ev("nogoal", { id: d.id, why: "arm" });
       if (std) this.foul(d, "early");
       return;
@@ -4291,32 +4329,45 @@ var Sim = class {
     this.stats[d.id].g++;
     this.ev("goal", { id: d.id, team: d.team });
     if (std) {
-      for (const q of this.drones) if (q.team === d.team) q.armed = q.z * attackDir(q.team) < 0;
+      for (const q of this.drones) if (q.team === d.team) {
+        const z0 = this.prev[q.id], dir = attackDir(q.team);
+        const z = (z0 + (q.z - z0) * at) * dir;
+        q.armed = z < 0 || Math.abs(z) <= 1e-9 && (q.z - z0) * dir < 0;
+      }
     } else d.armed = false;
-    if (this.over) {
-      this.closeSet();
-    }
   }
   foul(d, why) {
+    const to = 1 - d.team, awarded = this.pens[to] < PEN_LIMIT;
     this.stats[d.id].f++;
-    this.pens[1 - d.team]++;
-    this.ev("foul", { id: d.id, why, to: 1 - d.team });
+    if (awarded) this.pens[to]++;
+    this.ev("foul", { id: d.id, why, to, awarded });
   }
   checkRingFoul(dt) {
     for (const d of this.drones) {
-      if (d.role === 0) continue;
+      if (d.role === 0 || d.off || d.bench) continue;
       const gz = -attackDir(d.team) * RING.z;
       const inRing = Math.abs(d.z - gz) < 0.22 && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      if (d.ringT < 0) {
+        d.ringT = -countDown(-d.ringT, dt) || 0;
+        continue;
+      }
       if (!inRing) {
-        if (d.ringT > 0) d.ringT = Math.max(0, d.ringT - dt * 2);
+        d.ringT = Math.max(0, d.ringT - dt * 2);
         continue;
       }
       const was = d.ringT;
       d.ringT += dt;
       if (was < 0.4 && d.ringT >= 0.4) this.ev("warn", { id: d.id });
-      if (d.ringT >= 1.5) {
-        d.ringT = -2;
-        this.foul(d, "ring");
+      if (d.ringT >= 1.5 - 1e-9) {
+        if (this.pen) {
+          d.ringT = 0;
+          const side = this.drones[this.pen.sid].x >= 0 ? -1 : 1;
+          Object.assign(d, { x: side * (this.cfg.inner + 0.65), z: gz, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0 });
+          this.ev("pushed", { id: d.id });
+        } else {
+          d.ringT = -2;
+          this.foul(d, "ring");
+        }
       }
     }
   }
@@ -4326,7 +4377,7 @@ var Sim = class {
     if (this.opt.mode === "attack") {
       if (this.score[0] === this.score[1] && !this.over) {
         this.over = true;
-        this.time = 60;
+        this.time = GOLDEN_SECONDS;
         this.ev("golden");
         return;
       }
@@ -4334,21 +4385,21 @@ var Sim = class {
       return;
     }
     this.queue = [];
-    for (const t of [0, 1]) for (let i = 0; i < Math.min(5, this.pens[t]); i++) this.queue.push({ team: t, so: false });
+    for (const t of [0, 1]) for (let i = 0; i < Math.min(PEN_LIMIT, this.pens[t]); i++) this.queue.push({ team: t, so: false });
     this.afterPenalties();
   }
   afterPenalties() {
     if (this.queue.length) return this.startPenalty(this.queue.shift());
-    const last2 = this.opt.sets === 1 || this.setNo >= this.opt.sets;
+    const last = this.opt.sets === 1 || this.setNo >= this.opt.sets;
     const s = [...this.sets];
     if (this.score[0] !== this.score[1]) s[this.score[0] > this.score[1] ? 0 : 1]++;
-    if (last2 && s[0] === s[1]) {
+    if (last && s[0] === s[1]) {
       if (!this.so) {
         this.so = { n: 0, g: [0, 0] };
         this.ev("shootout");
       }
-      const o = this.so, even = o.n % 2 === 0, left = Math.max(0, 6 - o.n);
-      const decided = even && o.n >= 6 && o.g[0] !== o.g[1] || left > 0 && Math.abs(o.g[0] - o.g[1]) > Math.ceil(left / 2) || o.n >= 16;
+      const o = this.so;
+      const decided = o.n >= 6 && o.n % 2 === 0 && o.g[0] !== o.g[1] || o.n >= SHOOTOUT_LIMIT;
       if (!decided) {
         const team = o.n % 2;
         o.n++;
@@ -4363,16 +4414,17 @@ var Sim = class {
     this.place();
     for (const d of this.drones) {
       const own = -attackDir(d.team);
+      d.off = parked(this.pen, d.id);
       if (d.id === this.pen.sid) Object.assign(d, { x: 0, y: 1.8, z: 0 });
       else if (d.id === this.pen.did) Object.assign(d, { x: 0, y: RING.y, z: own * (RING.z - 1.1) });
-      else Object.assign(d, { x: d.role === 2 ? 3 : -3, z: -attackDir(d.team) * 1 * (d.team === q.team ? 3 : 0.9) });
+      else Object.assign(d, { x: d.role === 2 ? 3 : -3, z: own * (d.team === q.team ? 3 : 0.9) });
       this.prev[d.id] = d.z;
     }
     this.ev("penalty", { team: q.team, so: q.so ? 1 : 0 });
   }
-  stepPenaltyClock(dt) {
+  stepPenaltyClock() {
     const p = this.pen;
-    p.t -= dt;
+    p.t = countDown(p.t);
     if (p.done) {
       if (p.t <= 0) this.afterPenalties();
       return;
@@ -4406,6 +4458,7 @@ var Sim = class {
     const need = Math.floor(this.opt.sets / 2) + 1;
     let over = this.setNo >= this.opt.sets || this.sets[0] >= need || this.sets[1] >= need;
     this.pen = null;
+    for (const d of this.drones) d.off = false;
     if (over) {
       this.winner = this.opt.sets === 1 ? w : this.sets[0] > this.sets[1] ? 0 : this.sets[1] > this.sets[0] ? 1 : -1;
       if (this.winner < 0 && this.so && this.so.g[0] !== this.so.g[1]) this.winner = this.so.g[0] > this.so.g[1] ? 0 : 1;
@@ -4474,19 +4527,13 @@ function think(sim, d, b, dt) {
   return inp;
 }
 function decide(sim, d, b, sk) {
-  const dir = attackDir(d.team), gz = dir * RING.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench);
+  const dir = attackDir(d.team), gz = dir * RING.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench && !q.off);
   const err = () => (Math.random() - 0.5) * 2 * sk.err;
   b.fast = false;
   b.ram = false;
   b.face = null;
   b.guard = false;
   const std = sim.opt.mode === "standard", pen = sim.phase === "pen";
-  if (pen && d.id !== sim.pen.sid && d.id !== sim.pen.did) {
-    b.tx = d.x;
-    b.ty = 0.4;
-    b.tz = d.z;
-    return;
-  }
   if (!d.armed) b.was = false;
   const teamArmed = std ? sim.drones.every((q) => q.team !== d.team || q.armed) : d.armed;
   if (std && !pen && !teamArmed && d.z * dir > -0.3) return goHome(d, b, dir);
@@ -4646,368 +4693,542 @@ function defend(sim, d, b, dir, foes, err) {
   }
 }
 
-// src/server.mjs
-var here = path.dirname(fileURLToPath(import.meta.url));
-var PORT = +process.env.PORT || 8080;
-var KEEP = 25e3;
-var MAXROOM = 12;
-var page = () => fs.readFileSync(path.join(here, "game.html"));
-var html = page();
-var ips = () => {
-  const o = [];
-  for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l) if (i.family === "IPv4" && !i.internal && !i.address.startsWith("169.254.")) o.push([/vethernet|wsl|virtual|vmware|docker|tailscale|zerotier|vpn|tap|tun|loopback/i.test(n) ? 1 : 0, i.address]);
-  return o.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-};
-var srv = http.createServer((q, r) => {
-  const u = q.url.split("?")[0];
-  if (u === "/" || u === "/host") {
-    r.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
-    return r.end(html);
-  }
-  r.writeHead(404);
-  r.end();
-});
-var wss = new import_websocket_server.default({ server: srv, maxPayload: 4096, perMessageDeflate: false });
-var clients = /* @__PURE__ */ new Set();
-var rooms = /* @__PURE__ */ new Map();
-var rid = 1;
-var str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, "").trim().slice(0, n);
-var send = (c, o) => {
-  if (c.ws.readyState === 1) c.ws.send(typeof o === "string" ? o : JSON.stringify(o));
-};
-var pick = (v, ok, d) => ok.includes(v) ? v : d;
-var cleanOpt = (o = {}) => ({ mode: pick(o.mode, Object.keys(MODES).filter((m) => m !== "free"), DEFAULTS.mode), minutes: pick(+o.minutes, [1, 2, 3, 5], DEFAULTS.minutes), sets: pick(+o.sets, [1, 3], 1), goal: pick(o.goal, ["easy", "std"], "easy"), ai: pick(+o.ai, [0, 1, 2], 1) });
+// src/room.mjs
+import { randomBytes } from "node:crypto";
+var BOTS = ["小隼", "阿鷹", "麻雀", "白鷺", "藍鵲", "黑鳶"];
+var INPUT_TTL = 250;
+var token = () => randomBytes(24).toString("base64url");
+function neutral(c) {
+  c.q = [];
+  c.last = emptyInput();
+  c.lastAt = -Infinity;
+}
 var Room = class {
-  constructor(name, opt) {
-    this.id = rid++;
+  constructor(id, name, opt, keep, onChange) {
+    this.id = id;
+    this.uid = token();
     this.name = name;
     this.opt = opt;
+    this.keep = keep;
+    this.onChange = onChange;
     this.slots = new Array(6).fill(null);
+    this.members = /* @__PURE__ */ new Set();
+    this.order = 0;
+    this.idle = performance.now();
     this.state = "lobby";
+    this.game = null;
     this.sim = null;
-    this.born = Date.now();
-  }
-  names() {
-    const b = ["小隼", "阿鷹", "麻雀", "白鷺", "藍鵲", "黑鳶"];
-    return this.slots.map((c, i) => c ? c.name : b[i]);
   }
   owner() {
-    return this.slots.filter(Boolean).sort((a, b) => a.joined - b.joined).find((c) => !c.off) || null;
-  }
-  members() {
-    return [...clients].filter((c) => c.room === this);
+    return this.slots.filter((c) => c && !c.off).sort((a, b) => a.joined - b.joined)[0] || null;
   }
   info() {
-    const o = this.owner();
-    return { id: this.id, name: this.name, opt: this.opt, state: this.state, names: this.names(), slots: this.slots.map((c) => c ? { n: c.name, off: c.off ? 1 : 0 } : 0), owner: o ? this.slots.indexOf(o) : -1, score: this.sim ? this.sim.score : [0, 0] };
+    return {
+      id: this.id,
+      uid: this.uid,
+      name: this.name,
+      opt: this.opt,
+      state: this.state,
+      game: this.game,
+      names: this.state === "play" ? this.driverNames() : this.slots.map((c, i) => c?.name || BOTS[i]),
+      slots: this.slots.map((c) => c ? { n: c.name, off: c.off ? 1 : 0 } : 0),
+      owner: this.slots.indexOf(this.owner() ?? void 0),
+      score: this.sim?.score || [0, 0]
+    };
+  }
+  notify(c, info = this.info()) {
+    const me = this.slots.indexOf(c);
+    c.send({ t: "room", r: info, me, seat: me >= 0 ? c.tok : void 0 });
   }
   push() {
-    const i = this.info();
-    for (const c of this.members()) send(c, { t: "room", r: i, me: this.slots.indexOf(c) });
-    lobby();
+    const info = this.info();
+    for (const c of this.members) this.notify(c, info);
+    this.onChange();
+  }
+  attach(c) {
+    c.room = this;
+    this.members.add(c);
+  }
+  take(c, slot) {
+    if (this.state === "play" || c.room && c.room !== this || c.host) return false;
+    const old = this.slots.indexOf(c);
+    if (slot == null) {
+      if (old >= 0) return false;
+      const count = (t) => this.slots.slice(t * 3, t * 3 + 3).filter(Boolean).length;
+      const side = count(0) <= count(1) ? 0 : 1;
+      slot = [0, 1, 2].map((i) => side * 3 + i).find((i) => !this.slots[i]);
+    }
+    if (!Number.isInteger(slot) || slot < 0 || slot >= 6 || this.slots[slot]) return false;
+    if (old >= 0) this.slots[old] = null;
+    else {
+      c.confirmed = false;
+      c.priorSeat = null;
+      c.joined = ++this.order;
+      c.tok = token();
+      this.attach(c);
+    }
+    this.slots[slot] = c;
+    this.idle = null;
+    this.push();
+    return true;
+  }
+  watch(c) {
+    if (c.room || this.state === "lobby") return false;
+    this.attach(c);
+    this.notify(c);
+    this.enterGame(c);
+    return true;
+  }
+  driverNames() {
+    return this.drivers.map((d) => d.row.n);
+  }
+  enterGame(c) {
+    c.send({ t: "go", game: this.game, opt: this.sim.opt, names: this.driverNames() });
+    if (this.final) c.send({ ...this.final, e: [], a: 0 });
+  }
+  detach(c, reserve = false, now = performance.now()) {
+    const i = this.slots.indexOf(c);
+    this.members.delete(c);
+    c.room = null;
+    if (i < 0) return;
+    this.driver(i, null);
+    neutral(c);
+    if (reserve) c.off = now;
+    else this.slots[i] = null;
+    if (!this.slots.some(Boolean)) this.idle = now;
+    this.push();
+  }
+  restore(c, i) {
+    const old = this.slots[i];
+    if (!old?.off || c.room || c.host) return false;
+    c.name = old.name;
+    c.joined = old.joined;
+    c.tok = token();
+    this.slots[i] = c;
+    this.attach(c);
+    this.driver(i, c);
+    this.push();
+    if (this.state === "play" || this.state === "end" && this.participants[i] === c.joined) this.enterGame(c);
+    return true;
+  }
+  // 比賽中禁止新玩家補位，同一席最多兩筆紀錄（原玩家與代打電腦）。
+  // 交接時只歸入這一段的增量，球機統計仍由 Sim 負責。
+  tally(i) {
+    const last = this.drivers[i];
+    if (!last) return;
+    for (const k of ["g", "s", "k", "f"]) last.row[k] += this.sim.stats[i][k] - last.at[k];
+  }
+  driver(i, c) {
+    if (this.state !== "play") return;
+    if (c) {
+      this.participants[i] = c.joined;
+      neutral(c);
+      c.ack = c.seq = 0;
+    }
+    const key = i * 2 + (c ? 0 : 1);
+    const row = this.rows[key] ??= { i, n: c?.name || BOTS[i], bot: !c, g: 0, s: 0, k: 0, f: 0 };
+    if (this.drivers[i]?.row !== row) {
+      this.tally(i);
+      this.drivers[i] = { row, at: { ...this.sim.stats[i] } };
+    }
+    this.sim.human[i] = !!c;
+    this.sim.inputs[i] = emptyInput();
   }
   start() {
-    this.sim = new Sim(this.opt);
+    if (this.state === "play") return;
     this.state = "play";
-    this.slots.forEach((c, i) => {
-      this.sim.human[i] = !!(c && !c.off);
-      if (c) {
-        c.q = [];
-        c.ack = 0;
-        c.last = emptyInput();
-      }
-    });
-    this.sim.start();
+    this.game = token();
+    this.final = null;
+    this.rows = [];
+    this.participants = [];
+    this.drivers = [];
     this.ev = [];
+    this.sim = new Sim(this.opt);
+    this.sim.start();
+    this.slots.forEach((c, i) => this.driver(i, c && !c.off ? c : null));
     this.push();
-    for (const c of this.members()) send(c, { t: "go" });
+    for (const c of this.members) this.enterGame(c);
   }
   stop() {
+    for (const c of this.members) if (!this.slots.includes(c)) {
+      this.detach(c);
+      c.send({ t: "watchEnd", uid: this.uid });
+    }
     this.state = "lobby";
-    this.sim = null;
+    this.sim = this.game = this.final = this.participants = this.drivers = this.rows = this.ev = null;
     this.push();
   }
-  step() {
+  input(c, m, now = performance.now()) {
+    if (this.state !== "play" || this.game !== m.game || !this.slots.includes(c) || c.off || !Number.isSafeInteger(m.q) || m.q <= c.seq) return;
+    c.seq = m.q;
+    if (m.t === "neutral") {
+      neutral(c);
+      c.ack = m.q;
+      return;
+    }
+    if (now - c.lastAt > INPUT_TTL) neutral(c);
+    c.lastAt = now;
+    if (c.q.length >= 30) c.q.shift();
+    c.q.push([m.q, cleanInput(m.i)]);
+  }
+  step(now = performance.now()) {
+    if (this.state !== "play") return;
     const s = this.sim;
-    if (!s) return;
     this.slots.forEach((c, i) => {
       if (!c || c.off) return;
+      if (c.lastAt !== -Infinity && now - c.lastAt > INPUT_TTL) neutral(c);
       if (c.q.length > 5) c.q.splice(0, c.q.length - 3);
       const q = c.q.shift();
-      if (q) {
-        c.ack = q[0];
-        c.last = q[1];
-      }
+      if (q) [c.ack, c.last] = q;
       s.inputs[i] = c.last;
     });
+    const [red, blue] = s.score;
     s.step();
-    if (s.events.length) {
-      this.ev.push(...s.events);
-      s.events.length = 0;
+    if (red !== s.score[0] || blue !== s.score[1]) this.onChange();
+    for (const e of s.events) {
+      if (["goal", "save", "foul", "stun", "recall"].includes(e.k)) {
+        e.name = this.drivers[e.id].row.n;
+        if (e.k === "stun") e.byName = this.drivers[e.by].row.n;
+      }
+      this.ev.push(e);
     }
-    if (s.tick % 2 === 0) {
-      const sn = s.snapshot();
-      sn.t = "s";
-      sn.k = s.tick;
-      sn.e = this.ev;
-      const body = JSON.stringify(sn).slice(0, -1);
-      this.ev = [];
-      for (const c of this.members()) if (c.ws.bufferedAmount < 2e5) send(c, body + ',"a":' + (c.ack || 0) + "}");
-    }
-    if (s.phase === "end" && this.state === "play") {
+    s.events.length = 0;
+    const ended = s.phase === "end";
+    if (!ended && s.tick % 2 !== 0) return;
+    const sn = { ...s.snapshot(), t: "s", game: this.game, k: s.tick, e: this.ev };
+    this.ev = [];
+    if (ended) {
+      this.drivers.forEach((_, i) => this.tally(i));
+      sn.rows = this.rows.filter(Boolean);
       this.state = "end";
-      this.push();
+      this.final = sn;
+    }
+    const body = JSON.stringify(sn).slice(0, -1);
+    for (const c of this.members) c.send(body + ',"a":' + (c.ack || 0) + "}", !ended);
+    if (ended) this.push();
+  }
+};
+
+// src/server.mjs
+var MAX_ROOMS = 12;
+var MAX_CLIENTS = 160;
+var INPUT_LIMIT = 150;
+var CONTROL_LIMIT = 12;
+var ips = () => {
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) for (const addr of list || []) {
+    if (addr.family === "IPv4" && !addr.internal && !addr.address.startsWith("169.254.")) {
+      const virtual = /vethernet|wsl|virtual|vmware|docker|tailscale|zerotier|vpn|tap|tun|loopback/i.test(name);
+      out.push([Number(virtual), addr.address]);
     }
   }
+  return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 };
-var dirty = false;
-var lobby = () => {
-  dirty = true;
-};
-setInterval(() => {
-  if (!dirty) return;
-  dirty = false;
-  const m = JSON.stringify({ t: "rooms", l: [...rooms.values()].map((r) => r.info()), n: [...clients].filter((c) => c.hello && !c.host).length });
-  for (const c of clients) if (c.hello && (!c.room || c.host)) send(c, m);
-}, 200);
-function leave(c) {
-  const r = c.room;
-  c.room = null;
-  if (!r) return;
-  const i = r.slots.indexOf(c);
-  if (i >= 0) {
-    r.slots[i] = null;
-    if (r.sim) r.sim.human[i] = false;
-  }
-  r.push();
-  if (!r.slots.some(Boolean) && !r.keep) {
-    r.idle = Date.now();
-  }
-  lobby();
+var local = (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
+var str = (v, n) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, n) : "";
+var pick = (v, ok, d) => ok.includes(v) ? v : d;
+function cleanOpt(o) {
+  return {
+    mode: pick(o?.mode, ROOM_MODES, DEFAULTS.mode),
+    minutes: pick(o?.minutes, [1, 2, 3, 5], DEFAULTS.minutes),
+    sets: pick(o?.sets, [1, 3], 1),
+    goal: pick(o?.goal, ["easy", "std"], "easy"),
+    ai: pick(o?.ai, [0, 1, 2], 1)
+  };
 }
-function take(c, r, slot) {
-  slot = pick(slot | 0, [0, 1, 2, 3, 4, 5], 0);
-  if (r.slots[slot] && r.slots[slot] !== c) {
-    slot = r.slots.findIndex((x) => !x);
-    if (slot < 0) return send(c, { t: "msg", m: "這個房間已經滿了，可以改成觀戰。" });
-  }
-  const old = r.slots.indexOf(c);
-  if (old >= 0) {
-    r.slots[old] = null;
-    if (r.sim) r.sim.human[old] = false;
-  } else if (c.room) leave(c);
-  c.room = r;
-  c.joined = c.joined && old >= 0 ? c.joined : Date.now();
-  r.slots[slot] = c;
-  c.q = [];
-  c.ack = 0;
-  c.last = emptyInput();
-  if (r.sim) r.sim.human[slot] = true;
-  r.push();
-}
-wss.on("connection", (ws, q) => {
-  const ip = q.socket.remoteAddress || "";
-  const c = { ws, name: "飛手", local: /^(::1|127\.|::ffff:127\.)/.test(ip), q: [], ack: 0, last: emptyInput(), room: null };
-  clients.add(c);
-  ws.isAlive = true;
-  ws.on("pong", () => {
-    ws.isAlive = true;
+function createClassroom({
+  html = fs.readFileSync(new URL("./game.html", import.meta.url)),
+  keepMs = 25e3,
+  idleMs = 5e3
+} = {}) {
+  const clients = /* @__PURE__ */ new Set(), rooms = /* @__PURE__ */ new Map();
+  const code = randomBytes2(5).toString("hex").toUpperCase();
+  const addresses = ips();
+  const hosts = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", os.hostname().toLowerCase(), ...addresses]);
+  let nextId = 1, dirty = false;
+  const lobby = () => {
+    dirty = true;
+  };
+  const port = () => srv.address().port;
+  const suffix = () => port() === 80 ? "" : ":" + port();
+  const validHost = (req) => {
+    const host = req.headers.host?.toLowerCase();
+    if (!host) return false;
+    const name = host.split(":")[0];
+    if (!hosts.has(name) || host !== name + suffix()) return false;
+    return !["localhost", "127.0.0.1"].includes(name) || local(req);
+  };
+  const srv = http.createServer((req, res) => {
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    const route = req.url.split("?")[0];
+    if (!validHost(req) || route === "/host" && !local(req)) {
+      res.writeHead(403);
+      return res.end("請在執行伺服器的電腦使用老師網址。");
+    }
+    if ((req.method === "GET" || req.method === "HEAD") && (route === "/" || route === "/host")) {
+      return res.end(html);
+    }
+    res.writeHead(404);
+    res.end();
   });
-  ws.on("error", () => {
+  const wss = new import_websocket_server.default({
+    server: srv,
+    path: "/",
+    maxPayload: 4096,
+    perMessageDeflate: false,
+    verifyClient: ({ req, origin }) => clients.size < MAX_CLIENTS && validHost(req) && origin === "http://" + req.headers.host.toLowerCase()
   });
-  ws.on("message", (d) => {
-    let m;
-    try {
-      m = JSON.parse(d);
-    } catch {
+  function hello(c, m) {
+    if (m.host === true && (!c.local || m.code !== code)) {
+      c.send({ t: "denied" });
+      c.ws.close(1008);
       return;
     }
-    if (!m || typeof m !== "object") return;
-    try {
-      handle(c, m);
-    } catch (e) {
-      console.error("訊息處理失敗", e.message);
+    c.host = m.host === true;
+    c.name = str(m.name, 10) || "飛手";
+    c.hello = true;
+    const resume = m.resume;
+    const r = rooms.get(resume?.id);
+    let status = resume ? "lost" : "fresh", seat = -1;
+    if (r && r.uid === resume.uid) {
+      if (resume.watch === true) {
+        if (r.state !== "lobby" && !resume.leave) status = "watch";
+      } else if (!c.host && typeof resume.seat === "string") {
+        seat = r.slots.findIndex((x) => x && (x.tok === resume.seat || x.priorSeat === resume.seat));
+        const previous = r.slots[seat];
+        if (previous && !previous.off) status = "busy";
+        else if (previous && performance.now() - previous.off < keepMs) {
+          if (resume.leave) {
+            r.detach(previous);
+            status = "left";
+          } else status = "seat";
+        }
+      }
     }
-  });
-  ws.on("close", () => {
-    clients.delete(c);
+    c.send({
+      t: "hi",
+      host: c.host,
+      status,
+      urls: c.host ? (srv.address().address === "127.0.0.1" ? ["127.0.0.1"] : addresses).map((ip) => "http://" + ip + suffix()) : []
+    });
+    if (status === "seat") {
+      c.priorSeat = resume.seat;
+      r.restore(c, seat);
+    }
+    if (status === "watch") r.watch(c);
+    lobby();
+  }
+  function closeRoom(r) {
+    rooms.delete(r.id);
+    for (const x of r.members) {
+      x.room = null;
+      x.tok = null;
+      x.send({ t: "closed", uid: r.uid });
+    }
+    r.members.clear();
+    lobby();
+  }
+  function handle(c, m) {
+    if (!c.hello) return m.t === "hello" ? hello(c, m) : void 0;
     const r = c.room;
-    if (!r) return lobby();
-    const i = r.slots.indexOf(c);
-    if (i < 0) return lobby();
-    c.off = Date.now();
-    if (r.sim) r.sim.human[i] = false;
-    r.push();
-  });
-});
-function handle(c, m) {
-  const r = c.room, inSlot = r && r.slots.includes(c), boss = c.local && c.host;
-  switch (m.t) {
-    case "i":
-      if (inSlot && r.sim && Number.isFinite(m.q) && c.q.length < 30) c.q.push([m.q, cleanInput(m.i)]);
-      return;
-    case "hello": {
-      c.name = str(m.name, 10) || "飛手";
-      c.tok = str(m.tok, 40);
-      c.hello = true;
-      c.host = !!m.host && c.local;
-      send(c, { t: "hi", host: c.host, urls: c.host ? ips().map((i) => `http://${i}:${PORT}`) : [] });
-      if (c.tok) for (const rm of rooms.values()) {
-        const i = rm.slots.findIndex((x) => x && x.tok === c.tok && x !== c);
-        if (i >= 0) {
-          const o = rm.slots[i];
-          clients.delete(o);
-          o.room = null;
-          try {
-            o.ws.close();
-          } catch {
-          }
-          c.joined = o.joined;
-          c.room = rm;
-          rm.slots[i] = c;
-          if (rm.sim) {
-            rm.sim.human[i] = true;
-          }
-          rm.push();
-          if (rm.sim) send(c, { t: "go" });
-          break;
+    const boss = c.local && c.host;
+    const target = boss ? rooms.get(m.id) : r;
+    const manage = target && (boss || target.owner() === c);
+    const msg = (message) => c.send({ t: "msg", m: message });
+    switch (m.t) {
+      case "confirmSeat":
+        if (r && c.tok && m.seat === c.tok) {
+          c.confirmed = true;
+          c.priorSeat = null;
         }
+        return;
+      case "name":
+        if (!r) c.name = str(m.name, 10) || "飛手";
+        return;
+      case "i":
+      case "neutral":
+        return r?.input(c, m);
+      case "create": {
+        if (r) return;
+        if (rooms.size >= MAX_ROOMS) return msg("最多同時開 " + MAX_ROOMS + " 個房間。");
+        const id = nextId++;
+        const n = new Room(id, str(m.name, 14) || "第 " + id + " 場", cleanOpt(m.opt), boss, lobby);
+        rooms.set(id, n);
+        if (!boss) n.take(c, Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 6 ? m.slot : 0);
+        return lobby();
       }
-      return lobby();
-    }
-    case "create": {
-      if (rooms.size >= MAXROOM) return send(c, { t: "msg", m: `最多同時開 ${MAXROOM} 個房間。` });
-      const n = new Room(str(m.name, 14) || `第 ${rid} 場`, cleanOpt(m.opt));
-      n.keep = boss;
-      rooms.set(n.id, n);
-      if (!boss) take(c, n, m.slot);
-      return lobby();
-    }
-    case "join": {
-      const n = rooms.get(m.id);
-      if (!n) return send(c, { t: "msg", m: "這個房間已經關閉了。" });
-      let s = m.slot;
-      if (s == null) {
-        const cnt = (t2) => n.slots.slice(t2 * 3, t2 * 3 + 3).filter(Boolean).length, t = cnt(0) <= cnt(1) ? 0 : 1;
-        s = [0, 1, 2].map((x) => x + t * 3).find((x) => !n.slots[x]);
-      }
-      return take(c, n, s);
-    }
-    case "slot":
-      if (inSlot && r.state !== "play") {
-        if (r.slots[m.slot | 0]) return;
-        take(c, r, m.slot);
-      }
-      return;
-    case "watch": {
-      const n = rooms.get(m.id);
-      if (!n) return;
-      if (c.room !== n) {
-        if (r) leave(c);
-        c.room = n;
-      }
-      send(c, { t: "room", r: n.info(), me: -1 });
-      if (n.sim) send(c, { t: "go" });
-      return;
-    }
-    case "leave":
-      leave(c);
-      return;
-    case "opt": {
-      const n = boss ? rooms.get(m.id) : r;
-      if (n && n.state !== "play" && (boss || n.owner() === c)) {
-        n.opt = cleanOpt(m.opt);
-        n.push();
-      }
-      return;
-    }
-    case "start": {
-      const n = boss ? rooms.get(m.id) : r;
-      if (n && n.state !== "play" && (boss || n.owner() === c)) n.start();
-      return;
-    }
-    case "startall":
-      if (boss) {
-        for (const n of rooms.values()) if (n.state !== "play" && n.slots.some(Boolean)) n.start();
-      }
-      return;
-    case "stop": {
-      const n = boss ? rooms.get(m.id) : r;
-      if (n && (boss || n.owner() === c)) n.stop();
-      return;
-    }
-    case "close":
-      if (boss && rooms.has(m.id)) {
+      case "join": {
+        if (r || boss) return;
         const n = rooms.get(m.id);
-        rooms.delete(m.id);
-        for (const x of n.members()) {
-          x.room = null;
-          send(x, { t: "closed" });
-        }
-        lobby();
+        if (!n) return msg("這個房間已經關閉了。");
+        if (n.state === "play") return msg("比賽已經開始，請先觀戰。");
+        if (!n.take(c, m.slot)) msg("座位已有人，請換一個空位。");
+        return;
       }
-      return;
-    case "ping":
-      send(c, { t: "pong", n: m.n });
-      return;
+      case "slot":
+        if (r && r.slots.includes(c) && Number.isInteger(m.slot)) r.take(c, m.slot);
+        return;
+      case "watch":
+        if (!rooms.get(m.id)?.watch(c)) msg("目前無法觀戰，請等比賽開始。");
+        return;
+      case "leave":
+        if (r && m.uid === r.uid) {
+          r.detach(c);
+          c.tok = null;
+          lobby();
+        }
+        if (typeof m.uid === "string") c.send({ t: "left", uid: m.uid });
+        return;
+      case "opt":
+        if (manage && target.state !== "play") {
+          target.opt = cleanOpt(m.opt);
+          target.push();
+        }
+        return;
+      case "start":
+        if (manage) target.start();
+        return;
+      case "startall":
+        if (boss) {
+          for (const n of rooms.values()) if (n.slots.some((p) => p && !p.off)) n.start();
+        }
+        return;
+      case "stop":
+        if (manage) target.stop();
+        return;
+      case "close":
+        if (boss && target) closeRoom(target);
+        return;
+    }
   }
-}
-var last = performance.now();
-var acc = 0;
-setInterval(() => {
-  const n = performance.now();
-  acc = Math.min(acc + (n - last) / 1e3, 0.1);
-  last = n;
-  while (acc >= 1 / 60) {
-    acc -= 1 / 60;
-    for (const r of rooms.values()) r.step();
-  }
-}, 4);
-setInterval(() => {
-  const now = Date.now();
-  for (const r of [...rooms.values()]) {
-    let ch = false;
-    r.slots.forEach((c, i) => {
-      if (c && c.off && now - c.off > KEEP) {
-        r.slots[i] = null;
-        ch = true;
+  wss.on("connection", (ws, req) => {
+    const c = {
+      ws,
+      name: "飛手",
+      room: null,
+      local: local(req),
+      alive: true,
+      since: performance.now(),
+      inputs: 0,
+      controls: 0,
+      send(data, replaceable = false) {
+        if (ws.readyState !== 1) return;
+        if (ws.bufferedAmount > 512e3) return ws.terminate();
+        if (replaceable && ws.bufferedAmount > 128e3) return;
+        ws.send(typeof data === "string" ? data : JSON.stringify(data));
+      }
+    };
+    clients.add(c);
+    const deadline = setTimeout(() => {
+      if (!c.hello) ws.terminate();
+    }, 8e3);
+    ws.on("pong", () => {
+      c.alive = true;
+    });
+    ws.on("error", () => ws.terminate());
+    ws.on("message", (data, binary) => {
+      if (ws.readyState !== 1) return;
+      const now = performance.now();
+      if (now - c.since >= 1e3) {
+        c.since = now;
+        c.inputs = c.controls = 0;
+      }
+      if (++c.inputs > INPUT_LIMIT) return ws.close(1008);
+      if (binary) return;
+      let m;
+      try {
+        m = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (!m || typeof m.t !== "string" || Array.isArray(m)) return;
+      if (m.t !== "i" && m.t !== "neutral" && m.t !== "leave" && ++c.controls > CONTROL_LIMIT) {
+        return ws.close(1008);
+      }
+      try {
+        handle(c, m);
+      } catch (e) {
+        console.error("訊息處理失敗", e.message);
       }
     });
-    if (ch) r.push();
-    if (!r.keep && !r.slots.some(Boolean) && now - r.born > 5e3) {
-      rooms.delete(r.id);
-      for (const x of r.members()) {
-        x.room = null;
-        send(x, { t: "closed" });
-      }
+    ws.on("close", () => {
+      clearTimeout(deadline);
+      clients.delete(c);
+      c.room?.detach(c, !!(c.confirmed || c.priorSeat));
       lobby();
+    });
+  });
+  const timers = [];
+  const every = (ms, f) => timers.push(setInterval(f, ms));
+  let last = performance.now(), acc = 0;
+  every(4, () => {
+    const now = performance.now();
+    acc = Math.min(acc + (now - last) / 1e3, 0.1);
+    last = now;
+    while (acc >= 1 / 60) {
+      acc -= 1 / 60;
+      for (const r of rooms.values()) r.step(now);
     }
-  }
-}, 2e3);
-setInterval(() => {
-  for (const c of clients) {
-    if (!c.ws.isAlive) {
-      c.ws.terminate();
-      continue;
+  });
+  every(200, () => {
+    if (!dirty) return;
+    dirty = false;
+    const msg = JSON.stringify({
+      t: "rooms",
+      l: Array.from(rooms.values(), (r) => r.info()),
+      n: [...clients].filter((c) => c.hello && !c.host).length
+    });
+    for (const c of clients) if (c.hello && (!c.room || c.host)) c.send(msg);
+  });
+  every(500, () => {
+    const now = performance.now();
+    for (const r of rooms.values()) {
+      for (const c of r.slots) if (c?.off && now - c.off >= keepMs) r.detach(c, false, now);
+      if (!r.keep && r.idle != null && now - r.idle > idleMs) closeRoom(r);
     }
-    c.ws.isAlive = false;
-    c.ws.ping();
+  });
+  every(8e3, () => {
+    for (const c of clients) {
+      if (!c.alive) c.ws.terminate();
+      else if (c.ws.readyState === 1) {
+        c.alive = false;
+        c.ws.ping();
+      }
+    }
+  });
+  function close() {
+    for (const timer of timers) clearInterval(timer);
+    for (const c of clients) c.ws.terminate();
+    wss.close();
+    return new Promise((resolve) => srv.close(resolve));
   }
-}, 8e3);
-srv.on("error", (e) => {
-  console.log(e.code === "EADDRINUSE" ? `
-連接埠 ${PORT} 已經被占用。可能是伺服器已經開著了，請先關掉另一個黑色視窗。
-` : e);
-  process.exit(1);
-});
-srv.listen(PORT, "0.0.0.0", () => {
-  const l = ips();
-  console.log("\n============================================\n  穿環！無人機足球　教室伺服器已啟動\n============================================\n\n學生請用 Chrome 或 Edge 開啟：\n");
-  (l.length ? l : ["（找不到區網位址，請檢查網路）"]).forEach((i) => console.log("    http://" + i + ":" + PORT));
-  console.log(`
-老師大螢幕： http://localhost:${PORT}/host
-
-上課時請讓這個視窗開著，關掉就會停止。
-`);
-  if (process.argv.includes("--open")) exec(process.platform === "win32" ? `start "" "http://localhost:${PORT}/host"` : "true");
-});
+  return { srv, close, code, addresses };
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 8080);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("PORT 必須是 1 到 65535 的整數");
+  const classroom = createClassroom();
+  const host = process.argv.includes("--local") ? "127.0.0.1" : "0.0.0.0";
+  classroom.srv.on("error", (e) => {
+    console.error(e.code === "EADDRINUSE" ? "連接埠 " + port + " 已經被占用，請先關掉另一個伺服器。" : e.message);
+    process.exit(1);
+  });
+  classroom.srv.listen(port, host, () => {
+    console.log("\n穿環！無人機足球　教室伺服器已啟動\n");
+    const urls = host === "127.0.0.1" ? [host] : classroom.addresses;
+    console.log("學生請用瀏覽器開啟");
+    if (!urls.length) console.log("找不到區網位址，請檢查網路。");
+    for (const ip of urls) console.log("    http://" + ip + ":" + port);
+    const teacher = "http://localhost:" + port + "/host";
+    console.log("\n老師大螢幕　" + teacher + "\n本機老師控制碼　" + classroom.code);
+    console.log("控制碼請勿投影或交給學生。上課時請讓此視窗保持開啟，關閉即停止。\n");
+    if (process.argv.includes("--open") && process.platform === "win32") execFile("explorer.exe", [teacher]);
+  });
+}
+export {
+  cleanOpt,
+  createClassroom
+};

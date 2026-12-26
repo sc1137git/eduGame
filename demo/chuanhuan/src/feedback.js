@@ -2,12 +2,50 @@
 // 手把一次只能放一個震動，新的會蓋掉舊的，所以這裡自己把所有事件混成一條，再每 45 毫秒送一次。
 const cl = (v) => Math.max(0, Math.min(1, v));
 export class Rumble {
-  constructor(set) { this.set = set; this.q = []; this.cont = {}; this.next = 0; this.out = { s: 0, w: 0, l: 0, r: 0 }; this.on = false; }
+  constructor(set) { this.set = set; this.q = []; this.cont = {}; this.next = 0; this.out = { s: 0, w: 0, l: 0, r: 0 }; this.on = false;
+    this.generation = 0;
+    this.act = null; this.padIndex = null; this.failed = new WeakSet(); this.noTrigger = new WeakSet();
+  }
   // s：左邊大馬達（悶、重）　w：右邊小馬達（細、快）　l／r：左右扳機　shape：decay 漸弱、rise 漸強、flat 平
   pulse(ms, s, w, o = {}) { this.q.push({ t: performance.now() + (o.at || 0), ms, s, w, l: o.l || 0, r: o.r || 0, shape: o.shape || 'decay' }); if (this.q.length > 24) this.q.shift(); this.next = Math.min(this.next, performance.now() + (o.at || 0)); }
   keep(k, s, w) { if (s + w < 0.02) delete this.cont[k]; else this.cont[k] = [s, w]; }
-  clear() { this.q = []; this.cont = {}; }
+  mode(a) {
+    if (!a || this.failed.has(a)) return 'no';
+    if (typeof a.playEffect === 'function') {
+      if (!this.noTrigger.has(a) && a.effects?.includes?.('trigger-rumble')) return 'trigger';
+      // 舊版瀏覽器有 playEffect 但沒有 effects，明確給空清單則不可假定支援。
+      if (a.effects == null || a.effects.includes?.('dual-rumble')) return 'dual';
+    }
+    return typeof a.pulse === 'function' ? 'single' : 'no';
+  }
+  actuator(pad) {
+    if (!pad) return null;
+    return [pad.vibrationActuator, pad.hapticActuators?.[0]].find(a => this.mode(a) !== 'no') || null;
+  }
+  stop() {
+    ++this.generation;
+    const act = this.act;
+    if (this.on && act) {
+      try {
+        const p = typeof act.reset === 'function' ? act.reset()
+          : typeof act.pulse === 'function' ? act.pulse(0, 0)
+          : act.playEffect(this.lastEffect, { duration: 0, strongMagnitude: 0, weakMagnitude: 0 });
+        Promise.resolve(p).catch(() => {});
+      } catch { /* 裝置已拔除 */ }
+    }
+    this.on = false;
+  }
+  clear() {
+    this.stop(); this.q = []; this.cont = {}; this.next = 0;
+    this.out = { s: 0, w: 0, l: 0, r: 0 };
+    this.act = null; this.padIndex = null;
+    try { if (this.touching) navigator.vibrate?.(0); } catch { /* 不支援手機震動 */ }
+    this.touching = false;
+  }
   tick(pad) {
+    const act = this.actuator(pad);
+    if (this.act && (act !== this.act || pad?.index !== this.padIndex)) this.clear();
+    this.act = act; this.padIndex = pad?.index;
     const now = performance.now(); if (now < this.next) return; this.next = now + 45;
     let s = 0, w = 0, l = 0, r = 0;
     this.q = this.q.filter((e) => now < e.t + e.ms);
@@ -15,24 +53,36 @@ export class Rumble {
     for (const k in this.cont) { s = Math.max(s, this.cont[k][0]); w = Math.max(w, this.cont[k][1]); }
     const m = this.set.rumble / 100; s = cl(s * m); w = cl(w * m); l = cl(l * m); r = cl(r * m);
     this.out = { s, w, l, r };
-    const act = pad && (pad.vibrationActuator || (pad.hapticActuators && pad.hapticActuators[0]));
     if (!act) return;
+    if (s + w + l + r < 0.02) { this.stop(); return; }
+    const mode = this.mode(act);
+    const trigger = mode === 'trigger' && (l > 0.02 || r > 0.02 || !act.effects.includes('dual-rumble'));
+    this.lastEffect = trigger ? 'trigger-rumble' : 'dual-rumble';
+    const generation = ++this.generation;
+    const reject = () => {
+      if (this.generation !== generation || this.act !== act) return;
+      if (trigger) this.noTrigger.add(act);
+      else this.failed.add(act);
+      if (this.act === act) this.stop();
+    };
+    this.on = true;
     try {
-      if (s + w + l + r < 0.02) { if (this.on) { this.on = false; if (act.reset) act.reset().catch(() => {}); } return; }
-      this.on = true;
-      if (act.playEffect) {
-        const trig = (l > 0.02 || r > 0.02) && act.effects && [...act.effects].includes('trigger-rumble');
-        const p = act.playEffect(trig ? 'trigger-rumble' : 'dual-rumble', { startDelay: 0, duration: 110, strongMagnitude: s, weakMagnitude: w, ...(trig ? { leftTrigger: l, rightTrigger: r } : {}) });
-        if (p && p.catch) p.catch(() => {});
-      } else if (act.pulse) act.pulse(Math.max(s, w), 110);
-    } catch { /* 這支手把不支援 */ }
+      const effect = mode !== 'single'
+        ? act.playEffect(this.lastEffect, {
+          startDelay: 0, duration: 110, strongMagnitude: s, weakMagnitude: w,
+          ...(trigger ? { leftTrigger: l, rightTrigger: r } : {}),
+        })
+        : act.pulse(Math.max(s, w), 110);
+      Promise.resolve(effect).then(result => { if (result === false) reject(); }, reject);
+    } catch { reject(); }
   }
   support(pad) {
     if (!pad) return 'none';
-    const a = pad.vibrationActuator; if (!a && !(pad.hapticActuators && pad.hapticActuators[0])) return 'no';
-    return a && a.effects && [...a.effects].includes('trigger-rumble') ? 'trigger' : 'dual';
+    return this.mode(this.actuator(pad));
   }
-  touch(ms) { try { if (this.set.rumble > 0 && navigator.vibrate) navigator.vibrate(ms); } catch { /* 略 */ } }
+  touch(ms) {
+    try { if (this.set.rumble > 0 && navigator.vibrate) this.touching = navigator.vibrate(ms); } catch { /* 略 */ }
+  }
 }
 
 export class Sound {

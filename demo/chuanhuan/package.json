@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "release": "node build.mjs --release",
+    "test": "node --test test/regression.mjs test/server.mjs",
+    "check": "npm test && npm run build && node test/sim.mjs && node test/train.mjs && node test/load.mjs",
+    "test:browser": "npm run build && node test/browser.mjs"
   },
   "keywords": [],
   "author": "",

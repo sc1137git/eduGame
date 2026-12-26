@@ -24,25 +24,37 @@ export class Input {
       }
     });
     addEventListener('keyup', (e) => { this.keys[e.code] = 0; });
-    addEventListener('blur', () => { this.keys = {}; });
+    addEventListener('blur', () => this.reset());
     addEventListener('gamepadconnected', (e) => this.fire('pad', e.gamepad));
-    addEventListener('gamepaddisconnected', (e) => { if (this.idx === e.gamepad.index) { this.idx = null; this.pad = null; if (this.source === 'pad') this.source = 'kb'; } this.fire('padoff'); });
+    addEventListener('gamepaddisconnected', (e) => {
+      if (this.idx !== e.gamepad.index) return;
+      this.idx = null; this.pad = null; this.reset();
+      if (this.source === 'pad') this.source = 'kb';
+      this.fire('padoff');
+    });
   }
   on(k, f) { this.cb[k] = f; } fire(k, v) { if (this.cb[k]) this.cb[k](v); }
   setGear(g) { g = Math.max(0, Math.min(2, g)); if (g !== this.gear) { this.gear = g; this.fire('gear', g); } }
-  poll() {
+  reset() {
+    this.keys = {};
+    Object.assign(this.touch, { lx: 0, ly: 0, rx: 0, ry: 0, b: 0 });
+    this.fire('neutral');
+  }
+  poll(active = true) {
     let pads = []; try { pads = [...navigator.getGamepads()].filter((p) => p && p.connected); } catch { /* 瀏覽器不開放手把 */ }
     // 誰在動就用誰；沒有人動就維持原本那支
     const act = (p) => p.buttons.some((b) => b.pressed) || p.axes.slice(0, 4).some((a) => Math.abs(a) > 0.35);
     let p = pads.find((q) => q.index === this.idx);
     const mover = pads.find(act);
     if (!p || (mover && mover !== p && !act(p))) p = mover || p || pads[0];
+    if (this.pad && this.idx !== p?.index) this.reset();
     this.pad = p || null;
     if (!p) return;
     if (this.idx !== p.index) { this.idx = p.index; this.prevB = p.buttons.map((b) => b.pressed); }
-    if (act(p)) this.source = 'pad';
+    if (active && act(p)) this.source = 'pad';
     const was = this.prevB, now = p.buttons.map((b) => b.pressed), hit = (i) => now[i] && !was[i];
     this.prevB = now;
+    if (!active) return;
     if (hit(4)) this.setGear(this.gear - 1); if (hit(5)) this.setGear(this.gear + 1);
     if (hit(3)) this.fire('view'); if (hit(1)) this.fire('turn'); if (hit(9)) this.fire('menu');
     for (const [i, k] of [[0, 'ok'], [1, 'back'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']]) if (hit(i)) this.fire('nav', k);
@@ -69,5 +81,5 @@ export function bindStick(el, on) {
   el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); mv(e); e.preventDefault(); });
   el.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); });
   const up = (e) => { if (e.pointerId === id) { id = null; knob.style.transform = ''; on(0, 0); } };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }

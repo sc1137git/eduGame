@@ -2,8 +2,11 @@
 
 國小教室用的 3 對 3 網頁遊戲。老師電腦執行 Node.js 伺服器，學生用瀏覽器從同一個區網連進來，也能單機玩。操作以 Xbox／PS 手把為主，也支援鍵盤和觸控。
 
-- 單機玩：開啟 `index.html`
-- 教室連線：安裝 Node.js 後執行 `node app/server.mjs`，再開 `http://localhost:8080/host`
+- 單機玩　直接開啟 `index.html`。不需要安裝 Node.js。
+- 教室連線　老師電腦安裝 Node.js 20 以上，在本目錄執行 `node app/server.mjs`。發行版已包含執行所需套件。
+- 老師在同一台電腦開啟 `http://localhost:8080/host`，輸入終端機顯示的 **10 位老師控制碼**。每次重啟伺服器會換新碼。先收起終端機再投影，離開座位前按「鎖定」。
+- 學生掃描老師畫面的 QR Code，或輸入畫面上的網址。只在可信任的教室區網使用。預設為 HTTP，未加密。若只想在本機測試，改執行 `node app/server.mjs --local`。
+- 比賽開始後只能觀戰。斷線時電腦接手，伺服器偵測到斷線後保留原席 25 秒。可在原分頁等候恢復，按「離開房間」則取消復位。
 
 `index.html`、`app/game.html`、`app/server.mjs` 是建置後的檔案，檢查程式碼請看 `src/`。使用的開源元件授權在 `app/LICENSES.txt`。
 
@@ -11,20 +14,38 @@
 - `src/sim.js`：飛行物理、碰撞、計分、犯規、罰球、比賽 AI、裁判警告（伺服器與瀏覽器共用）
 - `src/train.js`：攻球門、守球門練習關卡
 - `src/session.js`：單機與連線的資料來源，含先動再校正
-- `src/server.mjs`：HTTP 與 WebSocket 伺服器、房間、老師控制
+- `src/server.mjs`：HTTP 與 WebSocket 伺服器、老師控制、認證和連線限制
+- `src/room.mjs`：座位、復位、觀戰、比賽快照和操控者統計
 - `src/input.js`、`src/feedback.js`：手把／鍵盤／觸控、震動混合、音效
 - `src/render.js`、`src/stadium.js`：three.js 畫面、裁判與選手人物
 - `src/brief.js`：賽前說明動畫
 - `src/main.js`、`src/index.html`：介面與主迴圈
-- `test/`：不需要瀏覽器的自動測試
+- `test/`：規則、裝置、連線、模擬與負載測試。只有 `browser.mjs` 需要瀏覽器。
 
-## 執行
-```
+## 本遊戲採用的判定方式
+
+- 進球要從前方整顆穿過對方的環。標準攻守只有前鋒得分，得分後三台各自返回己方半場一次即可，已在己方半場的也算。同時回場與進球時先算回場。
+- 標準攻守每隊每局最多獲得 5 次罰球，之後仍記錄犯規。罰球只由主罰者和守門者參加。守門者堵門滿 1.5 秒會被移到環側。
+- 標準攻守整場平手，雙方各踢 3 球，仍平手再逐輪加踢，最多各 8 球。全攻擊球平手時加賽 60 秒，先進球者勝，同時進球則各計一分並繼續。到上限仍同分則平手。
+- 結算會把原玩家與代打電腦分開列出。換人或更改下一場玩法不會更動前一場成績。
+
+## 開發與測試
+
+在本目錄執行。一般測試都在本機執行，不會對外開放連接埠。
+
+```sh
 npm install
-node build.mjs
-node test/sim.mjs
-node test/train.mjs
-node test/load.mjs
+npm test          # 規則、手把、房間及本機 WebSocket 回歸
+npm run check     # 加上建置、72 場模擬、120 次練習和 5 房 30 人負載
+npm run release   # 重新建置並更新 index.html、app/game.html 和 app/server.mjs
+```
+
+只需要暫存建置時用 `npm run build`，輸出在 `dist/`。選做的瀏覽器測試會等一場教室比賽結束，約需一至三分鐘。
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+npm run test:browser
 ```
 
 ## 請優先檢查

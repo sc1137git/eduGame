@@ -2,6 +2,10 @@
 // 座標：x 左右、y 高度、z 球場長邊。紅隊守 +z 端、往 -z 進攻；藍隊相反。
 
 export const DT = 1 / 60;
+// 每次模擬推進一幀。以幀數倒數，避免殘餘小數讓比賽多出一幀。
+export const countDown = (seconds, dt = DT) => dt === DT
+  ? Math.max(0, Math.round(seconds / DT) - 1) * DT
+  : Math.max(0, seconds - dt);
 export const G = 9.81;
 export const ARENA = { hx: 3.5, h: 5, hz: 7 };      // 14 × 7 × 5 公尺（FAI F9A-A 建議尺寸）
 export const BALL_R = 0.2;                           // 40 公分球機
@@ -9,6 +13,9 @@ export const RING = { y: 3.0, z: 5.5, tube: 0.1 };   // 球門中心高度為本
 export const RING_INNER = { easy: 0.55, std: 0.3 };  // 新手大球門／正式 60 公分內徑
 export const TEAM_NAME = ['紅隊', '藍隊'];
 export const ROLE_NAME = ['前鋒', '防守', '防守'];
+export const PEN_LIMIT = 5, SHOOTOUT_LIMIT = 16, GOLDEN_SECONDS = 60;
+export const ROOM_MODES = ['attack', 'standard'];
+export const parked = (pen, id) => !!pen && id !== pen.sid && id !== pen.did;
 
 export const GEARS = [
   { name: '慢速', tilt: 0.26, climb: 1.7, yaw: 1.9 },
@@ -33,8 +40,8 @@ export const attackDir = (team) => (team === 0 ? -1 : 1);      // 進攻方向�
 export const emptyInput = () => ({ t: 0, y: 0, p: 0, r: 0, b: 0, g: 1 });
 
 export function cleanInput(i) {
-  const n = (v) => (Number.isFinite(+v) ? clamp(+v, -1, 1) : 0);
-  return { t: n(i && i.t), y: n(i && i.y), p: n(i && i.p), r: n(i && i.r), b: i && i.b ? 1 : 0, g: clamp((i && i.g) | 0, 0, 2) };
+  const n = (v) => (Number.isFinite(v) ? clamp(v, -1, 1) : 0);
+  return { t: n(i?.t), y: n(i?.y), p: n(i?.p), r: n(i?.r), b: i?.b === true || i?.b === 1 ? 1 : 0, g: [0, 1, 2].includes(i?.g) ? i.g : 1 };
 }
 
 export function makeDrone(id, team, role) {
@@ -48,14 +55,14 @@ export function makeDrone(id, team, role) {
 
 // 只推進一台球機。瀏覽器端用同一支函式做「先動再校正」，手感才不會有延遲。
 export function stepDrone(d, inp, cfg, dt, ev) {
-  if (d.bench) return;
+  if (d.bench || d.off) return;
   const gear = GEARS[inp.g] || GEARS[1];
   const ctl = d.stun > 0 ? 0.12 : 1;
-  if (d.stun > 0) d.stun = Math.max(0, d.stun - dt);
+  if (d.stun > 0) d.stun = countDown(d.stun, dt);
 
   // 衝刺
   if (cfg.boost) {
-    if (d.bt > 0) d.bt = Math.max(0, d.bt - dt);
+    if (d.bt > 0) d.bt = countDown(d.bt, dt);
     else d.boost = Math.min(1, d.boost + dt / 4);
     if (inp.b && !d.pb && d.bt <= 0 && d.boost >= 0.999 && d.stun <= 0) {
       d.bt = 0.55; d.boost = 0;
@@ -105,7 +112,7 @@ function bounce(d, nx, ny, nz, e, kind, ev) {
   if (-vn > 0.55 && ev) ev.push({ k: kind, id: d.id, v: +(-vn).toFixed(2), nx: +nx.toFixed(2), ny: +ny.toFixed(2), nz: +nz.toFixed(2) });
 }
 
-function collideArena(d, cfg, ev) {
+export function collideArena(d, cfg, ev) {
   const R = BALL_R, A = cfg.A || ARENA;
   if (d.x > A.hx - R) { d.x = A.hx - R; bounce(d, -1, 0, 0, 0.45, 'wall', ev); }
   if (d.x < -A.hx + R) { d.x = -A.hx + R; bounce(d, 1, 0, 0, 0.45, 'wall', ev); }
@@ -164,7 +171,7 @@ export class Sim {
     this.pens = [0, 0];                     // 待罰球數
     this.phase = 'ready'; this.timer = 0; this.time = 0; this.tick = 0;
     this.pen = null; this.winner = -1; this.events = [];
-    this.prev = this.drones.map(() => 0); this.thru = this.drones.map(() => 0);
+    this.prev = this.drones.map(() => 0); this.thru = this.drones.map(() => 0); this.front = [];
     this.lastHit = this.drones.map(() => ({ by: -1, t: -9 }));
     if (this.opt.mode === 'free') for (let i = 1; i < 6; i++) this.drones[i].bench = true;
     this.place();
@@ -175,12 +182,15 @@ export class Sim {
       if (d.bench) { d.x = 0; d.y = -50; d.z = 0; continue; }
       const own = -attackDir(d.team);
       Object.assign(d, { x: [0, -1.1, 1.1][d.role] * own, y: BALL_R, z: own * 6.3, vx: 0, vy: 0, vz: 0,
-        yaw: d.team === 0 ? 0 : Math.PI, yr: 0, pit: 0, rol: 0, boost: 1, bt: 0, stun: 0, wash: 0, armed: true, ringT: 0 });
-      this.prev[d.id] = d.z; this.thru[d.id] = 0;
+        yaw: d.team === 0 ? 0 : Math.PI, yr: 0, pit: 0, rol: 0, boost: 1, bt: 0, stun: 0, wash: 0,
+        armed: true, ringT: 0, outT: 0, saveT: 0, off: false, pb: 0 });
+      this.brains[d.id] = newBrain(d);
+      this.prev[d.id] = d.z; this.thru[d.id] = 0; this.front[d.id] = true;
     }
   }
 
   start() {
+    this.so = null; this.queue = []; this.tick = 0; this.events.length = 0;
     this.score = [0, 0]; this.sets = [0, 0]; this.setNo = 1; this.pens = [0, 0]; this.winner = -1;
     this.stats = this.drones.map(() => ({ g: 0, s: 0, k: 0, f: 0 }));
     this.beginSet();
@@ -192,34 +202,40 @@ export class Sim {
   ev(k, o = {}) { this.events.push({ k, ...o }); }
 
   canScore(d) { return this.opt.mode !== 'standard' || d.role === 0; }
+  eligible(d) {
+    return this.canScore(d) && (this.opt.mode === 'standard'
+      ? this.drones.every(q => q.team !== d.team || q.armed)
+      : d.armed);
+  }
 
   step() {
+    if (this.phase === 'end') return;
     this.tick++;
     const dt = DT;
     if (this.phase === 'count') {
-      const a = Math.ceil(this.timer); this.timer -= dt; const b = Math.ceil(this.timer);
+      const a = Math.ceil(this.timer); this.timer = countDown(this.timer); const b = Math.ceil(this.timer);
       if (a !== b && b > 0 && b <= 3) this.ev('beep', { n: b });
       if (this.timer <= 0) { this.phase = 'play'; this.ev('go'); }
     } else if (this.phase === 'play') {
       if (this.opt.mode !== 'free') {
-        const a = Math.ceil(this.time); this.time -= dt; const b = Math.ceil(this.time);
+        const a = Math.ceil(this.time); this.time = countDown(this.time); const b = Math.ceil(this.time);
         if (a !== b && b > 0 && b <= 10) this.ev('tick', { n: b });
         if (this.time <= 0) { this.time = 0; this.endRegular(); }
       } else this.time += dt;
-    } else if (this.phase === 'pen') this.stepPenaltyClock(dt);
-    else if (this.phase === 'pause') { this.timer -= dt; if (this.timer <= 0) this.next(); }
+    } else if (this.phase === 'pen') this.stepPenaltyClock();
+    else if (this.phase === 'pause') { this.timer = countDown(this.timer); if (this.timer <= 0) this.next(); }
 
     const live = this.phase === 'play' || (this.phase === 'pen' && this.pen.live);
+    if (!live) return;
     for (const d of this.drones) {
-      if (d.bench) continue;
-      let inp = this.human[d.id] ? this.inputs[d.id] : live ? think(this, d, this.brains[d.id], dt) : emptyInput();
-      if (!live) inp = { ...inp, t: 0, y: 0, p: 0, r: 0, b: 0 };
-      this.applied = inp;
+      if (d.bench || d.off) continue;
+      const inp = this.human[d.id] ? this.inputs[d.id] : think(this, d, this.brains[d.id], dt);
       stepDrone(d, inp, this.cfg, dt, this.events);
     }
     this.collideDrones();
     this.wash();
-    if (live) { this.checkGoals(); if (this.phase === 'play' && this.opt.mode === 'standard') this.checkRingFoul(dt); }
+    this.checkGoals();
+    if (this.opt.mode === 'standard' && (this.phase === 'play' || this.pen?.live)) this.checkRingFoul(dt);
     if (this.phase === 'play' && this.opt.mode !== 'free') this.referee(dt);
     for (const d of this.drones) this.prev[d.id] = d.z;
   }
@@ -236,16 +252,19 @@ export class Sim {
 
   collideDrones() {
     const D = this.drones;
+    let touched = 0;
     for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
       const a = D[i], b = D[j];
-      if (a.bench || b.bench) continue;
+      if (a.bench || b.bench || a.off || b.off) continue;
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, dist = Math.hypot(dx, dy, dz);
       if (dist >= BALL_R * 2 || dist < 1e-5) continue;
+      touched |= (1 << i) | (1 << j);
       const nx = dx / dist, ny = dy / dist, nz = dz / dist, push = (BALL_R * 2 - dist) / 2;
       a.x -= nx * push; a.y -= ny * push; a.z -= nz * push;
       b.x += nx * push; b.y += ny * push; b.z += nz * push;
       const va = a.vx * nx + a.vy * ny + a.vz * nz, vb = b.vx * nx + b.vy * ny + b.vz * nz, rel = va - vb;
       if (rel <= 0) continue;
+      const az = a.vz, bz = b.vz;
       const J = rel * 0.5 * 1.7;
       a.vx -= J * nx; a.vy -= J * ny; a.vz -= J * nz;
       b.vx += J * nx; b.vy += J * ny; b.vz += J * nz;
@@ -254,26 +273,33 @@ export class Sim {
       // 全攻擊球：衝刺撞中對手會讓對方短暫失控
       if (this.cfg.boost && a.team !== b.team && rel > 3.2) {
         const A = a.bt > 0, B = b.bt > 0;
+        // 雙方等速衝刺互相抵銷，只彈開，不依編號決定誰失控。
+        const tied = A && B && Math.abs(va + vb) < 1e-9;
         const hitB = A && (!B || va > -vb), victim = hitB ? b : B ? a : null, by = hitB ? a : b;
-        if (victim && victim.stun <= 0) {
+        if (!tied && victim && victim.stun <= 0) {
           victim.stun = 0.9; victim.bt = 0; this.stats[by.id].k++;
           this.ev('stun', { id: victim.id, by: by.id });
         }
       }
       // 阻擋：在自家球門前 2 公尺撞開能得分的對手
       if (a.team !== b.team && rel > 1.4) for (const [p, q] of [[a, b], [b, a]]) {
-        const gz = -attackDir(p.team) * RING.z;
-        if (this.canScore(q) && q.armed && Math.hypot(q.x, q.y - RING.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
+        const dir = attackDir(q.team), gz = dir * RING.z;
+        // 只記從正面或側面攔下的進攻，不能從後方把前鋒推進門還加分。
+        if ((q === a ? az : bz) * dir <= 0 || (q.z - p.z) * dir > 1e-9) continue;
+        if (q.z * dir >= RING.z + BALL_R - 1e-9) continue;
+        if (this.eligible(q) && Math.hypot(q.x, q.y - RING.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
           p.saveT = this.tick; this.stats[p.id].s++; this.ev('save', { id: p.id });
         }
       }
     }
+    // 分離重疊的球機後，不能把靠牆的一台擠出場外。
+    if (touched) for (const d of D) if (touched & (1 << d.id)) collideArena(d, this.cfg, this.events);
   }
 
   wash() {
     for (const d of this.drones) d.wash = 0;
     for (const lo of this.drones) for (const hi of this.drones) {
-      if (lo === hi || lo.bench || hi.bench) continue;
+      if (lo === hi || lo.bench || hi.bench || lo.off || hi.off) continue;
       const dy = hi.y - lo.y; if (dy < 0.3 || dy > 1.8) continue;
       const h = Math.hypot(hi.x - lo.x, hi.z - lo.z); if (h > 0.45) continue;
       lo.wash = Math.max(lo.wash, (1 - h / 0.45) * (1 - (dy - 0.3) / 1.5));
@@ -281,57 +307,101 @@ export class Sim {
   }
 
   checkGoals() {
+    // 一幀內的回場、整顆穿環依跨線時刻結算，不能由座位順序決定勝負。
+    const crossings = [];
     for (const d of this.drones) {
-      if (d.bench) continue;
-      const dir = attackDir(d.team), gz = dir * RING.z, a = (this.prev[d.id] - gz) * dir, b = (d.z - gz) * dir;
-      const inside = Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
-      if (a < 0 && b >= 0 && inside) this.thru[d.id] = 1;
-      if (b < 0) this.thru[d.id] = 0;
-      if (this.thru[d.id] && b >= BALL_R) {                       // 整顆球都穿過去才算
-        this.thru[d.id] = 0;
-        if (this.phase === 'pen') { if (d.id === this.pen.sid) this.finishPenalty(true); return; }
-        this.goalBy(d);
-        if (this.phase !== 'play') return;
+      if (d.bench || d.off || (this.pen && d.id !== this.pen.sid)) continue;
+      const dir = attackDir(d.team), from = this.prev[d.id] * dir, to = d.z * dir;
+      if (to < 0 && (!d.armed || from >= 0)) {
+        crossings.push({ d, back: true, at: from <= 0 ? 0 : from / (from - to) });
       }
-      // 退回自己半場，恢復得分資格
-      if (!d.armed && d.z * dir < 0) {
+      // 從門後回來必須先整顆回到門前。半顆折返或繞過門框都不算進球。
+      if (from >= RING.z + BALL_R) this.front[d.id] = false;
+      if (Math.min(from, to) <= RING.z - BALL_R) this.front[d.id] = true;
+      if (from < RING.z && to >= RING.z) {
+        this.thru[d.id] = this.front[d.id] && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      }
+      if (to < RING.z) this.thru[d.id] = false;
+      if (to >= RING.z + BALL_R) {
+        this.front[d.id] = false;
+        if (!this.thru[d.id]) continue;
+        this.thru[d.id] = false;
+        if (this.pen) return this.finishPenalty(true);
+        crossings.push({ d, back: false, at: (RING.z + BALL_R - from) / (to - from) });
+      }
+    }
+    crossings.sort((a, b) => a.at - b.at);
+    for (let start = 0; start < crossings.length;) {
+      let end = start + 1;
+      // 同一瞬間先算回場，再判所有進球。忽略鏡像運算的浮點誤差。
+      while (end < crossings.length && crossings[end].at - crossings[start].at <= 1e-9) end++;
+      for (let i = start; i < end; i++) {
+        const { d, back } = crossings[i];
+        if (!back || d.armed) continue;
         d.armed = true;
         if (this.opt.mode !== 'standard') this.ev('armed', { id: d.id });
-        else if (this.drones.every((q) => q.team !== d.team || q.armed)) this.ev('armed', { id: d.team * 3, team: d.team });
+        else if (this.drones.every(q => q.team !== d.team || q.armed)) this.ev('armed', { id: d.team * 3, team: d.team });
       }
+      for (let i = start; i < end; i++) {
+        const { d, back, at } = crossings[i];
+        if (!back) this.goalBy(d, at);
+      }
+      // 黃金球完全同時進球，兩隊都計分，若平手就繼續。
+      if (this.over && this.score[0] !== this.score[1]) return this.closeSet();
+      start = end;
     }
   }
 
-  goalBy(d) {
+  goalBy(d, at = 1) {
     if (!this.canScore(d)) { this.ev('nogoal', { id: d.id, why: 'role' }); return; }
     const std = this.opt.mode === 'standard';
-    const ok = std ? this.drones.every((q) => q.team !== d.team || q.armed) : d.armed;
-    if (!ok) {
+    if (!this.eligible(d)) {
       this.ev('nogoal', { id: d.id, why: 'arm' });
       if (std) this.foul(d, 'early');
       return;
     }
     this.score[d.team]++; this.stats[d.id].g++;
     this.ev('goal', { id: d.id, team: d.team });
-    if (std) { for (const q of this.drones) if (q.team === d.team) q.armed = q.z * attackDir(q.team) < 0; }
-    else d.armed = false;
-    if (this.over) { this.closeSet(); }
+    if (std) {
+      // 得分當下已在己方半場的隊友視為已回場。其餘各自退回一次即可。
+      for (const q of this.drones) if (q.team === d.team) {
+        const z0 = this.prev[q.id], dir = attackDir(q.team);
+        const z = (z0 + (q.z - z0) * at) * dir;
+        q.armed = z < 0 || (Math.abs(z) <= 1e-9 && (q.z - z0) * dir < 0);
+      }
+    } else d.armed = false;
   }
 
   foul(d, why) {
-    this.stats[d.id].f++; this.pens[1 - d.team]++;
-    this.ev('foul', { id: d.id, why, to: 1 - d.team });
+    const to = 1 - d.team, awarded = this.pens[to] < PEN_LIMIT;
+    this.stats[d.id].f++;
+    if (awarded) this.pens[to]++;
+    this.ev('foul', { id: d.id, why, to, awarded });
   }
 
   checkRingFoul(dt) {
     for (const d of this.drones) {
-      if (d.role === 0) continue;
+      if (d.role === 0 || d.off || d.bench) continue;
       const gz = -attackDir(d.team) * RING.z;
       const inRing = Math.abs(d.z - gz) < 0.22 && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
-      if (!inRing) { if (d.ringT > 0) d.ringT = Math.max(0, d.ringT - dt * 2); continue; }
+      // 連續堵門的冷卻照實際比賽時間經過，離環也會倒數。
+      if (d.ringT < 0) { d.ringT = -countDown(-d.ringT, dt) || 0; continue; }
+      if (!inRing) { d.ringT = Math.max(0, d.ringT - dt * 2); continue; }
       const was = d.ringT; d.ringT += dt;
       if (was < 0.4 && d.ringT >= 0.4) this.ev('warn', { id: d.id });
-      if (d.ringT >= 1.5) { d.ringT = -2; this.foul(d, 'ring'); }
+      if (d.ringT >= 1.5 - 1e-9) {
+        if (this.pen) {
+          // 罰球不遞迴追加罰球，堵門就把守門者移出環口。
+          d.ringT = 0;
+          // 移到遠離主罰者的側邊，避免裁判移位本身造成撞擊或阻擋得分。
+          const side = this.drones[this.pen.sid].x >= 0 ? -1 : 1;
+          Object.assign(d, { x: side * (this.cfg.inner + 0.65), z: gz, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0 });
+          this.ev('pushed', { id: d.id });
+        } else {
+          d.ringT = -2;
+          this.foul(d, 'ring');
+        }
+      }
     }
   }
 
@@ -339,12 +409,12 @@ export class Sim {
   endRegular() {
     this.ev('whistle', { long: 1 });
     if (this.opt.mode === 'attack') {
-      if (this.score[0] === this.score[1] && !this.over) { this.over = true; this.time = 60; this.ev('golden'); return; }
+      if (this.score[0] === this.score[1] && !this.over) { this.over = true; this.time = GOLDEN_SECONDS; this.ev('golden'); return; }
       this.closeSet(); return;
     }
     // 標準：先把犯規得到的罰球踢完
     this.queue = [];
-    for (const t of [0, 1]) for (let i = 0; i < Math.min(5, this.pens[t]); i++) this.queue.push({ team: t, so: false });
+    for (const t of [0, 1]) for (let i = 0; i < Math.min(PEN_LIMIT, this.pens[t]); i++) this.queue.push({ team: t, so: false });
     this.afterPenalties();
   }
   afterPenalties() {
@@ -354,8 +424,9 @@ export class Sim {
     if (this.score[0] !== this.score[1]) s[this.score[0] > this.score[1] ? 0 : 1]++;
     if (last && s[0] === s[1]) {                                   // 整場平手：點球大戰
       if (!this.so) { this.so = { n: 0, g: [0, 0] }; this.ev('shootout'); }
-      const o = this.so, even = o.n % 2 === 0, left = Math.max(0, 6 - o.n);
-      const decided = (even && o.n >= 6 && o.g[0] !== o.g[1]) || (left > 0 && Math.abs(o.g[0] - o.g[1]) > Math.ceil(left / 2)) || o.n >= 16;
+      // 雙方各踢完三球，之後每一對都踢完才判勝負。
+      const o = this.so;
+      const decided = (o.n >= 6 && o.n % 2 === 0 && o.g[0] !== o.g[1]) || o.n >= SHOOTOUT_LIMIT;
       if (!decided) { const team = o.n % 2; o.n++; return this.startPenalty({ team, so: true }); }
     }
     this.closeSet();
@@ -366,15 +437,16 @@ export class Sim {
     this.place();
     for (const d of this.drones) {
       const own = -attackDir(d.team);
+      d.off = parked(this.pen, d.id);
       if (d.id === this.pen.sid) Object.assign(d, { x: 0, y: 1.8, z: 0 });
       else if (d.id === this.pen.did) Object.assign(d, { x: 0, y: RING.y, z: own * (RING.z - 1.1) });
-      else Object.assign(d, { x: (d.role === 2 ? 3 : -3), z: -attackDir(d.team) * 1 * (d.team === q.team ? 3 : 0.9) });
+      else Object.assign(d, { x: d.role === 2 ? 3 : -3, z: own * (d.team === q.team ? 3 : 0.9) });
       this.prev[d.id] = d.z;
     }
     this.ev('penalty', { team: q.team, so: q.so ? 1 : 0 });
   }
-  stepPenaltyClock(dt) {
-    const p = this.pen; p.t -= dt;
+  stepPenaltyClock() {
+    const p = this.pen; p.t = countDown(p.t);
     if (p.done) { if (p.t <= 0) this.afterPenalties(); return; }
     if (!p.live) { if (p.t <= 0) { p.live = true; p.t = 10; this.ev('go'); } return; }
     if (p.t <= 0) this.finishPenalty(false);
@@ -391,6 +463,7 @@ export class Sim {
     const need = Math.floor(this.opt.sets / 2) + 1;
     let over = this.setNo >= this.opt.sets || this.sets[0] >= need || this.sets[1] >= need;
     this.pen = null;
+    for (const d of this.drones) d.off = false;
     if (over) {
       this.winner = this.opt.sets === 1 ? w : this.sets[0] > this.sets[1] ? 0 : this.sets[1] > this.sets[0] ? 1 : -1;
       if (this.winner < 0 && this.so && this.so.g[0] !== this.so.g[1]) this.winner = this.so.g[0] > this.so.g[1] ? 0 : 1;
@@ -450,11 +523,10 @@ function think(sim, d, b, dt) {
 }
 
 function decide(sim, d, b, sk) {
-  const dir = attackDir(d.team), gz = dir * RING.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench);
+  const dir = attackDir(d.team), gz = dir * RING.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench && !q.off);
   const err = () => (Math.random() - 0.5) * 2 * sk.err;
   b.fast = false; b.ram = false; b.face = null; b.guard = false;
   const std = sim.opt.mode === 'standard', pen = sim.phase === 'pen';
-  if (pen && d.id !== sim.pen.sid && d.id !== sim.pen.did) { b.tx = d.x; b.ty = 0.4; b.tz = d.z; return; }
   if (!d.armed) b.was = false;
   const teamArmed = std ? sim.drones.every((q) => q.team !== d.team || q.armed) : d.armed;
 

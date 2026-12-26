@@ -1673,17 +1673,17 @@ var require_sender = __commonJS({
        */
       ping(data, mask, cb) {
         let byteLength;
-        let readOnly;
+        let readOnly2;
         if (typeof data === "string") {
           byteLength = Buffer.byteLength(data);
-          readOnly = false;
+          readOnly2 = false;
         } else if (isBlob(data)) {
           byteLength = data.size;
-          readOnly = false;
+          readOnly2 = false;
         } else {
           data = toBuffer(data);
           byteLength = data.length;
-          readOnly = toBuffer.readOnly;
+          readOnly2 = toBuffer.readOnly;
         }
         if (byteLength > 125) {
           throw new RangeError("The data size must not be greater than 125 bytes");
@@ -1695,7 +1695,7 @@ var require_sender = __commonJS({
           mask,
           maskBuffer: this._maskBuffer,
           opcode: 9,
-          readOnly,
+          readOnly: readOnly2,
           rsv1: false
         };
         if (isBlob(data)) {
@@ -1720,17 +1720,17 @@ var require_sender = __commonJS({
        */
       pong(data, mask, cb) {
         let byteLength;
-        let readOnly;
+        let readOnly2;
         if (typeof data === "string") {
           byteLength = Buffer.byteLength(data);
-          readOnly = false;
+          readOnly2 = false;
         } else if (isBlob(data)) {
           byteLength = data.size;
-          readOnly = false;
+          readOnly2 = false;
         } else {
           data = toBuffer(data);
           byteLength = data.length;
-          readOnly = toBuffer.readOnly;
+          readOnly2 = toBuffer.readOnly;
         }
         if (byteLength > 125) {
           throw new RangeError("The data size must not be greater than 125 bytes");
@@ -1742,7 +1742,7 @@ var require_sender = __commonJS({
           mask,
           maskBuffer: this._maskBuffer,
           opcode: 10,
-          readOnly,
+          readOnly: readOnly2,
           rsv1: false
         };
         if (isBlob(data)) {
@@ -1778,17 +1778,17 @@ var require_sender = __commonJS({
         let opcode = options.binary ? 2 : 1;
         let rsv1 = options.compress;
         let byteLength;
-        let readOnly;
+        let readOnly2;
         if (typeof data === "string") {
           byteLength = Buffer.byteLength(data);
-          readOnly = false;
+          readOnly2 = false;
         } else if (isBlob(data)) {
           byteLength = data.size;
-          readOnly = false;
+          readOnly2 = false;
         } else {
           data = toBuffer(data);
           byteLength = data.length;
-          readOnly = toBuffer.readOnly;
+          readOnly2 = toBuffer.readOnly;
         }
         if (this._firstFragment) {
           this._firstFragment = false;
@@ -1808,7 +1808,7 @@ var require_sender = __commonJS({
           mask: options.mask,
           maskBuffer: this._maskBuffer,
           opcode,
-          readOnly,
+          readOnly: readOnly2,
           rsv1
         };
         if (isBlob(data)) {
@@ -3368,7 +3368,7 @@ var require_stream = __commonJS({
       };
       duplex._final = function(callback) {
         if (ws.readyState === ws.CONNECTING) {
-          ws.once("open", function open() {
+          ws.once("open", function open2() {
             duplex._final(callback);
           });
           return;
@@ -3389,7 +3389,7 @@ var require_stream = __commonJS({
       };
       duplex._write = function(chunk, encoding, callback) {
         if (ws.readyState === ws.CONNECTING) {
-          ws.once("open", function open() {
+          ws.once("open", function open2() {
             duplex._write(chunk, encoding, callback);
           });
           return;
@@ -3878,7 +3878,7 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // src/sim.js
 var DT = 1 / 60;
-var countDown = (seconds, dt = DT) => dt === DT ? Math.max(0, Math.round(seconds / DT) - 1) * DT : Math.max(0, seconds - dt);
+var countDown = (seconds2, dt = DT) => dt === DT ? Math.max(0, Math.round(seconds2 / DT) - 1) * DT : Math.max(0, seconds2 - dt);
 var G = 9.81;
 var ARENA = { hx: 3.5, h: 5, hz: 7 };
 var BALL_R = 0.2;
@@ -3888,6 +3888,7 @@ var PEN_LIMIT = 5;
 var SHOOTOUT_LIMIT = 16;
 var GOLDEN_SECONDS = 60;
 var ROOM_MODES = ["attack", "standard"];
+var isTimedMatch = (opt) => opt.timed === true && opt.sets === 1 && ROOM_MODES.includes(opt.mode);
 var parked = (pen, id) => !!pen && id !== pen.sid && id !== pen.did;
 var GEARS = [
   { name: "慢速", tilt: 0.26, climb: 1.7, yaw: 1.9 },
@@ -4337,7 +4338,7 @@ var Sim = class {
     } else d.armed = false;
   }
   foul(d, why) {
-    const to = 1 - d.team, awarded = this.pens[to] < PEN_LIMIT;
+    const to = 1 - d.team, awarded = !isTimedMatch(this.opt) && this.pens[to] < PEN_LIMIT;
     this.stats[d.id].f++;
     if (awarded) this.pens[to]++;
     this.ev("foul", { id: d.id, why, to, awarded });
@@ -4374,6 +4375,7 @@ var Sim = class {
   // 一局時間到
   endRegular() {
     this.ev("whistle", { long: 1 });
+    if (isTimedMatch(this.opt)) return this.closeSet();
     if (this.opt.mode === "attack") {
       if (this.score[0] === this.score[1] && !this.over) {
         this.over = true;
@@ -4693,6 +4695,28 @@ function defend(sim, d, b, dir, foes, err) {
   }
 }
 
+// src/class-actions.js
+function actionScope(rooms, action, id) {
+  const targets = Array.from(rooms).filter((r) => {
+    if (action === "stopall") return r.state === "play";
+    if (action === "resetClass") return true;
+    if (action === "classOpt") return r.managed;
+    return r.id === id;
+  });
+  return JSON.stringify(targets.map((r) => {
+    const key = [r.uid, r.game, r.state];
+    if (action === "start" || action === "close") key.push(r.slots.some(Boolean));
+    if (action === "classOpt") {
+      const { mode, goal, minutes, sets, ai, timed } = r.opt;
+      key.push(mode, goal, minutes, sets, ai, !!timed);
+    }
+    return key;
+  }));
+}
+
+// src/classroom.mjs
+import { randomInt, randomUUID } from "node:crypto";
+
 // src/room.mjs
 import { randomBytes } from "node:crypto";
 var BOTS = ["小隼", "阿鷹", "麻雀", "白鷺", "藍鵲", "黑鳶"];
@@ -4704,13 +4728,16 @@ function neutral(c) {
   c.lastAt = -Infinity;
 }
 var Room = class {
-  constructor(id, name, opt, keep, onChange) {
+  constructor(id, name, opt, managed, onChange, onEnd, assignment = "manual") {
     this.id = id;
     this.uid = token();
     this.name = name;
     this.opt = opt;
-    this.keep = keep;
+    this.managed = !!managed;
+    this.assignment = assignment;
+    this.held = false;
     this.onChange = onChange;
+    this.onEnd = onEnd;
     this.slots = new Array(6).fill(null);
     this.members = /* @__PURE__ */ new Set();
     this.order = 0;
@@ -4720,7 +4747,21 @@ var Room = class {
     this.sim = null;
   }
   owner() {
+    if (this.managed) return null;
     return this.slots.filter((c) => c && !c.off).sort((a, b) => a.joined - b.joined)[0] || null;
+  }
+  // 主控、教室大廳及記分板一律採用比賽當時的設定與決勝結果。
+  result() {
+    const s = this.sim;
+    const { mode, minutes, sets, goal, ai } = s?.opt ?? this.opt;
+    return {
+      id: this.id,
+      opt: { mode, minutes, sets, goal, ai, ...isTimedMatch(s?.opt ?? this.opt) ? { timed: true } : {} },
+      sc: s ? [...s.score] : [0, 0],
+      st: s ? [...s.sets] : [0, 0],
+      so: s?.so ? [...s.so.g] : 0,
+      w: s?.winner ?? -1
+    };
   }
   info() {
     return {
@@ -4730,8 +4771,12 @@ var Room = class {
       opt: this.opt,
       state: this.state,
       game: this.game,
+      managed: this.managed,
+      held: this.held,
+      assignment: this.assignment,
       names: this.state === "play" ? this.driverNames() : this.slots.map((c, i) => c?.name || BOTS[i]),
-      slots: this.slots.map((c) => c ? { n: c.name, off: c.off ? 1 : 0 } : 0),
+      slots: this.slots.map((c) => c ? { n: c.name, off: c.off ? 1 : 0, ready: !!c.ready } : 0),
+      result: this.state === "end" ? this.result() : void 0,
       owner: this.slots.indexOf(this.owner() ?? void 0),
       score: this.sim?.score || [0, 0]
     };
@@ -4749,28 +4794,51 @@ var Room = class {
     c.room = this;
     this.members.add(c);
   }
-  take(c, slot) {
+  take(c, slot, { name = c.name, prefer = 0 } = {}) {
     if (this.state === "play" || c.room && c.room !== this || c.host) return false;
     const old = this.slots.indexOf(c);
+    if (old >= 0 && this.assignment === "random") return false;
     if (slot == null) {
       if (old >= 0) return false;
       const count = (t) => this.slots.slice(t * 3, t * 3 + 3).filter(Boolean).length;
-      const side = count(0) <= count(1) ? 0 : 1;
+      const red = count(0), blue = count(1);
+      const side = red === blue ? prefer : red < blue ? 0 : 1;
       slot = [0, 1, 2].map((i) => side * 3 + i).find((i) => !this.slots[i]);
     }
     if (!Number.isInteger(slot) || slot < 0 || slot >= 6 || this.slots[slot]) return false;
     if (old >= 0) this.slots[old] = null;
     else {
+      c.name = name;
       c.confirmed = false;
       c.priorSeat = null;
       c.joined = ++this.order;
       c.tok = token();
       this.attach(c);
     }
+    c.ready = false;
     this.slots[slot] = c;
     this.idle = null;
     this.push();
     return true;
+  }
+  setReady(c, value) {
+    if (this.state === "play" || !this.slots.includes(c) || c.off || typeof value !== "boolean" || value === c.ready) return;
+    c.ready = value;
+    this.push();
+  }
+  rotate() {
+    if (!this.managed || this.state === "play") return;
+    for (const base of [0, 3]) {
+      const team = this.slots.slice(base, base + 3);
+      if (!team.some(Boolean)) continue;
+      do {
+        team.push(team.shift());
+      } while (!team[0]);
+      for (const c of team) if (c) c.ready = false;
+      this.slots.splice(base, 3, ...team);
+    }
+    if (this.state === "end") this.stop();
+    else this.push();
   }
   watch(c) {
     if (c.room || this.state === "lobby") return false;
@@ -4785,6 +4853,7 @@ var Room = class {
   enterGame(c) {
     c.send({ t: "go", game: this.game, opt: this.sim.opt, names: this.driverNames() });
     if (this.final) c.send({ ...this.final, e: [], a: 0 });
+    else if (this.held) c.send({ ...this.snapshot([]), a: c.ack || 0 });
   }
   detach(c, reserve = false, now = performance.now()) {
     const i = this.slots.indexOf(c);
@@ -4793,6 +4862,7 @@ var Room = class {
     if (i < 0) return;
     this.driver(i, null);
     neutral(c);
+    c.ready = false;
     if (reserve) c.off = now;
     else this.slots[i] = null;
     if (!this.slots.some(Boolean)) this.idle = now;
@@ -4803,6 +4873,7 @@ var Room = class {
     if (!old?.off || c.room || c.host) return false;
     c.name = old.name;
     c.joined = old.joined;
+    c.ready = false;
     c.tok = token();
     this.slots[i] = c;
     this.attach(c);
@@ -4835,7 +4906,7 @@ var Room = class {
     this.sim.inputs[i] = emptyInput();
   }
   start() {
-    if (this.state === "play") return;
+    if (this.held || this.state === "play") return;
     this.state = "play";
     this.game = token();
     this.final = null;
@@ -4845,9 +4916,30 @@ var Room = class {
     this.ev = [];
     this.sim = new Sim(this.opt);
     this.sim.start();
-    this.slots.forEach((c, i) => this.driver(i, c && !c.off ? c : null));
+    this.slots.forEach((c, i) => {
+      if (c) c.ready = false;
+      this.driver(i, c && !c.off ? c : null);
+    });
     this.push();
     for (const c of this.members) this.enterGame(c);
+  }
+  setHeld(value) {
+    if (this.held === value) return;
+    this.held = value;
+    if (this.state === "play") {
+      this.ev.length = 0;
+      this.slots.forEach((c, i) => {
+        if (!c || c.off) return;
+        neutral(c);
+        c.ack = c.seq;
+        this.sim.inputs[i] = emptyInput();
+      });
+    }
+    this.push();
+    if (this.state === "play") {
+      const sn = this.snapshot([]);
+      for (const c of this.members) c.send({ ...sn, a: c.ack || 0 });
+    }
   }
   stop() {
     for (const c of this.members) if (!this.slots.includes(c)) {
@@ -4859,7 +4951,7 @@ var Room = class {
     this.push();
   }
   input(c, m, now = performance.now()) {
-    if (this.state !== "play" || this.game !== m.game || !this.slots.includes(c) || c.off || !Number.isSafeInteger(m.q) || m.q <= c.seq) return;
+    if (this.held || this.state !== "play" || this.game !== m.game || !this.slots.includes(c) || c.off || !Number.isSafeInteger(m.q) || m.q <= c.seq) return;
     c.seq = m.q;
     if (m.t === "neutral") {
       neutral(c);
@@ -4871,8 +4963,11 @@ var Room = class {
     if (c.q.length >= 30) c.q.shift();
     c.q.push([m.q, cleanInput(m.i)]);
   }
+  snapshot(events) {
+    return { ...this.sim.snapshot(), t: "s", game: this.game, k: this.sim.tick, e: events, held: this.held };
+  }
   step(now = performance.now()) {
-    if (this.state !== "play") return;
+    if (this.held || this.state !== "play") return;
     const s = this.sim;
     this.slots.forEach((c, i) => {
       if (!c || c.off) return;
@@ -4895,13 +4990,14 @@ var Room = class {
     s.events.length = 0;
     const ended = s.phase === "end";
     if (!ended && s.tick % 2 !== 0) return;
-    const sn = { ...s.snapshot(), t: "s", game: this.game, k: s.tick, e: this.ev };
+    const sn = this.snapshot(this.ev);
     this.ev = [];
     if (ended) {
       this.drivers.forEach((_, i) => this.tally(i));
       sn.rows = this.rows.filter(Boolean);
       this.state = "end";
       this.final = sn;
+      this.onEnd?.(this);
     }
     const body = JSON.stringify(sn).slice(0, -1);
     for (const c of this.members) c.send(body + ',"a":' + (c.ack || 0) + "}", !ended);
@@ -4909,8 +5005,303 @@ var Room = class {
   }
 };
 
-// src/server.mjs
+// src/classroom.mjs
 var MAX_ROOMS = 12;
+var MAX_ROSTER = MAX_ROOMS * 6;
+var HISTORY_LIMIT = 120;
+var seconds = (t) => Math.round(Math.max(0, t) * 1e3) / 1e3;
+function penalties(s) {
+  if (s?.phase === "play") return [...s.pens];
+  const left = [0, 0];
+  if (s?.phase === "pen") {
+    for (const q of s.queue) if (!q.so) left[q.team]++;
+    if (!s.pen.so && !s.pen.done) left[s.pen.team]++;
+  }
+  return left;
+}
+function boardRoom(r) {
+  const s = r.sim, pen = s?.pen;
+  const online = r.slots.filter((c) => c && !c.off);
+  const timer = !s ? r.opt.minutes * 60 : s.phase === "count" || s.phase === "pause" ? s.timer : s.time;
+  return {
+    ...r.result(),
+    managed: r.managed,
+    state: r.state,
+    online: online.length,
+    ready: online.filter((c) => c.ready).length,
+    offline: r.slots.filter((c) => c?.off).length,
+    p: s?.phase ?? "lobby",
+    tm: seconds(timer),
+    sn: s?.setNo ?? 1,
+    pe: penalties(s),
+    ov: s?.over ? 1 : 0,
+    pn: pen ? { team: pen.team, so: pen.so ? 1 : 0, live: pen.live ? 1 : 0, t: seconds(pen.t), ...pen.done ? { done: 1, ok: pen.ok ? 1 : 0 } : {} } : 0
+  };
+}
+var Classroom = class {
+  constructor(onChange, hasTeacher = () => false) {
+    this.onChange = onChange;
+    this.hasTeacher = hasTeacher;
+    this.rooms = /* @__PURE__ */ new Map();
+    this.nextId = 1;
+    this.classroom = false;
+    this.classId = "";
+    this.assignment = "manual";
+    this.roster = [];
+    this.waiting = /* @__PURE__ */ new Set();
+    this.held = false;
+    this.history = [];
+    this.round = 0;
+  }
+  flags() {
+    return {
+      classroom: this.classroom,
+      held: this.held,
+      teacher: this.hasTeacher(),
+      assignment: this.assignment
+    };
+  }
+  // 名單只送給遊戲連線。投影端只知道等候人數。
+  lobby() {
+    return { ...this.flags(), classId: this.classId, roster: this.roster, waiting: Array.from(this.waiting, (c) => c.name) };
+  }
+  scoreboard(urls) {
+    return {
+      ...this.flags(),
+      waitingCount: this.waiting.size,
+      urls,
+      rooms: Array.from(this.rooms.values(), boardRoom),
+      history: [...this.history]
+    };
+  }
+  record(r) {
+    this.history.push({ ...r.result(), round: ++this.round });
+    if (this.history.length > HISTORY_LIMIT) this.history.shift();
+  }
+  create(name, opt, managed) {
+    if (this.rooms.size >= MAX_ROOMS || this.classroom && !managed) return null;
+    const id = this.nextId++;
+    const r = new Room(
+      id,
+      name || "第 " + id + " 場",
+      opt,
+      managed,
+      this.onChange,
+      (room) => this.record(room),
+      this.assignment
+    );
+    r.held = this.held;
+    this.rooms.set(id, r);
+    this.onChange();
+    return r;
+  }
+  prepare(count, opt, roster = [], assignment = "manual") {
+    if (this.rooms.size || !Number.isInteger(count) || count < 1 || count > MAX_ROOMS) return false;
+    this.classroom = true;
+    this.classId = randomUUID();
+    this.roster = roster;
+    this.assignment = assignment;
+    for (let i = 0; i < count; i++) this.create("", { ...opt }, true);
+    return true;
+  }
+  used(name) {
+    for (const c of this.waiting) if (c.name === name) return true;
+    for (const r of this.rooms.values()) if (r.slots.some((c) => c?.name === name)) return true;
+    return false;
+  }
+  addNames(names) {
+    if (!this.classroom || !this.roster.length || !names.length || this.roster.length + names.length > MAX_ROSTER || names.some((name) => this.roster.includes(name) || this.used(name))) return false;
+    this.roster = [...this.roster, ...names];
+    this.onChange();
+    return true;
+  }
+  nameError(name) {
+    if (!name) return "請先填寫姓名。";
+    if (name.length > 10) return "請將姓名縮短到 10 字以內。";
+    if (!this.roster.length) return "";
+    if (!this.roster.includes(name)) return "請選擇老師名單上的姓名。";
+    if (this.used(name)) return "這個姓名已有人入座、排隊或正在重連。請選自己的姓名。";
+    return "";
+  }
+  get freeSeats() {
+    let total = 0;
+    for (const r of this.rooms.values()) if (r.managed) total += r.slots.filter((s) => !s).length;
+    return total;
+  }
+  wait(c, name) {
+    if (c.host || c.room) return "請先離開目前的場地再排隊。";
+    if (this.waiting.has(c)) return c.name === name ? "" : "請先取消排隊再更換姓名。";
+    if (!this.hasTeacher()) return "老師尚未上線，請稍後再排隊。";
+    if (this.playing) return "請等所有比賽結束再排隊。";
+    const error = this.nameError(name);
+    if (error) return error;
+    if (this.freeSeats <= this.waiting.size) return "目前沒有可分配的座位，請等老師開場。";
+    c.name = name;
+    this.waiting.add(c);
+    this.onChange();
+    return "";
+  }
+  cancelWait(c) {
+    if (this.waiting.delete(c)) this.onChange();
+  }
+  openRoom() {
+    let best = null, min = 6;
+    for (const r of this.rooms.values()) {
+      if (!r.managed || r.state === "play") continue;
+      const count = r.slots.filter(Boolean).length;
+      if (count < min) {
+        best = r;
+        min = count;
+      }
+    }
+    return best;
+  }
+  quickJoin(c, name = c.name) {
+    if (c.host || c.room || this.assignment === "random" || this.waiting.has(c) || this.freeSeats <= this.waiting.size || this.nameError(name)) return false;
+    return this.openRoom()?.take(c, void 0, { name }) ?? false;
+  }
+  shuffle() {
+    if (this.playing || this.held) return false;
+    const list = [...this.waiting];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    let balance = 0;
+    for (const r of this.rooms.values()) if (r.managed) {
+      r.slots.forEach((c, i) => {
+        if (c) balance += i < 3 ? 1 : -1;
+      });
+    }
+    for (const c of list) {
+      const r = this.openRoom();
+      if (!r || !r.take(c, void 0, { prefer: balance > 0 ? 1 : 0 })) return false;
+      balance += r.slots.indexOf(c) < 3 ? 1 : -1;
+      this.waiting.delete(c);
+    }
+    return true;
+  }
+  get playing() {
+    for (const r of this.rooms.values()) if (r.state === "play") return true;
+    return false;
+  }
+  startAll() {
+    if (this.held || this.playing) return false;
+    for (const r of this.rooms.values()) if (r.slots.some((c) => c && !c.off)) r.start();
+    return true;
+  }
+  hold(value) {
+    if (typeof value !== "boolean" || value === this.held || value && !this.playing) return;
+    this.held = value;
+    for (const r of this.rooms.values()) r.setHeld(value);
+  }
+  stopAll() {
+    this.held = false;
+    for (const r of this.rooms.values()) {
+      if (r.state === "play") {
+        r.held = false;
+        r.stop();
+      } else r.setHeld(false);
+    }
+  }
+  setOptions(opt) {
+    if (this.playing || this.held) return false;
+    for (const r of this.rooms.values()) if (r.managed) {
+      r.opt = { ...opt };
+      for (const c of r.slots) if (c) c.ready = false;
+      if (r.state === "end") r.stop();
+      else r.push();
+    }
+    return true;
+  }
+  rotate() {
+    if (this.playing) return false;
+    for (const r of this.rooms.values()) r.rotate();
+    return true;
+  }
+  close(r) {
+    this.rooms.delete(r.id);
+    for (const c of r.members) {
+      c.room = null;
+      c.tok = c.priorSeat = null;
+      c.confirmed = c.ready = false;
+      c.send({ t: "closed", uid: r.uid });
+    }
+    r.members.clear();
+    if (![...this.rooms.values()].some((room) => room.managed)) {
+      this.classId = "";
+      this.roster = [];
+      this.assignment = "manual";
+    }
+    for (const c of [...this.waiting].slice(this.freeSeats)) {
+      this.cancelWait(c);
+      c.send({ t: "waiting", name: "" });
+    }
+    if (!this.rooms.size) this.classroom = this.held = false;
+    else if (!this.playing) this.hold(false);
+    this.onChange();
+  }
+  reset() {
+    if (this.playing) return false;
+    for (const r of this.rooms.values()) if (r.managed) this.close(r);
+    this.classroom = false;
+    this.hold(false);
+    this.history = [];
+    this.round = 0;
+    this.onChange();
+    return true;
+  }
+};
+
+// src/tutorial.mjs
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
+var tutorial = new URL("../tutorial.mp4", import.meta.url);
+var readOnly = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+function byteRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/i.exec(header);
+  if (!m || !m[1] && !m[2]) return null;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
+}
+function empty(res, status) {
+  res.writeHead(status, { "Content-Length": 0 });
+  res.end();
+}
+async function serveTutorial(req, res, file = tutorial) {
+  let handle;
+  try {
+    handle = await open(file, readOnly);
+    const stat = await handle.stat();
+    if (res.destroyed) return;
+    if (!stat.isFile() || !Number.isSafeInteger(stat.size)) return empty(res, 404);
+    const { size } = stat;
+    res.setHeader("Content-Type", "video/mp4");
+    res.setHeader("Accept-Ranges", "bytes");
+    const partial = req.headers.range !== void 0;
+    const range = partial ? byteRange(req.headers.range, size) : { start: 0, end: size - 1 };
+    if (!range) {
+      res.setHeader("Content-Range", "bytes */" + size);
+      return empty(res, 416);
+    }
+    const { start, end } = range;
+    if (partial) res.setHeader("Content-Range", "bytes " + start + "-" + end + "/" + size);
+    res.writeHead(partial ? 206 : 200, { "Content-Length": end - start + 1 });
+    if (req.method === "HEAD" || !size) return res.end();
+    await pipeline(handle.createReadStream({ start, end }), res);
+  } catch (error) {
+    if (res.destroyed) return;
+    if (res.headersSent) return res.destroy();
+    empty(res, ["ENOENT", "ENOTDIR", "EISDIR", "EACCES", "ELOOP"].includes(error.code) ? 404 : 500);
+  } finally {
+    await handle?.close().catch(() => {
+    });
+  }
+}
+
+// src/server.mjs
 var MAX_CLIENTS = 160;
 var INPUT_LIMIT = 150;
 var CONTROL_LIMIT = 12;
@@ -4927,30 +5318,54 @@ var ips = () => {
 var local = (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
 var str = (v, n) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, n) : "";
 var pick = (v, ok, d) => ok.includes(v) ? v : d;
-function cleanOpt(o) {
+function cleanRoster(raw) {
+  if (!Array.isArray(raw) || raw.length > MAX_ROSTER) return null;
+  const names = raw.map((v) => str(v, 11));
+  if (names.some((n) => !n || n.length > 10) || new Set(names).size !== names.length) return null;
+  return names;
+}
+function cleanOpt(o, teacher = false) {
+  const sets = pick(o?.sets, [1, 3], 1);
   return {
     mode: pick(o?.mode, ROOM_MODES, DEFAULTS.mode),
     minutes: pick(o?.minutes, [1, 2, 3, 5], DEFAULTS.minutes),
-    sets: pick(o?.sets, [1, 3], 1),
+    sets,
+    ...teacher && sets === 1 && o?.timed === true ? { timed: true } : {},
     goal: pick(o?.goal, ["easy", "std"], "easy"),
     ai: pick(o?.ai, [0, 1, 2], 1)
   };
 }
-function createClassroom({
-  html = fs.readFileSync(new URL("./game.html", import.meta.url)),
-  keepMs = 25e3,
-  idleMs = 5e3
-} = {}) {
-  const clients = /* @__PURE__ */ new Set(), rooms = /* @__PURE__ */ new Map();
+function createClassroom(options = {}) {
+  const { keepMs = 25e3, idleMs = 5e3 } = options;
+  function page(name, supplied) {
+    if (supplied != null) return supplied;
+    const file = new URL(name, import.meta.url);
+    if (options.html != null && !fs.existsSync(file)) return options.html;
+    return fs.readFileSync(file);
+  }
+  const html = page("./game.html", options.html);
+  const pages = /* @__PURE__ */ new Map([
+    ["/", html],
+    ["/student", html],
+    ["/host", html],
+    ["/teacher", page("./teacher.html", options.teacherHtml)],
+    ["/scoreboard", page("./scoreboard.html", options.boardHtml)]
+  ]);
+  const clients = /* @__PURE__ */ new Set();
   const code = randomBytes2(5).toString("hex").toUpperCase();
   const addresses = ips();
-  const hosts = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", os.hostname().toLowerCase(), ...addresses]);
-  let nextId = 1, dirty = false;
+  const hostname = os.hostname().toLowerCase();
+  const hosts = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", hostname, hostname + ".local", ...addresses]);
+  let dirty = false, notifyAll = false;
   const lobby = () => {
     dirty = true;
   };
+  const teacherOnline = () => [...clients].some((c) => c.hello && c.host && c.local && c.ws.readyState === 1);
+  const school = new Classroom(lobby, teacherOnline);
+  const rooms = school.rooms;
   const port = () => srv.address().port;
   const suffix = () => port() === 80 ? "" : ":" + port();
+  const urls = () => (srv.address().address === "127.0.0.1" ? ["127.0.0.1"] : addresses).map((ip) => "http://" + ip + suffix());
   const validHost = (req) => {
     const host = req.headers.host?.toLowerCase();
     if (!host) return false;
@@ -4968,8 +5383,27 @@ function createClassroom({
       res.writeHead(403);
       return res.end("請在執行伺服器的電腦使用老師網址。");
     }
-    if ((req.method === "GET" || req.method === "HEAD") && (route === "/" || route === "/host")) {
-      return res.end(html);
+    if (req.method === "GET" || req.method === "HEAD") {
+      if (pages.has(route)) return res.end(pages.get(route));
+      if (route === "/tutorial.mp4") return serveTutorial(req, res, options.tutorialFile);
+      if (route === "/teacher-online.svg") {
+        if (!teacherOnline()) {
+          res.writeHead(404);
+          return res.end();
+        }
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+      }
+      if (route === "/api/scoreboard") {
+        if (req.headers.origin && req.headers.origin !== "http://" + req.headers.host.toLowerCase()) {
+          res.writeHead(403);
+          return res.end();
+        }
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+        return res.end(JSON.stringify(school.scoreboard(urls())));
+      }
     }
     res.writeHead(404);
     res.end();
@@ -4988,7 +5422,8 @@ function createClassroom({
       return;
     }
     c.host = m.host === true;
-    c.name = str(m.name, 10) || "飛手";
+    if (c.host) notifyAll = true;
+    c.name = str(m.name, school.roster.length ? 11 : 10) || "飛手";
     c.hello = true;
     const resume = m.resume;
     const r = rooms.get(resume?.id);
@@ -5012,7 +5447,8 @@ function createClassroom({
       t: "hi",
       host: c.host,
       status,
-      urls: c.host ? (srv.address().address === "127.0.0.1" ? ["127.0.0.1"] : addresses).map((ip) => "http://" + ip + suffix()) : []
+      ...school.lobby(),
+      urls: c.host ? urls() : []
     });
     if (status === "seat") {
       c.priorSeat = resume.seat;
@@ -5021,23 +5457,29 @@ function createClassroom({
     if (status === "watch") r.watch(c);
     lobby();
   }
-  function closeRoom(r) {
-    rooms.delete(r.id);
-    for (const x of r.members) {
-      x.room = null;
-      x.tok = null;
-      x.send({ t: "closed", uid: r.uid });
-    }
-    r.members.clear();
-    lobby();
+  function reportWaiting(c) {
+    c.send({ t: "waiting", name: school.waiting.has(c) ? c.name : "" });
   }
   function handle(c, m) {
     if (!c.hello) return m.t === "hello" ? hello(c, m) : void 0;
     const r = c.room;
     const boss = c.local && c.host;
     const target = boss ? rooms.get(m.id) : r;
-    const manage = target && (boss || target.owner() === c);
+    const manage = target && (boss || !target.managed && target.owner() === c);
     const msg = (message) => c.send({ t: "msg", m: message });
+    if (m.classId !== void 0 && m.classId !== school.classId && (boss || ["wait", "quickjoin", "join"].includes(m.t))) {
+      if (m.t === "wait") reportWaiting(c);
+      return msg(boss ? "班級已經變動，這次操作已取消。請確認畫面後再試。" : "班級已經變動，請重新確認姓名和場地。");
+    }
+    if (boss && m.scope !== void 0 && m.scope !== actionScope(rooms.values(), m.t, m.id)) {
+      return msg("場次已經變動，這次操作已取消。請確認畫面後再試。");
+    }
+    if (school.waiting.has(c) && ["join", "quickjoin", "create", "watch"].includes(m.t)) {
+      return msg("請先取消排隊，再加入其他場地或觀戰。");
+    }
+    if (boss && school.waiting.size && (m.t === "startall" || m.t === "start")) {
+      return msg("還有同學正在等候分隊，請先分配座位。");
+    }
     switch (m.t) {
       case "confirmSeat":
         if (r && c.tok && m.seat === c.tok) {
@@ -5046,31 +5488,71 @@ function createClassroom({
         }
         return;
       case "name":
-        if (!r) c.name = str(m.name, 10) || "飛手";
+        if (!r && !school.waiting.has(c)) c.name = str(m.name, school.roster.length ? 11 : 10) || "飛手";
         return;
       case "i":
       case "neutral":
         return r?.input(c, m);
+      case "prepare": {
+        if (!boss) return;
+        if (rooms.size) return msg("請先關閉現有房間，再建立班級。");
+        const roster = cleanRoster(m.roster === void 0 ? [] : m.roster);
+        if (!roster) return msg("名單最多 72 名，每個姓名限 1 至 10 字，不能重複。");
+        if (m.assignment !== void 0 && !["manual", "random"].includes(m.assignment)) return msg("請選擇手動或隨機分隊。");
+        if (!school.prepare(m.count, cleanOpt(m.opt, boss), roster, m.assignment)) return msg("請選擇 1 到 " + MAX_ROOMS + " 個場地。");
+        return;
+      }
+      case "addNames": {
+        if (!boss) return;
+        const names = cleanRoster(m.roster);
+        if (!names || !school.addNames(names)) return msg("請在有名單的班級補上未使用的姓名，每名限 1 至 10 字，共最多 72 名。");
+        notifyAll = true;
+        return;
+      }
+      case "wait":
+      case "cancelWait": {
+        let error;
+        if (m.t === "wait") error = school.wait(c, str(m.name, 11));
+        else school.cancelWait(c);
+        reportWaiting(c);
+        if (error) msg(error);
+        return;
+      }
+      case "shuffle":
+        if (boss && !school.shuffle()) msg("請等所有比賽結束並解除集合，再分配座位。");
+        return;
       case "create": {
         if (r) return;
-        if (rooms.size >= MAX_ROOMS) return msg("最多同時開 " + MAX_ROOMS + " 個房間。");
-        const id = nextId++;
-        const n = new Room(id, str(m.name, 14) || "第 " + id + " 場", cleanOpt(m.opt), boss, lobby);
-        rooms.set(id, n);
+        if (!boss && school.classroom) return msg("現在由老師分場，請加入老師的房間。");
+        const n = school.create(str(m.name, 14), cleanOpt(m.opt, boss), boss);
+        if (!n) return msg("最多同時開 " + MAX_ROOMS + " 個房間。");
         if (!boss) n.take(c, Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 6 ? m.slot : 0);
-        return lobby();
+        return;
       }
+      case "quickjoin":
       case "join": {
         if (r || boss) return;
+        if (school.assignment === "random") return msg("老師將隨機分隊，請先排隊。");
+        const name = m.name === void 0 ? c.name : str(m.name, school.roster.length ? 11 : 10);
+        const error = school.nameError(name);
+        if (error) return msg(error);
+        if (m.t === "quickjoin") {
+          if (!school.quickJoin(c, name)) msg("目前沒有可加入的老師場地，請等老師開場或先觀戰。");
+          return;
+        }
         const n = rooms.get(m.id);
         if (!n) return msg("這個房間已經關閉了。");
         if (n.state === "play") return msg("比賽已經開始，請先觀戰。");
-        if (!n.take(c, m.slot)) msg("座位已有人，請換一個空位。");
+        if (n.managed && school.freeSeats <= school.waiting.size) return msg("已沒有空位，請等老師加開場地。");
+        if (!n.take(c, m.slot, { name })) msg("座位已有人，請換一個空位。");
         return;
       }
       case "slot":
+        if (r?.assignment === "random") return msg("老師已經隨機分隊，請留在原座位。");
         if (r && r.slots.includes(c) && Number.isInteger(m.slot)) r.take(c, m.slot);
         return;
+      case "ready":
+        return r?.setReady(c, m.value);
       case "watch":
         if (!rooms.get(m.id)?.watch(c)) msg("目前無法觀戰，請等比賽開始。");
         return;
@@ -5082,25 +5564,45 @@ function createClassroom({
         }
         if (typeof m.uid === "string") c.send({ t: "left", uid: m.uid });
         return;
+      case "classOpt":
+        if (boss && !school.setOptions(cleanOpt(m.opt, boss))) msg("請等所有場次結束再修改賽制。");
+        return;
       case "opt":
         if (manage && target.state !== "play") {
-          target.opt = cleanOpt(m.opt);
+          target.opt = cleanOpt(m.opt, boss);
           target.push();
         }
         return;
       case "start":
+        if (m.demo === true && (!boss || school.playing || [...rooms.values()].some((room) => room.slots.some(Boolean)))) {
+          return msg("已有人入座或比賽正在進行，這次 AI 示範已取消。");
+        }
+        if (manage && school.held) return msg("集合中，請等老師按繼續。");
         if (manage) target.start();
         return;
       case "startall":
-        if (boss) {
-          for (const n of rooms.values()) if (n.slots.some((p) => p && !p.off)) n.start();
-        }
+        if (boss && !school.startAll()) msg("請先解除集合並等各場比賽結束。");
         return;
       case "stop":
-        if (manage) target.stop();
+        if (manage) {
+          target.stop();
+          if (!school.playing) school.hold(false);
+        }
+        return;
+      case "stopall":
+        if (boss) school.stopAll();
+        return;
+      case "hold":
+        if (boss) school.hold(m.value);
+        return;
+      case "rotate":
+        if (boss && !school.rotate()) msg("請先等各場比賽結束，再輪換前鋒。");
+        return;
+      case "resetClass":
+        if (boss && !school.reset()) msg("請先等各場比賽結束或停止比賽，再結束班級。");
         return;
       case "close":
-        if (boss && target) closeRoom(target);
+        if (boss && target) school.close(target);
         return;
     }
   }
@@ -5157,6 +5659,8 @@ function createClassroom({
     ws.on("close", () => {
       clearTimeout(deadline);
       clients.delete(c);
+      if (c.host) notifyAll = true;
+      school.cancelWait(c);
       c.room?.detach(c, !!(c.confirmed || c.priorSeat));
       lobby();
     });
@@ -5178,16 +5682,18 @@ function createClassroom({
     dirty = false;
     const msg = JSON.stringify({
       t: "rooms",
+      ...school.lobby(),
       l: Array.from(rooms.values(), (r) => r.info()),
       n: [...clients].filter((c) => c.hello && !c.host).length
     });
-    for (const c of clients) if (c.hello && (!c.room || c.host)) c.send(msg);
+    for (const c of clients) if (c.hello && (notifyAll || !c.room || c.host)) c.send(msg);
+    notifyAll = false;
   });
   every(500, () => {
     const now = performance.now();
     for (const r of rooms.values()) {
       for (const c of r.slots) if (c?.off && now - c.off >= keepMs) r.detach(c, false, now);
-      if (!r.keep && r.idle != null && now - r.idle > idleMs) closeRoom(r);
+      if (!r.managed && r.idle != null && now - r.idle > idleMs) school.close(r);
     }
   });
   every(8e3, () => {
@@ -5221,10 +5727,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const urls = host === "127.0.0.1" ? [host] : classroom.addresses;
     console.log("學生請用瀏覽器開啟");
     if (!urls.length) console.log("找不到區網位址，請檢查網路。");
-    for (const ip of urls) console.log("    http://" + ip + ":" + port);
+    for (const ip of urls) console.log("    http://" + ip + ":" + port + "/student");
     const teacher = "http://localhost:" + port + "/host";
-    console.log("\n老師大螢幕　" + teacher + "\n本機老師控制碼　" + classroom.code);
-    console.log("控制碼請勿投影或交給學生。上課時請讓此視窗保持開啟，關閉即停止。\n");
+    console.log("\n教師研習教材　http://localhost:" + port + "/teacher");
+    console.log("投影記分板　http://localhost:" + port + "/scoreboard");
+    console.log("\n老師主控台　" + teacher + "\n本機老師控制碼　" + classroom.code);
+    console.log("請只投影記分板。不要投影老師主控台或此視窗，也不要將控制碼交給學生。");
+    console.log("上課時請讓此視窗保持開啟，關閉即停止。\n");
     if (process.argv.includes("--open") && process.platform === "win32") execFile("explorer.exe", [teacher]);
   });
 }

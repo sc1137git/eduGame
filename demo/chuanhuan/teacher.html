@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1926">
+<link rel="icon" href="data:,">
+<title>教師研習｜穿環！無人機足球</title>
+<style>:root {
+  --ink:#0a1926;
+  --green:#4ee2c0;
+  --yellow:#ffd35a;
+  --teal:#086958;
+  --muted:#536572;
+  --line:#d7e0dc;
+  --paper:#f5f7f4;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif;
+  font:16px/1.65 var(--font);
+  color:var(--ink);
+  background:var(--paper);
+}
+* { box-sizing:border-box }
+body, h1, h2, h3, h4, p, blockquote, ol, ul { margin:0 }
+a, button { color:inherit; text-decoration:none; touch-action:manipulation }
+button, input { font:inherit }
+button { padding:0; border:0; background:none; cursor:pointer }
+button:disabled { cursor:default }
+button, a, summary, input { -webkit-tap-highlight-color:transparent }
+button, a { font-weight:700; line-height:1.35 }
+:focus-visible { outline:3px solid #1486c4; outline-offset:3px }
+header :focus-visible { outline-color:var(--yellow) }
+[hidden], .sheet { display:none !important }
+.symbols { position:absolute; pointer-events:none }
+.sr, .skip:not(:focus) { position:absolute; width:1px; height:1px; clip-path:inset(50%); white-space:nowrap; overflow:hidden }
+.skip:focus { position:fixed; z-index:5; background:white; left:10px; top:10px; padding:12px }
+.icon { display:inline-block; flex:none; width:1.25em; height:1.25em; stroke:currentColor; fill:none; stroke-width:1.95; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
+.reverse { transform:scaleX(-1) }
+.wrap { width:min(1160px,calc(100% - 96px)); margin:auto }
+header { background:var(--ink); color:white }
+.top, .brand, nav, .print, .btn, .actions, .eyebrow, .tabs, [role=tab], .title, .plan-head, .clock, .clock button, .plain, .pager, .try-head, .switcher, .lesson-links, .after {
+  display:flex; align-items:center;
+}
+.top { min-height:71px; border-bottom:1px solid #ffffff24 }
+.brand { gap:6px; font-size:21px; font-weight:900; letter-spacing:.02em }
+.brand svg { width:40px; height:38px }
+.brand span span { color:var(--green) }
+.tag { margin-left:19px; padding-left:19px; border-left:1px solid #ffffff57; letter-spacing:.14em; line-height:1; font-size:15px; color:#c7d8df; font-weight:700 }
+nav { margin-left:auto; gap:26px; font-size:15px }
+.back { color:#d0e1eb }
+.back:hover { color:var(--green) }
+.print { gap:9px; border:1px solid #61737e; border-radius:8px; padding:9px 16px }
+.print:hover, .secondary:hover { background:#24384b; border-color:white }
+.hero { display:grid; grid-template-columns:56% 44%; align-items:center; padding:8px 0 10px }
+.intro { padding:25px 0 30px }
+.eyebrow { color:var(--green); font-size:15px; font-weight:700; letter-spacing:.1em; gap:14px }
+.eyebrow span { height:4px; width:4px; background:currentColor; border-radius:100% }
+h1 { font-size:clamp(36px,4.2vw,58px); font-weight:900; letter-spacing:.018em; line-height:1.32; margin:10px 0 19px }
+h1 span { display:inline-block; position:relative }
+h1 svg { position:absolute; width:100%; height:14px; left:0; bottom:-8px }
+.lead { color:#d6e2e9; font-size:clamp(16px,1.3vw,18px) }
+.actions { gap:14px; flex-wrap:wrap; margin-top:24px }
+.btn { display:inline-flex; justify-content:center; min-height:48px; padding:11px 20px; border:1px solid transparent; border-radius:9px; gap:10px; font-weight:800; font-size:16px }
+.btn .icon { width:18px; height:18px }
+.primary { color:var(--ink); background:var(--green) }
+.primary:hover { background:#92f9df }
+.secondary { border-color:#8092a1 }
+.dark { background:var(--ink); color:white }
+.dark:hover { background:#1c3c52 }
+.outline { border-color:#7c938a }
+.outline:hover { background:#edf5ef }
+.art { width:100%; display:block; overflow:visible }
+.bar { position:sticky; top:0; z-index:2; background:white; border-bottom:1px solid var(--line) }
+.tabs { gap:clamp(22px,4vw,60px); min-height:64px }
+[role=tab] { position:relative; padding:18px 3px; justify-content:center; gap:9px; min-height:64px; color:#536572; font-size:17px; white-space:nowrap }
+[role=tab][aria-selected=true], [role=tab]:hover, .plain { color:var(--teal) }
+[role=tab][aria-selected=true]::after { content:""; position:absolute; bottom:-1px; left:0; width:100%; height:4px; border-radius:3px 3px 0 0; background:#129a80 }
+.workspace { padding:29px 0 65px }
+.title { margin:0 0 22px; align-items:baseline; flex-wrap:wrap; gap:4px 20px }
+.title p, .hint, .after, .lesson-links, .pager span { color:var(--muted) }
+h2 { font-size:29px; letter-spacing:.015em; font-weight:900; line-height:1.4 }
+h3 { font-size:24px; font-weight:800; line-height:1.45 }
+h4, .overline { font-size:14px; letter-spacing:.06em; color:var(--teal); font-weight:800 }
+.split { display:grid; grid-template-columns:minmax(260px,27%) minmax(0,1fr); gap:clamp(22px,3.4vw,45px); align-items:start }
+.chooser { display:grid; gap:5px; position:relative }
+.chooser button {
+  display:flex; text-align:left; align-items:center; gap:15px; position:relative; border-radius:10px; min-height:55px;
+  padding:10px 16px; font-size:17px; color:#314553;
+}
+.chooser button:hover { background:#e5ede9 }
+.chooser .icon { margin-left:auto; width:17px; opacity:0 }
+.chooser .index, .chooser .range { color:var(--muted); font:700 16px/1.3 Arial,sans-serif; font-variant-numeric:tabular-nums }
+.chooser .range { min-width:50px }
+.chooser button[aria-pressed=true] { background:var(--ink); color:white }
+.chooser [aria-pressed=true] .index, .chooser [aria-pressed=true] .range, .chooser [aria-pressed=true] .icon { color:var(--green); opacity:1 }
+.dot { position:relative; display:block; width:13px; height:13px; border-radius:50%; background:var(--paper); border:2px solid #94a9aa; flex:none }
+[aria-pressed=true] .dot { border:3px solid var(--green); background:var(--green); box-shadow:0 0 0 4px #4ee2c022 }
+.timeline::before { content:""; position:absolute; left:22px; top:27px; bottom:27px; border-left:1px dashed #91a4a2 }
+.page { padding:26px 32px 14px; background:white; border-radius:14px; border:1px solid var(--line); box-shadow:0 4px 12px #303c3205; min-width:0 }
+.plan-head, .pager, .try-head, .lesson-links, .after { justify-content:space-between; gap:15px; flex-wrap:wrap }
+.overline { margin-bottom:4px }
+.clock { gap:10px; padding:4px 6px 4px 13px; background:var(--paper); border-radius:9px; border:1px solid #e2e9e5 }
+#digits { font:700 23px/1.1 Arial,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.02em }
+#digits.time-up { color:#bf332b }
+.clock button { min-height:36px; justify-content:center; color:var(--muted); padding:6px 3px; gap:4px; font-size:14px }
+.clock .clock-action { background:var(--green); border-radius:6px; color:var(--ink); padding-inline:11px }
+.clock .clock-action:hover { background:#36d7b2 }
+.clock-action .icon { width:14px }
+#retry:hover { color:var(--ink) }
+blockquote { position:relative; background:#fff6d6; color:#372f17; border-radius:8px; margin:20px 0 17px; padding:15px 18px 15px 48px; font-size:18px; font-weight:700; line-height:1.68 }
+blockquote svg { color:#ab7014; width:21px; position:absolute; left:16px; top:19px }
+ol { padding-left:1.7em }
+li + li { margin-top:8px }
+ol li { padding-left:4px }
+ol li::marker { font-weight:800; color:var(--teal) }
+.talk { margin-top:18px; border-top:1px dashed var(--line) }
+summary { display:flex; cursor:pointer; align-items:center; font-weight:700; gap:12px; list-style:none; line-height:1.5; padding:15px 0 }
+summary::-webkit-details-marker { display:none }
+summary::after { content:"+"; margin-left:auto; align-self:center; font:500 23px/1 Arial,sans-serif; color:var(--teal) }
+details[open] summary::after { content:"−" }
+summary b { color:var(--teal); flex:none; font-size:14px }
+summary:hover { color:var(--teal) }
+.talk p { margin:0 0 12px; padding-left:54px; color:#40525f }
+.plain { display:inline-flex; gap:6px; font-size:15px; min-height:40px }
+.plain:not(:disabled):hover { text-decoration:underline; text-underline-offset:4px }
+.plain:disabled { color:#9aabae }
+.pager { border-top:1px solid var(--line); margin-top:14px; padding-top:9px; font-size:14px }
+.pager .icon { width:14px }
+#next span { color:inherit }
+.safety { margin-bottom:22px; border-left:4px solid var(--yellow); background:#fff6d6; padding:15px 20px; border-radius:3px 9px 9px 3px }
+.safety strong { margin-right:15px }
+.switcher { background:#eef2ef; gap:3px; padding:4px; border-radius:8px }
+.switcher button { padding:9px 14px; font-size:15px; border-radius:6px; color:var(--muted) }
+.switcher button[aria-pressed=true] { color:var(--ink); background:#fff; box-shadow:0 1px 4px #273c3b29 }
+.lesson { margin:20px 0 22px; display:grid; grid-template-columns:43% 1fr; align-items:center; gap:24px }
+#diagram { background-color:var(--ink); border-radius:10px; overflow:hidden; background-image:linear-gradient(#b6e4ec0d 1px,transparent 1px),linear-gradient(90deg,#b6e4ec0d 1px,transparent 1px); background-size:24px 24px }
+#diagram svg { display:block; width:100% }
+#diagram text { fill:white; font:700 14px var(--font); text-anchor:middle }
+.dash, .measure, .route { fill:none; stroke-width:2px; stroke:var(--green); stroke-linecap:round }
+.dash { stroke-dasharray:5 6 }
+.route { stroke:var(--yellow); stroke-width:3.5px; marker-end:url(#tip) }
+#demo h4:not(:first-child) { margin-top:10px }
+#demo .cue { font-size:18px; font-weight:700 }
+.lesson-links, .after { font-size:15px; border-top:1px solid var(--line); padding:16px 0 6px }
+.after { border-top:0; padding-top:22px }
+.notes { margin-top:22px; border-top:1px solid var(--line); border-bottom:1px solid var(--line) }
+.notes + .notes { border-top:0; margin-top:0 }
+.notes p { max-width:63em; margin:0 0 14px; color:#344b59 }
+#case-title { max-width:29em; margin:12px 0 25px }
+#choices { display:grid; gap:12px; margin-bottom:20px }
+#choices button { padding:16px 19px; border:1.5px solid #b8cac6; color:var(--ink); font-size:17px; text-align:left; border-radius:9px }
+#choices button:not(:disabled):hover, #choices .correct { border-color:#13957a; background:#e4fbf4 }
+#choices .mistake { border-color:#ca473a; background:#fff0ef }
+#reason:not(:empty) { margin:18px 0; color:#344b59 }
+#reason strong { color:var(--teal); display:block; margin-bottom:6px }
+.setup { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.96fr); gap:42px; align-items:start }
+.checklist { padding-top:12px; min-width:0 }
+.checklist .plan-head { margin-bottom:16px }
+.checklist label { display:flex; gap:12px; padding:14px 0; border-top:1px solid var(--line); cursor:pointer; color:#344b59 }
+.checklist b { display:block; color:var(--ink); margin-bottom:3px; font-size:17px }
+#ready { font-size:15px; color:var(--teal); font-weight:700 }
+input[type=checkbox] { width:21px; height:21px; flex:none; margin:4px 2px 0 0; accent-color:var(--teal) }
+.checklist .actions { margin-top:15px }
+#offline { margin:12px 0; overflow-wrap:anywhere }
+#offline strong { display:block }
+code { font:600 .92em/1.4 Consolas,monospace; overflow-wrap:anywhere }
+.group h3 { margin-bottom:5px }
+.group h4 { margin:19px 0 6px; padding-top:16px; border-top:1px solid var(--line); font-size:18px; letter-spacing:0; color:var(--ink) }
+.numbers { display:flex; gap:14px; margin:17px 0 }
+.numbers label { font-size:14px; color:var(--muted); font-weight:700; width:50% }
+.numbers input { display:block; width:100%; margin-top:3px; background:white; border:1px solid #9aafa9; padding:6px 12px; font-size:18px; line-height:1.6; color:var(--ink); border-radius:7px }
+#estimate { background:#e3f7f0; border-radius:8px; padding:13px 16px; color:#134d44 }
+#estimate strong { display:block; font-size:18px; color:#075847 }
+.hint { margin:9px 0; font-size:14px }
+table { border-collapse:collapse; width:100%; margin-top:12px }
+td, th { padding:7px 8px; text-align:center; border-bottom:1px solid var(--line) }
+thead { background:#eef4f1 }
+.group table { font-size:15px }
+#watchGuide { display:flex; align-items:center; gap:6px; color:var(--green); font-weight:750 }
+#tutorial { width:min(92vw,1100px); max-height:96vh; padding:16px; border:1px solid #446174; background:#0a1926; color:#fff; border-radius:14px }
+#tutorial::backdrop { background:#07121fce }
+#tutorial .plan-head { margin-bottom:12px; align-items:center }
+#tutorial h2 { color:white; font-size:21px }
+#movie { display:block; width:100%; aspect-ratio:16/9; max-height:68vh; background:black }
+#chapters { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
+#tutorial button { border-radius:8px; padding:8px 12px; color:#d7eafa; background:#1a3549; font-size:15px; white-space:nowrap }
+#tutorial button:hover { background:#24546a }
+#movieError { margin-top:12px; color:#ffd35a }
+@media (max-width:1050px) {
+  .wrap { width:calc(100% - 56px) }
+  .intro { padding-block:20px }
+  .hero { grid-template-columns:58% 42% }
+  .page { padding:22px 23px 12px }
+  .split { gap:22px }
+  .chooser button { gap:11px; font-size:16px }
+  .lesson { gap:18px }
+  .setup { gap:24px }
+}
+@media (max-width:850px) {
+  .wrap { width:calc(100% - 40px) }
+  .brand { font-size:18px }
+  .tag { margin-left:14px; padding-left:14px; letter-spacing:.06em }
+  .top { min-height:62px }
+  .hero { grid-template-columns:60% 40% }
+  .btn { padding:10px 15px; min-height:44px; font-size:15px; gap:7px }
+  .lead { max-width:23em }
+  .art { width:107%; margin-left:-7% }
+  .tabs { gap:0; justify-content:space-between }
+  [role=tab] { font-size:16px }
+  .workspace { padding-top:22px }
+  .split, .setup { grid-template-columns:minmax(0,1fr) }
+  .chooser { grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px }
+  #lessons { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  #questions { grid-template-columns:repeat(7,minmax(0,1fr)) }
+  .chooser button { flex:none; flex-direction:column; align-items:start; justify-content:center; gap:4px; padding:8px 9px; font-size:15px; background:#e7eee9; border-radius:8px }
+  .chooser .index, .chooser .range { font-size:14px }
+  .chooser button:focus-visible { outline-offset:0 }
+  .chooser .dot, .chooser .icon, .timeline::before { display:none }
+  .setup { gap:12px }
+  .split { gap:14px }
+  .safety { margin-bottom:13px }
+  .title { margin:0 0 15px }
+  .checklist { padding-top:0 }
+}
+@media (max-width:690px) {
+  .back,.tag { display:none }
+  nav { gap:12px }
+  #watchGuide { font-size:13px }
+  .wrap { width:calc(100% - 32px) }
+  .brand svg { width:30px; height:32px }
+  .brand { font-size:16px; letter-spacing:0; gap:4px }
+  .tag { margin-left:10px; padding-left:10px; font-size:13px }
+  .print { font-size:13px; gap:5px; padding:9px 11px }
+  .hero { display:flex; flex-direction:column; position:relative; padding:20px 0 13px }
+  .intro { display:contents }
+  .eyebrow { font-size:13px; gap:10px }
+  h1 { text-align:center; margin:7px 0 14px; font-size:clamp(28px,8vw,39px) }
+  h1 svg { height:10px; bottom:-5px }
+  .lead { font-size:15px; max-width:none; text-align:center; text-wrap:balance }
+  .lead span { display:block }
+  .chooser, #lessons { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #questions { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .chooser button { align-items:center; font-size:14px; padding:8px 4px; gap:3px }
+  .chooser .index, .chooser .range { font-size:13px; text-align:center }
+  .art { order:3; width:min(87%,340px); margin:7px 0 5px }
+  .hero .actions { order:4; margin:0 0 7px; gap:9px; flex-wrap:nowrap }
+  .hero .btn { padding:10px 14px }
+  .tabs, [role=tab] { min-height:58px }
+  [role=tab] { flex-direction:column; padding:10px 1px; gap:6px; font-size:14px }
+  [role=tab] .icon { width:20px; height:20px }
+  .workspace { padding:19px 0 40px }
+  .title { gap:4px 12px }
+  .title p { width:100% }
+  h2 { font-size:24px }
+  h3 { font-size:21px }
+  :root { font-size:15px }
+  .page { padding:18px 17px 12px }
+  .plan-head, .try-head { gap:9px }
+  .overline { font-size:13px }
+  .clock { margin-top:4px; width:100%; justify-content:center; padding:4px 6px 4px 14px }
+  #digits { margin-right:auto }
+  #retry { min-width:35px }
+  .clock .clock-action { padding-inline:16px; font-size:15px }
+  blockquote { font-size:16px; margin:15px 0; padding:11px 15px 11px 34px }
+  blockquote svg { top:16px; left:10px; width:16px }
+  ol { padding-left:1.35em }
+  summary { gap:8px }
+  .talk p { padding-left:0 }
+  .pager { gap:6px 10px }
+  #countdown-note { order:3; font-size:13px; width:100%; text-align:center }
+  .switcher { flex:1 0 100%; justify-content:space-around }
+  .switcher button { flex:1 }
+  .lesson { display:flex; flex-direction:column; gap:14px; margin:16px 0 }
+  #diagram { width:100% }
+  #diagram svg { max-height:190px }
+  #demo { width:100% }
+  #demo .cue, #choices button { font-size:16px }
+  .safety { padding:12px 15px }
+  .safety strong { display:block }
+  #case-title { font-size:19px }
+  .notes { margin-top:14px }
+  .actions { gap:9px }
+  .hint { font-size:14px }
+}
+@media (max-width:420px) {
+  .tag { font-size:12px; padding-left:7px; margin-left:7px }
+  .print { padding:9px; font-size:12px }
+  .hero .btn { padding-inline:12px; font-size:14px }
+  .title p { font-size:14px }
+  #questions button { font-size:13px }
+}
+@media (max-width:365px) {
+  .wrap { width:calc(100% - 24px) }
+  .brand { font-size:14px }
+  .brand svg { width:24px }
+  .print .icon, .hero .btn .icon, #watchGuide .icon { display:none }
+  #questions button { font-size:12px }
+  [role=tab] { font-size:13px }
+}
+@media(max-width:490px) {
+  .top nav { gap:10px }
+  .top .tag, .top .print .icon, #watchGuide .icon { display:none }
+  .print { padding:8px 6px }
+  .brand { font-size:14px }
+  .brand svg { width:23px }
+}
+@media(max-width:350px) {
+  .brand svg { display:none }
+  .brand, #watchGuide, .print { font-size:12px }
+}
+@page { size:A4; margin:13mm 15mm }
+@media print {
+  :root, body { background:white; color:#111; font-size:11pt; line-height:1.6 }
+  .screen, .symbols { display:none !important }
+  .sheet { display:block !important }
+  .sheet-title { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2pt solid #111; margin-bottom:7pt }
+  .sheet-title h1 { margin:0; font-size:19pt; padding-bottom:5pt }
+  .sheet-title b { font-size:13pt }
+  .sheet h2 { font-size:12pt; margin:12pt 0 4pt }
+  .sheet table { margin:0; font-size:10.5pt }
+  .sheet th, .sheet td { border:.65pt solid #888; padding:5pt 6pt; vertical-align:top }
+  .sheet tr > :nth-child(-n+2) { white-space:nowrap }
+  .sheet tr > :last-child { text-align:left }
+  .sheet p:last-child { line-height:2.1 }
+  .sheet p + p { margin-top:4pt }
+  .sheet ul { padding-left:1.5em }
+  .sheet li { margin-top:2pt }
+}
+</style>
+</head>
+<body>
+<svg class="symbols" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="ball" viewBox="-100 -100 200 200">
+      <!-- 球形護籠，前後兩層籠架之間是四組旋翼。 -->
+      <g stroke-linecap="round" stroke-linejoin="round">
+        <circle r="89" fill="#132b41" stroke="#06121e" stroke-width="12"/>
+        <g fill="none" stroke="currentColor" opacity=".43" stroke-width="5">
+          <ellipse rx="49" ry="87" transform="rotate(27)"/>
+          <path d="M-87 4Q-22-24 86 4M-76-40Q-22-68 76-40M-68 54Q0 25 68 54"/>
+        </g>
+        <g stroke="#061829" stroke-width="4" fill="#8ab8ce">
+          <path d="M-50-15 52 27 48 37-54-5Z M53-15-49 27-45 37 57-5Z"/>
+          <g id="motor">
+            <path d="M-11-1H11L9 16Q0 21-9 16Z" fill="#3a5974"/>
+            <ellipse rx="28" ry="7" fill="#a8cede"/>
+            <path d="M-26 0Q-20-6-3-4M6 3 22 1" stroke="#ecfffa" stroke-width="2.5"/>
+            <circle r="5" fill="#ffd35a" stroke-width="2"/>
+          </g>
+          <use href="#motor" x="-46" y="-17"/><use href="#motor" x="47" y="-17"/>
+          <path d="M-31-5Q-5-17 29-5L36 16Q4 31-32 17Z" fill="#587996"/>
+          <use href="#motor" x="-49" y="21"/><use href="#motor" x="49" y="21"/>
+          <rect x="-22" y="-2" width="44" height="17" rx="8" fill="#092133"/>
+          <path d="M-14 6H-7M7 6H14" stroke="#4ee2c0" stroke-width="5"/>
+        </g>
+        <g fill="none" stroke="currentColor">
+          <circle r="89" stroke-width="9"/>
+          <path d="M-63-62Q-36-35-4-31T61-62 M-87 15-61-6-43-44M88 15 66-8 44-44M-3-88-4-31 0 38M-85 25Q-46 39 0 38T85 22 M-55 34-37 70 0 88 36 70 53 34 M0 38V86" stroke-width="6"/>
+          <path d="M-56-66Q-79-21-54 32M57-65Q80-16 53 34" stroke-width="5"/>
+        </g>
+        <g fill="none" stroke="#ffe6c5" stroke-width="2.6">
+          <path d="M-81-40Q-58-89-9-90M6-90 20-88 M-59-60Q-39-41-21-37 M-66-46-69-29M-1-25 1 0 M23 36 38 34"/>
+        </g>
+        <g fill="#ffdf7f" stroke="#10283a" stroke-width="2">
+          <circle cx="-4" cy="-31" r="5"/><circle cy="38" r="4.5"/>
+          <circle cx="-55" cy="34" r="4"/><circle cx="53" cy="34" r="4"/>
+        </g>
+      </g>
+    </symbol>
+    <symbol id="paper" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h1"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M8 4H4v17h16V4h-4M8 8h8V2H8zM8 12h8m-8 4h5"/></symbol>
+    <symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-6 5-6ZM6 11h4M8 9v4m7-1h.1M18 10h.1"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0"/></symbol>
+    <symbol id="class" viewBox="0 0 24 24"><path d="M2 21v-2q0-5 7-5t7 5v2m-7-10a4 4 0 1 0 0-8 4 4 0 1 0 0 8Zm7-7a3.5 3.5 0 1 1 0 7m2 4q4 0 4 5v1"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10a8 8 0 1 1 1 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m3 13 6 6L21 5"/></symbol>
+  </defs>
+</svg>
+<div class="screen">
+  <a class="skip" href="#work">跳到研習內容</a>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <a data-page="game" class="brand">
+          <svg viewBox="0 0 44 40" aria-hidden="true"><g fill="none" stroke-linecap="round" transform="rotate(-18 22 20)">
+            <ellipse cx="25" cy="21" rx="10" ry="16" stroke="#4ee2c0" stroke-width="4.5"/>
+            <path d="M4 26Q18 24 39 12M31 11l9 1-4 8" stroke="#ffd35a" stroke-width="3.5"/>
+            <path d="M16 16Q14 22 16 27" stroke="#4ee2c0" stroke-width="4.5"/>
+          </g></svg>
+          <span>穿<span>環</span>！無人機足球</span>
+        </a>
+        <span class="tag">教師研習</span>
+        <nav aria-label="頁面工具">
+          <a class="back" data-page="game">回遊戲首頁</a>
+          <button id="watchGuide"><svg class="icon"><use href="#play"/></svg>操作影片</button>
+          <button class="print" id="print"><svg class="icon"><use href="#paper"/></svg>列印簡表</button>
+        </nav>
+      </div>
+      <div class="hero">
+        <div class="intro">
+          <p class="eyebrow">國小教學<span></span>3 對 3<span></span>40 分鐘</p>
+          <h1>帶一堂<span>無人機足球課
+            <svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14Q111 1 295 6Q207 6 154 12" fill="none" stroke="#ffd35a" stroke-linecap="round" stroke-width="4"/></svg>
+          </span></h1>
+          <p class="lead">從穩穩起飛到全隊回場，<span>帶孩子練操控、學判決、輪流上場。</span></p>
+          <div class="actions">
+            <a data-page="learn" class="btn primary" target="_blank" rel="noopener">開啟新手任務<svg class="icon"><use href="#external"/></svg></a>
+            <a data-page="brief" class="btn secondary" target="_blank" rel="noopener"><svg class="icon"><use href="#play"/></svg>播放賽前說明</a>
+          </div>
+        </div>
+        <svg class="art" viewBox="0 0 550 285" role="img" aria-label="紅隊球機由球場內側飛往藍色球門，整顆通過才得分。">
+          <defs>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="skewX(-12)"><path d="M30 0H0V30" fill="none" stroke="#8cc9d4" stroke-width="1"/></pattern>
+            <radialGradient id="fade"><stop offset=".1" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <mask id="soft"><ellipse cx="285" cy="140" rx="270" ry="150" fill="url(#fade)"/></mask>
+          </defs>
+          <path fill="url(#grid)" opacity=".33" mask="url(#soft)" d="M0 0h550v285H0z"/>
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g transform="translate(379 138) rotate(13)">
+              <path d="M-20-104V-139M19-103V-152" stroke="#86abcd" stroke-width="2"/>
+              <ellipse cx="8" rx="64" ry="107" stroke="#1f639e" stroke-width="17"/>
+              <ellipse rx="64" ry="107" stroke="#52abff" stroke-width="15"/>
+              <path d="M-63 28Q-71-33-38-85T38-88M46-77 50-70M53 57Q38 102 13 104" stroke="#bcf0ff" stroke-width="3"/>
+              <ellipse rx="51" ry="93" stroke="#52abff" stroke-width="1.5" opacity=".52"/>
+            </g>
+            <path d="M34 249Q144 246 222 191Q285 146 339 134T511 107" stroke="#ffd35a" stroke-width="4" stroke-dasharray="11 11"/>
+            <path d="M491 96 520 105 496 121" stroke="#ffd35a" stroke-width="5"/>
+            <path d="M314 135q11-62 38-86" stroke="#52abff" stroke-width="14"/>
+            <path d="M314 134q8-51 33-81" stroke="#b6e8ff" stroke-width="2.7"/>
+            <path d="M26 147 92 138M46 169 109 158M10 201 93 182M107 221 77 230" stroke="#ff746f" stroke-width="4"/>
+            <path d="M45 124 78 121M8 151 15 150M58 191 9 204M25 227 95 208" stroke="#ffbc9d" stroke-width="2"/>
+            <path d="M188 33 185 12M211 38 219 14M231 48 244 35M463 134 475 137M460 150 472 159" stroke="#ffd35a" stroke-width="4"/>
+            <path d="M69 57q12 0 12-12 0 12 12 12-12 0-12 12 0-12-12-12ZM273 214q12 0 12-12 0 12 12 12-12 0-12 12 0-12-12-12Z" stroke="#4ee2c0" stroke-width="2.5"/>
+          </g>
+          <g transform="translate(173 142) rotate(-13)">
+            <use href="#ball" x="-100" y="-100" width="200" height="200" color="#ff6b63"/>
+          </g>
+          <g transform="translate(474 228) rotate(-6)">
+            <path d="M-42-14Q-61-48-80-49L-67-54M-80-49l10 10" stroke="#4ee2c0" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <text fill="#8af5d7" font-size="18" font-weight="700" text-anchor="middle" letter-spacing="2" y="8">整顆穿過！</text>
+            <path d="M-51 16Q-7 12 41 16" stroke="#4ee2c0" stroke-width="1.8" fill="none"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </header>
+  <dialog id="tutorial" aria-labelledby="tutorialTitle">
+    <div class="plan-head"><h2 id="tutorialTitle">操作影片</h2><button id="closeGuide">關閉</button></div>
+    <video id="movie" controls playsinline preload="none" aria-label="穿環！無人機足球，含華語旁白與繁體中文字幕"></video>
+    <div id="chapters" role="group" aria-label="選擇影片段落">
+      <button data-time="0">00:00　教師研習</button>
+      <button data-time="21">00:21　開課與連線</button>
+      <button data-time="85">01:25　學生操作</button>
+      <button data-time="170">02:50　主控與投影</button>
+    </div>
+    <p id="movieError" hidden role="alert">影片無法播放。請確認已完整解壓縮，並用支援 MP4 的瀏覽器開啟。</p>
+  </dialog>
+  <main id="work" tabindex="-1">
+    <div class="bar">
+      <div class="wrap tabs" role="tablist" aria-label="教學工具">
+        <button role="tab" id="tab-plan" aria-controls="plan" aria-selected="true"><svg class="icon"><use href="#note"/></svg>帶課流程</button>
+        <button role="tab" id="tab-try" aria-controls="try" aria-selected="false"><svg class="icon"><use href="#pad"/></svg>上手預演</button>
+        <button role="tab" id="tab-cases" aria-controls="cases" aria-selected="false"><svg class="icon"><use href="#flag"/></svg>判例練習</button>
+        <button role="tab" id="tab-setup" aria-controls="setup" aria-selected="false"><svg class="icon"><use href="#class"/></svg>分組與連線</button>
+      </div>
+    </div>
+    <div class="wrap workspace">
+      <section id="plan" role="tabpanel" aria-labelledby="tab-plan">
+        <div class="title">
+          <h2>40 分鐘教案</h2>
+          <p>選擇教學段落，跟著口令帶全班練習。</p>
+        </div>
+        <div class="split">
+          <div id="phases" class="chooser timeline" role="group" aria-label="依課堂時間選擇段落"></div>
+          <article class="page">
+            <div class="plan-head">
+              <div><div id="phase-number" class="overline"></div><h3 id="phase-name" aria-live="polite"></h3></div>
+              <div class="clock" aria-label="本段倒數計時">
+                <span id="digits" role="timer" aria-label="本段剩餘時間"></span>
+                <button id="start" class="clock-action"><svg class="icon"><use href="#play"/></svg><span>計時</span></button>
+                <button id="retry" aria-label="重設本段時間" title="重設本段時間"><svg class="icon"><use href="#reset"/></svg></button>
+              </div>
+            </div>
+            <div id="phase-body"></div>
+            <div class="pager">
+              <button id="prev" class="plain"><svg class="icon reverse"><use href="#chevron"/></svg>上一段</button>
+              <span id="countdown-note" role="status">換段會重設計時，不會影響比賽。</span>
+              <button id="next" class="plain"><span>下一段</span><svg class="icon"><use href="#chevron"/></svg></button>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="try" role="tabpanel" aria-labelledby="tab-try" hidden>
+        <div class="title">
+          <h2>五關上手預演</h2>
+          <p>先讀圖試口令，再開啟遊戲實際操作。</p>
+        </div>
+        <div class="safety"><strong>先約定安全口令</strong>聽到「集合」就鬆開搖桿、放下手把、抬頭看老師。收好線材，坐定操作。有暈眩感就停下改當觀察員。</div>
+        <div class="split">
+          <div id="lessons" class="chooser" role="group" aria-label="選擇預演關卡"></div>
+          <article class="page">
+            <div class="try-head">
+              <h3 id="lesson-name" aria-live="polite"></h3>
+              <div class="switcher" role="group" aria-label="輸入裝置" id="device">
+                <button aria-pressed="true">手把</button><button aria-pressed="false">鍵盤</button><button aria-pressed="false">觸控</button>
+              </div>
+            </div>
+            <div class="lesson">
+              <div id="diagram"></div>
+              <div id="demo"></div>
+            </div>
+            <div class="lesson-links">
+              <span id="layout">手把與觸控採「直覺」配置。</span>
+              <a data-page="learn" target="_blank" rel="noopener" class="btn dark">實際操作新手任務<svg class="icon"><use href="#external"/></svg></a>
+            </div>
+          </article>
+        </div>
+        <details class="notes"><summary>上課前怎麼測試設備？</summary>
+          <p>區網 HTTP 頁面可能無法使用手把，請準備鍵盤或觸控裝置。在遊戲首頁開啟「手把測試」。插上手把後按任一鍵，兩支搖桿推到底再放開，確認畫面上的圓點會回中。沒有震動仍可操作。</p>
+          <p>到「設定」確認操作方式與音量。畫面不流暢時把畫質調成「省電」。容易暈的孩子可關掉碰撞晃動，降低震動強度。</p>
+          <p>這堂課只操作螢幕中的球機。若要介紹實體場地安全，播放「賽前準備」，在「人先離場」暫停，請全班說明為什麼起飛前要先淨空場地。</p>
+        </details>
+      </section>
+      <section id="cases" role="tabpanel" aria-labelledby="tab-cases" hidden>
+        <div class="title"><h2>換你當裁判</h2><p>先請學生舉手表決，再選答案，說說判決理由。</p></div>
+        <div class="split">
+          <div id="questions" class="chooser" role="group" aria-label="選擇判例"></div>
+          <article class="page">
+            <div class="overline" id="case-mode"></div>
+            <h3 id="case-title" aria-live="polite"></h3>
+            <div id="choices" role="group" aria-labelledby="case-title"></div>
+            <div id="reason" role="status"></div>
+            <div class="pager">
+              <button class="plain" id="answer">揭曉答案</button>
+              <button class="plain" id="another">下一題<svg class="icon"><use href="#chevron"/></svg></button>
+            </div>
+          </article>
+        </div>
+        <div class="after"><span>依本遊戲設定判決。播放說明時，可直接點選「得分與回場」或「罰球」章節。</span><a data-page="brief" class="plain" target="_blank" rel="noopener">播放賽前說明<svg class="icon"><use href="#external"/></svg></a></div>
+      </section>
+      <section id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+        <div class="title"><h2>開課前，先試連一台</h2><p>教師電腦接網路線，學生用教室 Wi-Fi。兩邊都要能連到同一台伺服器。</p></div>
+        <div class="setup">
+          <div class="checklist">
+            <div class="plan-head"><h3>開課檢查</h3><span id="ready" role="status"></span></div>
+            <label><input type="checkbox"><span><b>在教師電腦啟動教室</b>完整解壓縮。Windows 免安裝包按兩下「啟動教室.cmd」。一般版先裝 Node.js 20 以上，可按啟動檔或執行 <code>node app/server.mjs</code>。輸入 10 位控制碼，再收起啟動視窗。</span></label>
+            <label><input type="checkbox"><span><b>分開主控與投影畫面</b>在主控填裝置數，按「一鍵分場」。按「複製學生連結」貼到 LINE 班群。按「投影加入」顯示 QR Code，只投影記分板分頁。</span></label>
+            <label><input type="checkbox"><span><b>拿學生裝置試連</b>連上教室 Wi-Fi，開連結或掃碼。看到「老師已上線」後，選座號，先按「新手任務」。試飛、確認操作與音量，再按「回學生登入」。</span></label>
+            <label><input type="checkbox"><span><b>練習完，再報到</b>隨機模式按「等老師分隊」，自選模式按指定場地的「加入」。入座後確認任務，按「我準備好了」。只留一台裝置播放聲音。</span></label>
+            <div id="online" hidden>
+              <div class="actions">
+                <a id="scoreboard" class="btn dark" target="_blank" rel="noopener" href="/scoreboard">投影記分板<svg class="icon"><use href="#external"/></svg></a>
+                <a id="host" class="btn outline" target="_blank" rel="noopener">老師主控台<svg class="icon"><use href="#external"/></svg></a>
+              </div>
+              <p class="hint">老師主控台僅限在執行伺服器的電腦開啟。離席前請按「鎖定」。</p>
+            </div>
+            <p id="offline" class="safety"><strong>目前是單機教材</strong>可直接預演和播放說明。連線上課請先啟動教室，再從教師電腦開啟 <code>http://localhost:8080/teacher</code>。若有更換連接埠，請改用實際數字。</p>
+          </div>
+          <div class="page group">
+            <h3>小組怎麼分？</h3>
+            <p>每場 6 席，一台裝置由一位飛手操作。</p>
+            <div class="numbers">
+              <label>學生人數<input inputmode="numeric" type="number" id="pupils" value="30" min="1" max="72" required></label>
+              <label>可用裝置數<input inputmode="numeric" type="number" id="devices" value="30" min="1" max="72" required></label>
+            </div>
+            <div id="estimate" role="status"></div>
+            <p class="hint">請在主控台填同時操作的裝置數，或貼上代號，每台一行。按「一鍵分場」，最多 12 場、72 席。</p>
+            <h4>共用一台時，輪流接手</h4>
+            <p>三人一組，每局結束後換角色。兩人共用時，觀察員也負責提醒。</p>
+            <table>
+              <caption class="sr">三人共用裝置的輪流順序</caption>
+              <thead><tr><th>輪次</th><th>飛手</th><th>觀察員</th><th>教練</th></tr></thead>
+              <tbody><tr><th>一</th><td>甲</td><td>乙</td><td>丙</td></tr><tr><th>二</th><td>乙</td><td>丙</td><td>甲</td></tr><tr><th>三</th><td>丙</td><td>甲</td><td>乙</td></tr></tbody>
+            </table>
+            <p class="hint">飛手控制球機。觀察員記錄回場順序。教練只說一句提醒，例如「先退回中線」。</p>
+          </div>
+        </div>
+        <details class="notes"><summary>學生怎麼找到老師？老師怎麼開賽？</summary>
+          <p>第一次發主控台的學生連結，請學生加入書籤。學生入口會顯示老師是否已開主控台。若老師電腦的區網網址固定，也可按「下載學生入口」，把小檔案發給全班。檔案會定時檢查該台老師機，上線就自動進入。學校若限制開檔或區網存取，請用連結。</p>
+          <p>隨機分隊時先等大家報到，再按「隨機分隊」。手動模式則直接選場或快速入座。核對各場名單，按「全部開始」。有人入座的場地會用電腦補滿空位。若所有場地都沒有人，可按單一場地的「AI 示範」。報到前，學生可按「和 AI 練習 1 分鐘」，從選單按「回學生登入」即可回班。個人練習不占席位。</p>
+          <p>「調整賽制」裡的「到點收場」適合課堂輪替，只限單局。時間歸零直接結算，犯規只記錄，不踢罰球，同分算平手。想練正式判決請維持預設。</p>
+          <p>學生裝置要能連上老師機。LINE 只是傳連結用，若內建瀏覽器無法開啟，請在 Chrome 或 Edge 開啟。選名不會核對帳號，建議用座號或小組代號。</p>
+        </details>
+        <details class="notes"><summary>手機掃碼後打不開，怎麼排查？</summary>
+          <p>先在教師電腦確認遊戲能開。學生用記分板顯示的區網網址，別用 localhost。確認網址和連接埠完整，伺服器沒有使用只限本機的 <code>--local</code> 模式。</p>
+          <p>仍連不上時，請校方網管確認有線網路與教室 Wi-Fi 允許互連，並允許教室網段存取該連接埠。只在可信任的校內網路使用，請勿關閉整個防火牆。</p>
+          <p>暫時無法連線時，分組輪流操作單機新手任務。其他同學觀察，接著一起做判例練習。</p>
+        </details>
+        <details class="notes"><summary>有人晚到或比賽中斷線呢？</summary>
+          <p>晚到可在主控「臨時加入／補登名字」加入代號，座位不足就加開一場。比賽或觀戰時，手機橫放看得更清楚。已開始的場地先觀戰，隨機分隊要等本輪結束才能再報到。斷線時保留原分頁，電腦會暫時代打。從伺服器偵測到斷線起，原席保留 25 秒。想回原位就別按「離開房間」。</p>
+        </details>
+      </section>
+    </div>
+  </main>
+</div>
+<section class="sheet" aria-label="列印用帶課簡表">
+  <div class="sheet-title"><h1>穿環！無人機足球</h1><b>40 分鐘帶課簡表</b></div>
+  <p>班級 ______________　日期 ______________　學生 ______ 人　裝置 ______ 台　分 ______ 場</p>
+  <h2>上課前</h2>
+  <p>□ 老師接網路線，解壓縮後開「啟動教室.cmd」或執行 <code>node app/server.mjs</code>。<br>
+     □ 老師輸入控制碼，收起啟動視窗。只投影記分板。學生連教室 Wi-Fi，試開學生連結。<br>
+     □ 30 台開 5 場。若只有 10 台，三人共用一台，開 2 場。連不上時輪流做單機任務。</p>
+  <h2>帶課流程</h2>
+  <table>
+    <thead><tr><th>分鐘</th><th>段落</th><th>老師帶領與觀察重點</th></tr></thead>
+    <tbody id="print-plan"></tbody>
+  </table>
+  <h2>學生操作與分工</h2>
+  <p>開連結 → 選座號 → 新手任務 → 回學生登入 → 等老師分隊或自己選場 → 我準備好了。</p>
+  <p>直覺模式用左搖桿平移，右搖桿升降和轉向。鍵盤用方向鍵平移，W／S 升降，A／D 轉向。<br>
+     三人共用時，飛手操作、觀察員記回場順序、教練提醒。每場輪換。斷線時在原分頁等候復位。</p>
+  <h2>判例速查</h2>
+  <ul id="print-rules"></ul>
+  <h2>下課前，讓每組說一次</h2>
+  <p>我們看見 __________________________________________________________。<br>下一場想試 ________________________________________________________。</p>
+</section>
+<script>(()=>{var b=5,E=16,I=60;var s=t=>document.getElementById(t),m=t=>`<svg class="icon" aria-hidden="true"><use href="#${t}"/></svg>`,$=/^https?:$/.test(location.protocol)&&/^\/teacher\/?$/.test(location.pathname),A=$?"/":"index.html";for(let t of document.querySelectorAll("[data-page]")){let e=t.dataset.page;t.href=e==="game"?A:A+"#"+e,t.target==="_blank"&&(t.title="另開遊戲分頁")}s("online").hidden=!$;s("offline").hidden=$;$?s("host").href="http://localhost"+(location.port?":"+location.port:"")+"/host":s("scoreboard").removeAttribute("href");s("print").onclick=()=>window.print();var c=s("movie");function V(t){c.getAttribute("src")||(c.src="tutorial.mp4"),c.currentTime=t,c.play().catch(()=>{})}s("watchGuide").onclick=()=>{s("tutorial").showModal(),V(c.ended?0:c.currentTime)};s("closeGuide").onclick=()=>s("tutorial").close();s("tutorial").onclose=()=>c.pause();s("chapters").onclick=t=>{let e=t.target.closest("button");e&&V(Number(e.dataset.time))};c.onerror=()=>{s("movieError").hidden=!1};var f=[...document.querySelectorAll("[role=tab]")];function z(t,e=!1){for(let n of f){let i=n===t;n.setAttribute("aria-selected",i),n.tabIndex=i?0:-1,s(n.getAttribute("aria-controls")).hidden=!i}e&&t.focus({preventScroll:!0})}f.forEach((t,e)=>{t.onclick=()=>{z(t),innerHeight<950&&s("work").scrollIntoView()},t.onkeydown=n=>{let i={ArrowRight:e+1,ArrowLeft:e-1,Home:0,End:f.length-1}[n.key];i!=null&&(n.preventDefault(),z(f[(i+f.length)%f.length],!0))}});z(f[0]);function N(t,e,n,i){let o=s(t),g=e.map((h,d)=>{let u=document.createElement("button");return u.innerHTML=t==="phases"?`<span class="dot"></span><span class="range">${_(d)}</span><span>${h.title}</span>${m("chevron")}`:`<span class="index">${String(d+1).padStart(2,"0")}</span><span>${h.title}</span>${m("chevron")}`,u.onclick=()=>n(d),o.append(u),u});return h=>{g.forEach((d,u)=>d.setAttribute("aria-pressed",u===h)),s(i).textContent=e[h].heading||e[h].title}}var r=[{end:4,title:"安全與場地",heading:"認識球門，練習集合",say:"紅隊要攻哪個環？聽到「集合」，就放下手把、抬頭看我。",steps:["收好線材，請學生坐穩。投影賽前說明，停在「認識場地」。","讓學生指出中線和對方球門，接著演練一次集合口令。"],ask:"紅隊該往哪裡飛？",reply:"朝藍色球門飛，紅色球門留給自己防守。請學生用手比出進攻方向。",target:"brief",action:"播放場地示範",print:"看場地示範，指出中線與對方球門。喊「集合」，全班放下手把、抬頭。"},{end:12,title:"試飛與停穩",heading:"先穩住，再往前飛",say:"輕輕推，慢慢放。到兩公尺時，試著讓球機停在那裡。",steps:["先在主控填裝置數，按「一鍵分場」，分享學生連結。示範升降和鬆手，再請學生選座號、按「新手任務」，輪流試前兩關。","觀察員提醒高度，飛手練停在中線。熟練的同學再挑戰對準藍環。"],ask:"常常飛過頭，可以怎麼改？",reply:"縮小推桿幅度，或把長按改成短按。快到目標就鬆手，留一點減速距離。",target:"try",action:"查看五關帶法",print:"主控按「一鍵分場」，分享學生連結。示範升到 2 公尺、鬆手停穩，輪流試前兩關。"},{end:18,title:"得分與回場",heading:"看一次進球，當一次裁判",say:"現在玩標準攻守。先找出前鋒，再看球機有沒有整顆穿過去。",steps:["播放賽前說明的「得分與回場」，在「怎樣算得分」暫停，請全班預判。","用判例練習問「只過半顆」和「先後回場」。請學生說理由後再揭曉。"],ask:"得分時，一台防守球在自家半場，也要再飛出去嗎？",reply:"不用。已經在己方半場就算回場，其他隊友各自回來一次即可。",target:"cases",action:"開啟判例練習",print:"標準攻守只有前鋒能得分。看整顆穿環，問「三台要同時回來嗎？」"},{end:23,title:"分組與入座",heading:"一台一席，先確認隊友",say:"用小組代號入座。看看自己是哪一隊，說出你負責的工作。",steps:["確認主控台已分場。第一次可用「標準攻守」、大球門、1 分鐘。要準時輪換，展開「調整賽制」勾「到點收場」，再按「套用至下一輪」並確認。","練完回到學生登入，確認座號。按「等老師分隊」後，老師按「隨機分隊」。自選模式就按指定場地的「加入」。最後按「我準備好了」。"],ask:"每隊三台球機，誰負責什麼？",reply:"一名前鋒穿環得分，兩名防守可分別守門與掩護。設備不足時，換人操作前先說好交接順序。",target:"setup",action:"試算分組與檢查連線",print:"回學生登入，選座號報到。老師按「隨機分隊」，或讓學生自選場地。入座後按準備。"},{end:35,title:"輪換對戰",heading:"打短局，輪流當前鋒",say:"進球就喊「回家」。三人各自回場一次，再說「可以進攻」。",steps:["確認大家準備好後按「全部開始」，投影「場次總覽」。要講解時按「全班集合」，講完按「繼續比賽」。","各場都結束後按「隊內換位」，再開下一輪。共用裝置的小組也要換人。預留罰球時間，來不及就少打一場。"],ask:"防守要站在哪裡，才能攔截又不堵門？",reply:"站在自家環前，左右移動攔截。標準攻守的防守球停在自家環內滿 1.5 秒會犯規。",target:"cases",action:"複習堵門與罰球",caseIndex:4,print:"全部開始。需要說明時全班集合，再繼續比賽。賽後隊內換位，換手再開。限時可勾「到點收場」。"},{end:40,title:"回顧與收隊",heading:"用一句話說出下一步",say:"說一個隊友幫到你的時刻。下一場，你想換一種什麼做法？",steps:["記分板切到「賽果」。每組用一個具體動作說明成功或失分原因。","要留存紀錄，先按「下載賽果 CSV」。「結束課堂」會清除班級賽果。最後請學生關閉遊戲、收妥線材。"],ask:"怎麼知道孩子真的學會了？",reply:"請每組示範一次鬆手停穩，說出一次有效進球和回場條件，再舉出一個合作例子。",target:"cases",action:"挑一題做離堂檢核",caseIndex:2,print:"各組分享合作例子。要留存就先下載賽果 CSV，再結束課堂、收好線材。"}],_=t=>[t?r[t-1].end:0,r[t].end].map(e=>String(e).padStart(2,"0")).join("–"),p=0,l=0,F=0,M=null,U="換段會重設計時，不會影響比賽。";function j(){let t=Math.ceil(l/1e3),e=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,"0")).join(":");s("digits").textContent!==e&&(s("digits").textContent=e),s("digits").classList.toggle("time-up",t===0)}function w(t){clearInterval(M),M=t?setInterval(C,250):null;let e=t?"暫停":l?l<L()?"繼續":"計時":"重計";s("start").innerHTML=m(t?"pause":"play")+e,s("start").setAttribute("aria-label",e+"本段倒數")}function C(){M&&(l=Math.max(0,F-Date.now()),j(),l||(w(!1),s("countdown-note").textContent="本段時間到。請自行決定何時換段。"))}var L=()=>(r[p].end-(p?r[p-1].end:0))*6e4;function O(){l=L(),w(!1),j(),s("countdown-note").textContent=U}s("retry").onclick=O;s("start").onclick=()=>{if(M){C(),w(!1);return}l||O(),F=Date.now()+l,w(!0)};document.addEventListener("visibilitychange",C);var Z=N("phases",r,t=>{t!==p&&T(t)},"phase-name");function T(t){p=t;let e=r[t];Z(t),O(),s("phase-number").textContent=`第 ${t+1} 段　／　${L()/6e4} 分鐘`,s("phase-body").innerHTML=`
+    <blockquote><svg viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M0 20V11Q0 1 12 0V5Q6 6 6 11H12V20ZM16 20V11Q16 1 28 0V5Q22 6 22 11H28V20Z"/></svg>${e.say}</blockquote>
+    <ol>${e.steps.map(i=>`<li>${i}</li>`).join("")}</ol>
+    <details class="talk"><summary><b>問一問</b>${e.ask}</summary><p>${e.reply}</p></details>
+    <button class="plain" id="phase-action">${e.action}${m("arrow")}</button>`;let n=s("phase-action");if(e.target==="brief"){let i=document.createElement("a");i.href=A+"#brief",i.target="_blank",i.rel="noopener",i.className="plain",i.innerHTML=e.action+m("external"),n.replaceWith(i)}else n.onclick=()=>{e.target==="cases"&&x(e.caseIndex||0),z(s("tab-"+e.target),!0),s("work").scrollIntoView()};s("prev").disabled=t===0,s("next").querySelector("span").textContent=t===r.length-1?"回第一段":"下一段"}s("prev").onclick=()=>T(p-1);s("next").onclick=()=>T((p+1)%r.length);T(0);s("print-plan").innerHTML=r.map((t,e)=>`<tr><td>${_(e)}</td><td>${t.title}</td><td>${t.print}</td></tr>`).join("");var B=[{title:"飛到一樣高",cue:"升到 2 公尺，放手停穩。",pad:"右搖桿往上輕推，快到目標時回中。太高就往下輕推。",key:"短按 W 上升，接近目標就放開。太高時輕點 S。",touch:"右側圓盤由中心往上滑，到目標前鬆手。太高就輕輕下滑。",check:"看上方的高度數字。看到「放開」就鬆手，等高度穩住。",art:`<path d="M28 54H277" class="dash"/><text x="55" y="43">2 公尺</text>
+      <path d="M55 66V164m-7-98h14m-14 98h14" class="measure"/>
+      <path d="M164 129V89" class="route"/>`+a(164,155,48,.4)+a(164,54)},{title:"停在中線",cue:"往前飛，提早鬆手。",pad:"左搖桿慢慢往前推，快到中線時放回中央。",key:"按 ↑ 往前，接近中線先放開。飛過頭就輕點 ↓。",touch:"左側圓盤往上滑，接近中線時鬆手。",check:"讓學生比較「到線才放」和「提前放」的停點。",art:'<path d="M26 65H280" class="dash"/><text x="59" y="52">中線</text><path d="M150 130V94" class="route"/>'+a(150,157,48,.4)+a(150,65)},{title:"對準藍環",cue:"先左右對正，再往前。",pad:"左搖桿左右修正，對準後回中，再往前推。",key:"短按 ← 或 → 對準藍環，再按 ↑ 往前。",touch:"左側圓盤向左或右滑，鬆手後再往上滑。",check:"看球機和圓心有沒有對正。左右滑動完全停穩後再前進。",art:D(182,55,"#52abff")+'<path d="M82 147H148" class="route"/><path d="M182 119V78" class="route"/>'+a(54,147,48,.4)+a(182,147)},{title:"得分再回家",cue:"整顆穿過藍環，退回己方半場。",pad:"左搖桿往前推。看到得分後，保持朝向不變，往後拉。",key:"按 ↑ 穿過球門。得分後放開，再按 ↓ 退過中線。",touch:"左側圓盤往上滑，得分後鬆手，再往下滑回場。",check:"請同學指出中線，說說回到哪一側才可以再得分。",art:`<path d="M137 20V178" class="dash"/><text x="107" y="178">中線</text>
+      <ellipse cx="211" cy="69" rx="15" ry="40" stroke="#52abff" stroke-width="7" fill="none"/>
+      <path d="M87 69H257" class="route"/><path d="M265 90Q285 148 216 148H45" class="route"/>`+a(56,69,51)},{title:"守住紅環",cue:"站在紅環前，左右攔住藍球。",pad:"左搖桿往來球方向平移。對準藍球就放開，等它飛來。",key:"短按 ← 或 → 對準藍球。鬆手等它飛來，沒擋住就試下一球。",touch:"左側圓盤左右滑，對上來球路線後鬆手。",check:"留意來球，不追到遠處。防守時要留在環前，別停在環裡。",art:D(152,160,"#ff6b63",21)+'<path d="M150 103H58" class="route"/><path d="M150 103H247" class="route"/><path d="M94 57V84" class="dash"/>'+a(94,34,39,1,"#52abff")+a(150,103,47)}];function a(t,e,n=54,i=1,o="#ff6b63"){return`<use href="#ball" x="${t-n/2}" y="${e-n/2}" width="${n}" height="${n}" color="${o}" opacity="${i}"/>`}function D(t,e,n,i=37){return`<circle cx="${t}" cy="${e}" r="${i}" fill="none" stroke="${n}" stroke-width="8"/>`}var G=0,H=0,R=[...s("device").children],J=N("lessons",B,P,"lesson-name");function P(t){G=t;let e=B[t];J(t),s("diagram").innerHTML=`<svg viewBox="0 0 300 200" aria-hidden="true">
+    <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto"><path d="M0 0 6 3 0 6 2 3Z" fill="#ffd35a"/></marker></defs>
+    ${e.art}</svg>`,s("demo").innerHTML=`<h4>示範口令</h4><p class="cue">${e.cue}</p>
+    <h4>帶著做</h4><p>${[e.pad,e.key,e.touch][H]}</p>
+    <h4>觀察重點</h4><p>${e.check}</p>`,s("layout").textContent=H===1?"方向鍵控制平移，W／S 控制高度。":"手把與觸控採「直覺」配置。"}R.forEach((t,e)=>{t.onclick=()=>{H=e,R.forEach((n,i)=>n.setAttribute("aria-pressed",i===e)),P(G)}});P(0);var y=[{title:"只過半顆",q:"前鋒從正面穿環，球機只過了一半就被撞回來。這球算分嗎？",choices:["算，碰到門面就好","不算，還沒完全通過"],right:1,why:"要從正面整顆穿過對方的球門環才得 1 分。只過一半或由背面穿回來，都不算分。"},{title:"防守穿環",q:"紅隊防守球從正面完整穿過藍環。紅隊得到幾分？",choices:["0 分","1 分"],right:0,why:"標準攻守只有前鋒操控的攻擊球能得分。防守球可以守門，也能幫前鋒開路。"},{title:"先後回場",q:"得分後三台球機先後回過自家半場，沒有同時待在那裡。現在前鋒能再得分嗎？",choices:["可以，各自回過一次","不行，必須一起回來"],right:0,why:"三台各自回過一次就好，順序不限。得分當下已在己方半場的球機也算回場。"},{title:"提前搶攻",q:"紅隊得分後還有一台沒回場，前鋒就再度完整穿過藍環。怎麼判？",choices:["紅隊再得 1 分","不計分，紅隊犯規"],right:1,why:`紅隊還沒完成全隊回場，搶攻會犯規。藍隊每局最多獲得 ${b} 次罰球，超過上限仍記犯規。`},{title:"堵住球門",q:"一般比賽中，防守球停在自家環內滿 1.5 秒。這樣守門可以嗎？",choices:["可以，防守球能堵門","不行，會犯規"],right:1,why:"防守球可在環前攔截，停在自家環內滿 1.5 秒就犯規。若在罰球期間堵門，守門者會被移到環側。"},{title:"罰球上場",q:"主罰者和守門者已準備好。其他四台可以起飛幫忙嗎？",choices:["不行，留在地面","可以，不能碰到環就好"],right:0,why:"罰球是一對一，開球信號後有 10 秒。其他四台停在地上。整場平手會進入點球大戰，雙方先各踢 3 球，仍平手就逐輪加踢，最多各 "+E/2+" 球。"},{title:"同時進球",mode:"全攻擊球",q:"黃金球加賽時，兩隊在完全相同的瞬間各進一球。誰贏？",choices:["先判紅隊獲勝","兩隊各得 1 分，繼續比賽"],right:1,why:`全攻擊球平手加賽 ${I} 秒，先進球者勝。完全同時進球就各得 1 分，繼續比賽。時間到仍同分就平手。`}],S=0,k=!1,K=N("questions",y,x,"case-title");function x(t){S=t,K(t),k=!1;let e=y[t];s("case-mode").textContent=`判例 ${t+1}／${y.length}　·　${e.mode||"標準攻守"}`,s("case-title").textContent=e.q,s("reason").replaceChildren(),s("answer").textContent="揭曉答案",s("another").innerHTML=(t===y.length-1?"回第一題":"下一題")+m("chevron"),s("choices").replaceChildren(...e.choices.map((n,i)=>{let o=document.createElement("button");return o.textContent=["甲　","乙　"][i]+n,o.onclick=()=>q(i),o}))}function q(t){if(k)return;k=!0;let e=y[S],n=t==null?"參考判決":t===e.right?"答對了":"再想一想";s("reason").innerHTML=`<strong>${n}　·　${e.choices[e.right]}</strong><p>${e.why}</p>`,[...s("choices").children].forEach((i,o)=>{i.disabled=!0,o===e.right?(i.className="correct",i.append(" ✓")):o===t&&(i.className="mistake",i.append(" ✕"))}),s("answer").textContent="再答一次"}s("answer").onclick=()=>k?x(S):q();s("another").onclick=()=>x((S+1)%y.length);x(0);s("print-rules").innerHTML=["標準攻守只有前鋒正面整顆穿環才得分。三台各回場一次才可再得分，已在己方半場也算。",`提前搶攻或防守堵住自家環滿 1.5 秒會犯規。每隊每局最多獲得 ${b} 次罰球。`,"罰球一對一，限時 10 秒。守門者堵門滿 1.5 秒會被移到環側。",`標準攻守整場平手，各踢 3 球再逐輪加踢，最多各 ${E/2} 球。全攻擊球平手加賽 ${I} 秒。`,"課堂勾選「到點收場」時，犯規只記錄，不踢罰球。單局倒數結束就結算，平手不加賽。"].map(t=>`<li>${t}</li>`).join("");function Q(){let t=s("pupils").valueAsNumber,e=s("devices").valueAsNumber;if(!s("pupils").validity.valid||!s("devices").validity.valid){s("estimate").textContent="兩欄請填 1 到 72 的整數。更多人可分梯進行。";return}let n=Math.min(t,e),i=Math.ceil(n/6),o=Math.ceil(t/n),g=i*6-n,h=o===1?"每人一台。":o>3?"建議分梯上課，每梯每台最多 3 人輪流。":`每台最多 ${o} 人輪流。`;s("estimate").innerHTML=`<strong>同時操作 ${n} 人，開 ${i} 場</strong>${h}${g?`空出的 ${g} 席由電腦代打。`:"剛好坐滿。"}`}s("pupils").oninput=s("devices").oninput=Q;Q();var v=[...document.querySelectorAll(".checklist input")];function W(){let t=v.filter(e=>e.checked).length;s("ready").textContent=t===v.length?"檢查完成":`已確認 ${t}／${v.length}`}v.forEach(t=>{t.onchange=W});W();})();
+</script>
+</body>
+</html>

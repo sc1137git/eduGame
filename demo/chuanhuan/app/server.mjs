@@ -5344,6 +5344,7 @@ function createClassroom(options = {}) {
     return fs.readFileSync(file);
   }
   const html = page("./game.html", options.html);
+  const studentMovie = options.studentFile ?? new URL("../學生操作.mp4", import.meta.url);
   const pages = /* @__PURE__ */ new Map([
     ["/", html],
     ["/student", html],
@@ -5386,6 +5387,7 @@ function createClassroom(options = {}) {
     if (req.method === "GET" || req.method === "HEAD") {
       if (pages.has(route)) return res.end(pages.get(route));
       if (route === "/tutorial.mp4") return serveTutorial(req, res, options.tutorialFile);
+      if (route === "/student.mp4") return serveTutorial(req, res, studentMovie);
       if (route === "/teacher-online.svg") {
         if (!teacherOnline()) {
           res.writeHead(404);

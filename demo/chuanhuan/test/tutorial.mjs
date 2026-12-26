@@ -12,7 +12,8 @@ const sample = Buffer.from('0123456789abcdef');
 async function setup(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'chuanhuan-video-'));
   const file = path.join(dir, 'tutorial.mp4');
-  const server = createClassroom({ html: 'test', tutorialFile: file });
+  const studentFile = path.join(dir, '學生操作.mp4');
+  const server = createClassroom({ html: 'test', tutorialFile: file, studentFile });
   t.after(async () => {
     await server.close();
     await rm(dir, { recursive: true, force: true });
@@ -20,7 +21,7 @@ async function setup(t) {
   server.srv.listen(0, '127.0.0.1');
   await once(server.srv, 'listening');
   const origin = 'http://127.0.0.1:' + server.srv.address().port;
-  return { dir, file, origin, url: origin + '/tutorial.mp4' };
+  return { dir, file, studentFile, origin, url: origin + '/tutorial.mp4' };
 }
 
 test('教學影片只能讀固定檔案，沿用教室主機限制，缺檔回 404', async t => {
@@ -56,6 +57,22 @@ test('教學影片只能讀固定檔案，沿用教室主機限制，缺檔回 4
     await symlink(other, file);
     assert.equal((await fetch(url)).status, 404);
   }
+});
+
+test('學生操作捷徑只播學生短片，重播與分段讀取不會進入老師段落', async t => {
+  const { file, studentFile, origin } = await setup(t);
+  const url = origin + '/student.mp4';
+  await writeFile(file, 'teacher');
+  assert.equal((await fetch(url)).status, 404);
+  await writeFile(studentFile, 'student');
+  const head = await fetch(url, { method: 'HEAD' });
+  assert.equal(head.headers.get('content-length'), '7');
+  assert.equal(head.headers.get('content-type'), 'video/mp4');
+  for (const query of ['', '?file=tutorial.mp4']) assert.equal(await (await fetch(url + query)).text(), 'student');
+  const fragment = await fetch(url, { headers: { Range: 'bytes=4-' } });
+  assert.equal(fragment.status, 206);
+  assert.equal(await fragment.text(), 'ent');
+  assert.equal(await (await fetch(origin + '/tutorial.mp4')).text(), 'teacher');
 });
 
 test('教學影片支援完整、開尾及尾端區段，錯誤或複數區段回 416', async t => {

@@ -82,6 +82,7 @@ try {
   const arrival = await open('/student', 390, 844);
   await arrival.waitForFunction(() => document.querySelector('#entryStatus').textContent === '老師尚未開啟主控台');
   assert.equal(await arrival.isDisabled('#entryQuick'), true);
+  assert.equal(await arrival.getAttribute('.entryVideo', 'href'), '/student.mp4');
   assert.equal(await arrival.evaluate(() => window.__game.view), null);
   await arrival.fill('#entryName', '小熊');
   await arrival.click('#entryLearn');

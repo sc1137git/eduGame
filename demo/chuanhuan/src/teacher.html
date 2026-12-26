@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1926">
+<link rel="icon" href="data:,">
+<title>教師研習｜穿環！無人機足球</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="symbols" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="ball" viewBox="-100 -100 200 200">
+      <!-- 球形護籠，前後兩層籠架之間是四組旋翼。 -->
+      <g stroke-linecap="round" stroke-linejoin="round">
+        <circle r="89" fill="#132b41" stroke="#06121e" stroke-width="12"/>
+        <g fill="none" stroke="currentColor" opacity=".43" stroke-width="5">
+          <ellipse rx="49" ry="87" transform="rotate(27)"/>
+          <path d="M-87 4Q-22-24 86 4M-76-40Q-22-68 76-40M-68 54Q0 25 68 54"/>
+        </g>
+        <g stroke="#061829" stroke-width="4" fill="#8ab8ce">
+          <path d="M-50-15 52 27 48 37-54-5Z M53-15-49 27-45 37 57-5Z"/>
+          <g id="motor">
+            <path d="M-11-1H11L9 16Q0 21-9 16Z" fill="#3a5974"/>
+            <ellipse rx="28" ry="7" fill="#a8cede"/>
+            <path d="M-26 0Q-20-6-3-4M6 3 22 1" stroke="#ecfffa" stroke-width="2.5"/>
+            <circle r="5" fill="#ffd35a" stroke-width="2"/>
+          </g>
+          <use href="#motor" x="-46" y="-17"/><use href="#motor" x="47" y="-17"/>
+          <path d="M-31-5Q-5-17 29-5L36 16Q4 31-32 17Z" fill="#587996"/>
+          <use href="#motor" x="-49" y="21"/><use href="#motor" x="49" y="21"/>
+          <rect x="-22" y="-2" width="44" height="17" rx="8" fill="#092133"/>
+          <path d="M-14 6H-7M7 6H14" stroke="#4ee2c0" stroke-width="5"/>
+        </g>
+        <g fill="none" stroke="currentColor">
+          <circle r="89" stroke-width="9"/>
+          <path d="M-63-62Q-36-35-4-31T61-62 M-87 15-61-6-43-44M88 15 66-8 44-44M-3-88-4-31 0 38M-85 25Q-46 39 0 38T85 22 M-55 34-37 70 0 88 36 70 53 34 M0 38V86" stroke-width="6"/>
+          <path d="M-56-66Q-79-21-54 32M57-65Q80-16 53 34" stroke-width="5"/>
+        </g>
+        <g fill="none" stroke="#ffe6c5" stroke-width="2.6">
+          <path d="M-81-40Q-58-89-9-90M6-90 20-88 M-59-60Q-39-41-21-37 M-66-46-69-29M-1-25 1 0 M23 36 38 34"/>
+        </g>
+        <g fill="#ffdf7f" stroke="#10283a" stroke-width="2">
+          <circle cx="-4" cy="-31" r="5"/><circle cy="38" r="4.5"/>
+          <circle cx="-55" cy="34" r="4"/><circle cx="53" cy="34" r="4"/>
+        </g>
+      </g>
+    </symbol>
+    <symbol id="paper" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h1"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M8 4H4v17h16V4h-4M8 8h8V2H8zM8 12h8m-8 4h5"/></symbol>
+    <symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-6 5-6ZM6 11h4M8 9v4m7-1h.1M18 10h.1"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0"/></symbol>
+    <symbol id="class" viewBox="0 0 24 24"><path d="M2 21v-2q0-5 7-5t7 5v2m-7-10a4 4 0 1 0 0-8 4 4 0 1 0 0 8Zm7-7a3.5 3.5 0 1 1 0 7m2 4q4 0 4 5v1"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10a8 8 0 1 1 1 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m3 13 6 6L21 5"/></symbol>
+  </defs>
+</svg>
+<div class="screen">
+  <a class="skip" href="#work">跳到研習內容</a>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <a data-page="game" class="brand">
+          <svg viewBox="0 0 44 40" aria-hidden="true"><g fill="none" stroke-linecap="round" transform="rotate(-18 22 20)">
+            <ellipse cx="25" cy="21" rx="10" ry="16" stroke="#4ee2c0" stroke-width="4.5"/>
+            <path d="M4 26Q18 24 39 12M31 11l9 1-4 8" stroke="#ffd35a" stroke-width="3.5"/>
+            <path d="M16 16Q14 22 16 27" stroke="#4ee2c0" stroke-width="4.5"/>
+          </g></svg>
+          <span>穿<span>環</span>！無人機足球</span>
+        </a>
+        <span class="tag">教師研習</span>
+        <nav aria-label="頁面工具">
+          <a class="back" data-page="game">回遊戲首頁</a>
+          <button id="watchGuide"><svg class="icon"><use href="#play"/></svg>操作影片</button>
+          <button class="print" id="print"><svg class="icon"><use href="#paper"/></svg>列印簡表</button>
+        </nav>
+      </div>
+      <div class="hero">
+        <div class="intro">
+          <p class="eyebrow">國小教學<span></span>3 對 3<span></span>40 分鐘</p>
+          <h1>帶一堂<span>無人機足球課
+            <svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14Q111 1 295 6Q207 6 154 12" fill="none" stroke="#ffd35a" stroke-linecap="round" stroke-width="4"/></svg>
+          </span></h1>
+          <p class="lead">從穩穩起飛到全隊回場，<span>帶孩子練操控、學判決、輪流上場。</span></p>
+          <div class="actions">
+            <a data-page="learn" class="btn primary" target="_blank" rel="noopener">開啟新手任務<svg class="icon"><use href="#external"/></svg></a>
+            <a data-page="brief" class="btn secondary" target="_blank" rel="noopener"><svg class="icon"><use href="#play"/></svg>播放賽前說明</a>
+          </div>
+        </div>
+        <svg class="art" viewBox="0 0 550 285" role="img" aria-label="紅隊球機由球場內側飛往藍色球門，整顆通過才得分。">
+          <defs>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="skewX(-12)"><path d="M30 0H0V30" fill="none" stroke="#8cc9d4" stroke-width="1"/></pattern>
+            <radialGradient id="fade"><stop offset=".1" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <mask id="soft"><ellipse cx="285" cy="140" rx="270" ry="150" fill="url(#fade)"/></mask>
+          </defs>
+          <path fill="url(#grid)" opacity=".33" mask="url(#soft)" d="M0 0h550v285H0z"/>
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g transform="translate(379 138) rotate(13)">
+              <path d="M-20-104V-139M19-103V-152" stroke="#86abcd" stroke-width="2"/>
+              <ellipse cx="8" rx="64" ry="107" stroke="#1f639e" stroke-width="17"/>
+              <ellipse rx="64" ry="107" stroke="#52abff" stroke-width="15"/>
+              <path d="M-63 28Q-71-33-38-85T38-88M46-77 50-70M53 57Q38 102 13 104" stroke="#bcf0ff" stroke-width="3"/>
+              <ellipse rx="51" ry="93" stroke="#52abff" stroke-width="1.5" opacity=".52"/>
+            </g>
+            <path d="M34 249Q144 246 222 191Q285 146 339 134T511 107" stroke="#ffd35a" stroke-width="4" stroke-dasharray="11 11"/>
+            <path d="M491 96 520 105 496 121" stroke="#ffd35a" stroke-width="5"/>
+            <path d="M314 135q11-62 38-86" stroke="#52abff" stroke-width="14"/>
+            <path d="M314 134q8-51 33-81" stroke="#b6e8ff" stroke-width="2.7"/>
+            <path d="M26 147 92 138M46 169 109 158M10 201 93 182M107 221 77 230" stroke="#ff746f" stroke-width="4"/>
+            <path d="M45 124 78 121M8 151 15 150M58 191 9 204M25 227 95 208" stroke="#ffbc9d" stroke-width="2"/>
+            <path d="M188 33 185 12M211 38 219 14M231 48 244 35M463 134 475 137M460 150 472 159" stroke="#ffd35a" stroke-width="4"/>
+            <path d="M69 57q12 0 12-12 0 12 12 12-12 0-12 12 0-12-12-12ZM273 214q12 0 12-12 0 12 12 12-12 0-12 12 0-12-12-12Z" stroke="#4ee2c0" stroke-width="2.5"/>
+          </g>
+          <g transform="translate(173 142) rotate(-13)">
+            <use href="#ball" x="-100" y="-100" width="200" height="200" color="#ff6b63"/>
+          </g>
+          <g transform="translate(474 228) rotate(-6)">
+            <path d="M-42-14Q-61-48-80-49L-67-54M-80-49l10 10" stroke="#4ee2c0" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <text fill="#8af5d7" font-size="18" font-weight="700" text-anchor="middle" letter-spacing="2" y="8">整顆穿過！</text>
+            <path d="M-51 16Q-7 12 41 16" stroke="#4ee2c0" stroke-width="1.8" fill="none"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </header>
+  <dialog id="tutorial" aria-labelledby="tutorialTitle">
+    <div class="plan-head"><h2 id="tutorialTitle">操作影片</h2><button id="closeGuide">關閉</button></div>
+    <video id="movie" controls playsinline preload="none" aria-label="穿環！無人機足球，含華語旁白與繁體中文字幕"></video>
+    <div id="chapters" role="group" aria-label="選擇影片段落">
+      <button data-time="0">00:00　教師研習</button>
+      <button data-time="21">00:21　開課與連線</button>
+      <button data-time="85">01:25　學生操作</button>
+      <button data-time="170">02:50　主控與投影</button>
+    </div>
+    <p id="movieError" hidden role="alert">影片無法播放。請確認已完整解壓縮，並用支援 MP4 的瀏覽器開啟。</p>
+  </dialog>
+  <main id="work" tabindex="-1">
+    <div class="bar">
+      <div class="wrap tabs" role="tablist" aria-label="教學工具">
+        <button role="tab" id="tab-plan" aria-controls="plan" aria-selected="true"><svg class="icon"><use href="#note"/></svg>帶課流程</button>
+        <button role="tab" id="tab-try" aria-controls="try" aria-selected="false"><svg class="icon"><use href="#pad"/></svg>上手預演</button>
+        <button role="tab" id="tab-cases" aria-controls="cases" aria-selected="false"><svg class="icon"><use href="#flag"/></svg>判例練習</button>
+        <button role="tab" id="tab-setup" aria-controls="setup" aria-selected="false"><svg class="icon"><use href="#class"/></svg>分組與連線</button>
+      </div>
+    </div>
+    <div class="wrap workspace">
+      <section id="plan" role="tabpanel" aria-labelledby="tab-plan">
+        <div class="title">
+          <h2>40 分鐘教案</h2>
+          <p>選擇教學段落，跟著口令帶全班練習。</p>
+        </div>
+        <div class="split">
+          <div id="phases" class="chooser timeline" role="group" aria-label="依課堂時間選擇段落"></div>
+          <article class="page">
+            <div class="plan-head">
+              <div><div id="phase-number" class="overline"></div><h3 id="phase-name" aria-live="polite"></h3></div>
+              <div class="clock" aria-label="本段倒數計時">
+                <span id="digits" role="timer" aria-label="本段剩餘時間"></span>
+                <button id="start" class="clock-action"><svg class="icon"><use href="#play"/></svg><span>計時</span></button>
+                <button id="retry" aria-label="重設本段時間" title="重設本段時間"><svg class="icon"><use href="#reset"/></svg></button>
+              </div>
+            </div>
+            <div id="phase-body"></div>
+            <div class="pager">
+              <button id="prev" class="plain"><svg class="icon reverse"><use href="#chevron"/></svg>上一段</button>
+              <span id="countdown-note" role="status">換段會重設計時，不會影響比賽。</span>
+              <button id="next" class="plain"><span>下一段</span><svg class="icon"><use href="#chevron"/></svg></button>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="try" role="tabpanel" aria-labelledby="tab-try" hidden>
+        <div class="title">
+          <h2>五關上手預演</h2>
+          <p>先讀圖試口令，再開啟遊戲實際操作。</p>
+        </div>
+        <div class="safety"><strong>先約定安全口令</strong>聽到「集合」就鬆開搖桿、放下手把、抬頭看老師。收好線材，坐定操作。有暈眩感就停下改當觀察員。</div>
+        <div class="split">
+          <div id="lessons" class="chooser" role="group" aria-label="選擇預演關卡"></div>
+          <article class="page">
+            <div class="try-head">
+              <h3 id="lesson-name" aria-live="polite"></h3>
+              <div class="switcher" role="group" aria-label="輸入裝置" id="device">
+                <button aria-pressed="true">手把</button><button aria-pressed="false">鍵盤</button><button aria-pressed="false">觸控</button>
+              </div>
+            </div>
+            <div class="lesson">
+              <div id="diagram"></div>
+              <div id="demo"></div>
+            </div>
+            <div class="lesson-links">
+              <span id="layout">手把與觸控採「直覺」配置。</span>
+              <a data-page="learn" target="_blank" rel="noopener" class="btn dark">實際操作新手任務<svg class="icon"><use href="#external"/></svg></a>
+            </div>
+          </article>
+        </div>
+        <details class="notes"><summary>上課前怎麼測試設備？</summary>
+          <p>區網 HTTP 頁面可能無法使用手把，請準備鍵盤或觸控裝置。在遊戲首頁開啟「手把測試」。插上手把後按任一鍵，兩支搖桿推到底再放開，確認畫面上的圓點會回中。沒有震動仍可操作。</p>
+          <p>到「設定」確認操作方式與音量。畫面不流暢時把畫質調成「省電」。容易暈的孩子可關掉碰撞晃動，降低震動強度。</p>
+          <p>這堂課只操作螢幕中的球機。若要介紹實體場地安全，播放「賽前準備」，在「人先離場」暫停，請全班說明為什麼起飛前要先淨空場地。</p>
+        </details>
+      </section>
+      <section id="cases" role="tabpanel" aria-labelledby="tab-cases" hidden>
+        <div class="title"><h2>換你當裁判</h2><p>先請學生舉手表決，再選答案，說說判決理由。</p></div>
+        <div class="split">
+          <div id="questions" class="chooser" role="group" aria-label="選擇判例"></div>
+          <article class="page">
+            <div class="overline" id="case-mode"></div>
+            <h3 id="case-title" aria-live="polite"></h3>
+            <div id="choices" role="group" aria-labelledby="case-title"></div>
+            <div id="reason" role="status"></div>
+            <div class="pager">
+              <button class="plain" id="answer">揭曉答案</button>
+              <button class="plain" id="another">下一題<svg class="icon"><use href="#chevron"/></svg></button>
+            </div>
+          </article>
+        </div>
+        <div class="after"><span>依本遊戲設定判決。播放說明時，可直接點選「得分與回場」或「罰球」章節。</span><a data-page="brief" class="plain" target="_blank" rel="noopener">播放賽前說明<svg class="icon"><use href="#external"/></svg></a></div>
+      </section>
+      <section id="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+        <div class="title"><h2>開課前，先試連一台</h2><p>教師電腦接網路線，學生用教室 Wi-Fi。兩邊都要能連到同一台伺服器。</p></div>
+        <div class="setup">
+          <div class="checklist">
+            <div class="plan-head"><h3>開課檢查</h3><span id="ready" role="status"></span></div>
+            <label><input type="checkbox"><span><b>在教師電腦啟動教室</b>完整解壓縮。Windows 免安裝包按兩下「啟動教室.cmd」。一般版先裝 Node.js 20 以上，可按啟動檔或執行 <code>node app/server.mjs</code>。輸入 10 位控制碼，再收起啟動視窗。</span></label>
+            <label><input type="checkbox"><span><b>分開主控與投影畫面</b>在主控填裝置數，按「一鍵分場」。按「複製學生連結」貼到 LINE 班群。按「投影加入」顯示 QR Code，只投影記分板分頁。</span></label>
+            <label><input type="checkbox"><span><b>拿學生裝置試連</b>連上教室 Wi-Fi，開連結或掃碼。看到「老師已上線」後，選座號，先按「新手任務」。試飛、確認操作與音量，再按「回學生登入」。</span></label>
+            <label><input type="checkbox"><span><b>練習完，再報到</b>隨機模式按「等老師分隊」，自選模式按指定場地的「加入」。入座後確認任務，按「我準備好了」。只留一台裝置播放聲音。</span></label>
+            <div id="online" hidden>
+              <div class="actions">
+                <a id="scoreboard" class="btn dark" target="_blank" rel="noopener" href="/scoreboard">投影記分板<svg class="icon"><use href="#external"/></svg></a>
+                <a id="host" class="btn outline" target="_blank" rel="noopener">老師主控台<svg class="icon"><use href="#external"/></svg></a>
+              </div>
+              <p class="hint">老師主控台僅限在執行伺服器的電腦開啟。離席前請按「鎖定」。</p>
+            </div>
+            <p id="offline" class="safety"><strong>目前是單機教材</strong>可直接預演和播放說明。連線上課請先啟動教室，再從教師電腦開啟 <code>http://localhost:8080/teacher</code>。若有更換連接埠，請改用實際數字。</p>
+          </div>
+          <div class="page group">
+            <h3>小組怎麼分？</h3>
+            <p>每場 6 席，一台裝置由一位飛手操作。</p>
+            <div class="numbers">
+              <label>學生人數<input inputmode="numeric" type="number" id="pupils" value="30" min="1" max="72" required></label>
+              <label>可用裝置數<input inputmode="numeric" type="number" id="devices" value="30" min="1" max="72" required></label>
+            </div>
+            <div id="estimate" role="status"></div>
+            <p class="hint">請在主控台填同時操作的裝置數，或貼上代號，每台一行。按「一鍵分場」，最多 12 場、72 席。</p>
+            <h4>共用一台時，輪流接手</h4>
+            <p>三人一組，每局結束後換角色。兩人共用時，觀察員也負責提醒。</p>
+            <table>
+              <caption class="sr">三人共用裝置的輪流順序</caption>
+              <thead><tr><th>輪次</th><th>飛手</th><th>觀察員</th><th>教練</th></tr></thead>
+              <tbody><tr><th>一</th><td>甲</td><td>乙</td><td>丙</td></tr><tr><th>二</th><td>乙</td><td>丙</td><td>甲</td></tr><tr><th>三</th><td>丙</td><td>甲</td><td>乙</td></tr></tbody>
+            </table>
+            <p class="hint">飛手控制球機。觀察員記錄回場順序。教練只說一句提醒，例如「先退回中線」。</p>
+          </div>
+        </div>
+        <details class="notes"><summary>學生怎麼找到老師？老師怎麼開賽？</summary>
+          <p>第一次發主控台的學生連結，請學生加入書籤。學生入口會顯示老師是否已開主控台。若老師電腦的區網網址固定，也可按「下載學生入口」，把小檔案發給全班。檔案會定時檢查該台老師機，上線就自動進入。學校若限制開檔或區網存取，請用連結。</p>
+          <p>隨機分隊時先等大家報到，再按「隨機分隊」。手動模式則直接選場或快速入座。核對各場名單，按「全部開始」。有人入座的場地會用電腦補滿空位。若所有場地都沒有人，可按單一場地的「AI 示範」。報到前，學生可按「和 AI 練習 1 分鐘」，從選單按「回學生登入」即可回班。個人練習不占席位。</p>
+          <p>「調整賽制」裡的「到點收場」適合課堂輪替，只限單局。時間歸零直接結算，犯規只記錄，不踢罰球，同分算平手。想練正式判決請維持預設。</p>
+          <p>學生裝置要能連上老師機。LINE 只是傳連結用，若內建瀏覽器無法開啟，請在 Chrome 或 Edge 開啟。選名不會核對帳號，建議用座號或小組代號。</p>
+        </details>
+        <details class="notes"><summary>手機掃碼後打不開，怎麼排查？</summary>
+          <p>先在教師電腦確認遊戲能開。學生用記分板顯示的區網網址，別用 localhost。確認網址和連接埠完整，伺服器沒有使用只限本機的 <code>--local</code> 模式。</p>
+          <p>仍連不上時，請校方網管確認有線網路與教室 Wi-Fi 允許互連，並允許教室網段存取該連接埠。只在可信任的校內網路使用，請勿關閉整個防火牆。</p>
+          <p>暫時無法連線時，分組輪流操作單機新手任務。其他同學觀察，接著一起做判例練習。</p>
+        </details>
+        <details class="notes"><summary>有人晚到或比賽中斷線呢？</summary>
+          <p>晚到可在主控「臨時加入／補登名字」加入代號，座位不足就加開一場。比賽或觀戰時，手機橫放看得更清楚。已開始的場地先觀戰，隨機分隊要等本輪結束才能再報到。斷線時保留原分頁，電腦會暫時代打。從伺服器偵測到斷線起，原席保留 25 秒。想回原位就別按「離開房間」。</p>
+        </details>
+      </section>
+    </div>
+  </main>
+</div>
+<section class="sheet" aria-label="列印用帶課簡表">
+  <div class="sheet-title"><h1>穿環！無人機足球</h1><b>40 分鐘帶課簡表</b></div>
+  <p>班級 ______________　日期 ______________　學生 ______ 人　裝置 ______ 台　分 ______ 場</p>
+  <h2>上課前</h2>
+  <p>□ 老師接網路線，解壓縮後開「啟動教室.cmd」或執行 <code>node app/server.mjs</code>。<br>
+     □ 老師輸入控制碼，收起啟動視窗。只投影記分板。學生連教室 Wi-Fi，試開學生連結。<br>
+     □ 30 台開 5 場。若只有 10 台，三人共用一台，開 2 場。連不上時輪流做單機任務。</p>
+  <h2>帶課流程</h2>
+  <table>
+    <thead><tr><th>分鐘</th><th>段落</th><th>老師帶領與觀察重點</th></tr></thead>
+    <tbody id="print-plan"></tbody>
+  </table>
+  <h2>學生操作與分工</h2>
+  <p>開連結 → 選座號 → 新手任務 → 回學生登入 → 等老師分隊或自己選場 → 我準備好了。</p>
+  <p>直覺模式用左搖桿平移，右搖桿升降和轉向。鍵盤用方向鍵平移，W／S 升降，A／D 轉向。<br>
+     三人共用時，飛手操作、觀察員記回場順序、教練提醒。每場輪換。斷線時在原分頁等候復位。</p>
+  <h2>判例速查</h2>
+  <ul id="print-rules"></ul>
+  <h2>下課前，讓每組說一次</h2>
+  <p>我們看見 __________________________________________________________。<br>下一場想試 ________________________________________________________。</p>
+</section>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

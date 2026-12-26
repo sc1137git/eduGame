@@ -1,73 +1,209 @@
-import qrcode from 'qrcode-generator';
+import { stageName, scoreLine, joinAdvice } from './class-kit.js';
+import { installEntry } from './entry.js';
+import { installController, confirmAction } from './controller.js';
+import { studentGuide } from './student.js';
 import { View } from './render.js'; import { Input, LAYOUT, bindStick } from './input.js'; import { Rumble, Sound, RECIPES } from './feedback.js'; import { LocalSession, NetSession } from './session.js';
-import { ARENA as A, RING, GEARS, MODES, DEFAULTS, ROOM_MODES, GOLDEN_SECONDS, SHOOTOUT_LIMIT, PEN_LIMIT, TEAM_NAME, attackDir, wrap } from './sim.js';
+import { ARENA as A, RING, GEARS, MODES, DEFAULTS, ROOM_MODES, isTimedMatch, GOLDEN_SECONDS, SHOOTOUT_LIMIT, PEN_LIMIT, TEAM_NAME, attackDir, wrap } from './sim.js';
 import { Brief, STEPS, CHAPTERS } from './brief.js';
 import { LEVELS, local } from './train.js';
 const $ = (i) => document.getElementById(i), esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('chuanhuan.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('chuanhuan.' + k, JSON.stringify(v)); } catch { /* 不能存就算了 */ } } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('chuanhuan.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('chuanhuan.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const set = { layout: 'easy', rumble: 80, volume: 60, aim: true, shake: true, gfx: 'auto', cam: 'chase', ref: true, voice: true, ...store.get('set', {}) }, save = () => store.set('set', set);
-const inp = new Input(set), rum = new Rumble(set), snd = new Sound(set), view = new View($('gl'), set); view.mode = set.cam;
+const inp = new Input(set), rum = new Rumble(set), snd = new Sound(set);
+let view = null, classMode = false;
+const lobby = { classId: '', teacher: false, roster: [], waiting: [], assignment: 'manual', self: '' };
+let queueIntent = null, className = '';
+function syncClassInfo(m) {
+  const changed = lobby.classId !== m.classId;
+  const wasPracticing = changed && hasClassAlias() && (S?.learn || S?.fromEntry || screen === 'learn' || screen === 'lessonEnd');
+  const opened = !lobby.classId && m.classId;
+  if (changed) {
+    if (hasClassAlias()) $('nm').value = '';
+    className = '';
+    guide.clearClassProgress();
+    guide.progress();
+  }
+  classMode = !!m.classroom;
+  for (const key of ['classId', 'teacher', 'roster', 'waiting', 'assignment']) lobby[key] = m[key];
+  // 換班時結束舊座號的單機練習，避免稍後以共用暱稱存下成績。
+  if (wasPracticing) {
+    releaseSession(); relabel(); back = [];
+    show('studentEntry');
+    toast('老師已結束原本的課堂，請重新選座號。');
+  } else if (opened && S?.fromEntry) {
+    toast('老師開好場地了！按選單，回學生登入。');
+  }
+}
+function ensureView() {
+  if (view) return true;
+  try {
+    view = new View($('gl'), set);
+    view.mode = set.cam;
+    view.side = 1;
+    return true;
+  } catch {
+    toast('這台裝置無法建立 3D 球場。請開啟 WebGL 2 或改用其他裝置。');
+    return false;
+  }
+}
 const online = /^https?:$/.test(location.protocol) && !window.__SOLO__, isHost = online && location.pathname === '/host';
+const directEntry = online && location.pathname === '/student';
+if (directEntry) {
+  $('learnExit').textContent = $('learn').querySelector('.bk').textContent = '回學生登入';
+}
+const lobbyScreen = () => directEntry || classMode || lobby.teacher || rooms.some(r => r.managed) ? 'studentEntry' : 'rooms';
 let S = null, demo = null, playing = false, screen = 'home', back = [], room = null, meSlot = -1, hostWatch = 0, rooms = [], opts = { ...DEFAULTS, ...store.get('opts', {}) }, solo = store.get('slot', 0), aimT = 0, lastFree = false;
 
 // ── 畫面切換 ──
-const SCR = ['home', 'rooms', 'solo', 'room', 'pad', 'set', 'pause', 'end', 'host', 'train', 'tend', 'brief', 'auth', 'recover'];
+const SCR = ['home', 'rooms', 'solo', 'room', 'pad', 'set', 'pause', 'end', 'host', 'train', 'tend', 'brief', 'auth', 'recover', 'learn', 'lessonEnd', 'studentEntry'];
 function show(n) {
   if (pendingEntry && screen !== n) pendingEntry.cancelled = true;
-  if (n === 'pause' || n === 'end' || n === 'tend') stopEffects();
-  screen = n; SCR.forEach((s) => { $(s).hidden = s !== n; }); $('hud').hidden = (!playing && !hostWatch) || n === 'end' || n === 'tend'; inp.playing = playing && !n; $('hbk').hidden = !(hostWatch && !n); if (n === 'pad') padScreen(); if (S && S.local) S.paused = !!n && n !== 'end' && n !== 'tend'; if (n === 'pause') viewSeg(); if (n && inp.source === 'pad') { const b = focusables()[0]; if (b) b.focus(); } }
+  const finished = ['end', 'tend', 'lessonEnd'].includes(n);
+  if (n === 'pause' || finished) stopEffects();
+  if ($('confirmAction').open && screen !== n) $('confirmAction').close('cancel');
+  screen = n;
+  SCR.forEach((s) => { $(s).hidden = s !== n; });
+  if (n) $(n).scrollTop = 0;
+  $('hud').hidden = (!playing && !hostWatch) || finished;
+  $('hud').classList.toggle('learning', !!S?.learn);
+  $('missionHud').hidden = !S?.learn || !!n;
+  $('collect').hidden = !S?.held;
+  inp.playing = playing && !n && !S?.held;
+  $('hbk').hidden = !(hostWatch && !n);
+  if (n === 'pad') padScreen();
+  if (n === 'studentEntry') renderEntry();
+  if (n === 'home' && !view && !isHost) startHome();
+  if (S && S.local) S.paused = !!n && !finished;
+  if (n === 'pause') {
+    $('pv').hidden = $('pv').previousElementSibling.hidden = !!S.learn;
+    $('bAgain').hidden = !S.learn;
+    $('bQt').textContent = S.learn ? '回到任務' : S.fromEntry ? '回學生登入' : '離開比賽';
+    if (!S.learn) viewSeg();
+  }
+  if (n && inp.source === 'pad') focusPrimary(focusables());
+}
+function focusPrimary(controls) {
+  if (screen === 'studentEntry') return entry.focus();
+  const primary = { home: 'bLearn', learn: 'learnStart', rooms: 'quickJoin', room: 'seatReady', pause: 'bRs' }[screen];
+  (controls.find(b => b.id === primary) || controls[0])?.focus();
+}
 const go = (n) => { back.push(screen); show(n); }, ret = () => show(back.pop() ?? (playing ? 'pause' : 'home'));
 document.querySelectorAll('.bk').forEach((b) => { b.onclick = ret; });
 let tt; const toast = (m) => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, 3200); };
-const focusables = () => (screen ? [...$(screen).querySelectorAll('button,input')].filter((e) => !e.disabled && e.offsetParent) : []);
+const focusables = () => (screen ? [...$(screen).querySelectorAll('button,input,select')].filter((e) => !e.disabled && e.offsetParent) : []);
 inp.on('nav', (k) => {
-  if (!screen || screen === 'auth') return; const L = focusables(), a = document.activeElement, i = L.indexOf(a);
-  if (k === 'ok') { if (screen === 'pad') return; if (i >= 0) a.click(); else if (L[0]) L[0].focus(); return; } if (k === 'back') { if (screen === 'pad' && inp.pad) { /* 測試頁用 B 返回 */ } if (screen === 'pause') return resume(); if (back.length && !/^(home|room|end|host|tend)$/.test(screen)) ret(); return; }
+  if (!screen || screen === 'auth' || S?.held) return;
+  const dialog = $('confirmAction');
+  if (dialog.open) {
+    if (k === 'back') dialog.close('cancel');
+    else if (k === 'ok' && dialog.contains(document.activeElement)) document.activeElement.click();
+    else if (k === 'left' || k === 'up') dialog.querySelector('[value="cancel"]').focus();
+    else if (k === 'right' || k === 'down') $('confirmGo').focus();
+    return;
+  }
+  const L = focusables(), a = document.activeElement, i = L.indexOf(a);
+  if (a?.tagName === 'SELECT' && (k === 'left' || k === 'right' || k === 'ok')) {
+    const options = [...a.options].filter(o => !o.disabled);
+    if (!options.length) return;
+    const i = options.indexOf(a.selectedOptions[0]);
+    if (k === 'ok' && i >= 0) return L.find(b => ['entryWait','entryQuick'].includes(b.id))?.focus();
+    a.value = options[(i < 0 ? 0 : i + (k === 'left' ? -1 : 1) + options.length) % options.length].value;
+    a.dispatchEvent(new Event('change'));
+    return;
+  }
+  if (k === 'ok') { if (screen === 'pad') return; if (i >= 0) a.click(); else focusPrimary(L); return; } if (k === 'back') { if (screen === 'pad' && inp.pad) { /* 測試頁用 B 返回 */ } if (screen === 'pause') return resume(); if (screen === 'studentEntry' && (lobby.self || pendingEntry)) return; if (back.length && !/^(home|room|end|host|tend|lessonEnd)$/.test(screen)) ret(); return; }
   if (a && a.type === 'range' && (k === 'left' || k === 'right')) { a.value = +a.value + (k === 'left' ? -5 : 5); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
-  if (!L.length) return; if (i < 0) return L[0].focus(); const r = a.getBoundingClientRect(), c = [r.left + r.width / 2, r.top + r.height / 2]; let best = null, bd = 1e9;
+  if (!L.length) return; if (i < 0) return focusPrimary(L); const r = a.getBoundingClientRect(), c = [r.left + r.width / 2, r.top + r.height / 2]; let best = null, bd = 1e9;
   for (const e of L) { if (e === a) continue; const q = e.getBoundingClientRect(), x = q.left + q.width / 2 - c[0], y = q.top + q.height / 2 - c[1]; const [f, s] = k === 'up' ? [-y, x] : k === 'down' ? [y, x] : k === 'left' ? [-x, y] : [x, y]; if (f < 6) continue; const d = f + Math.abs(s) * 2; if (d < bd) { bd = d; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); snd.blip(900); }
 });
-inp.on('menu', () => { if (playing && !screen) { inp.reset(); back = []; $('pi').textContent = S.local ? '比賽已暫停。' : '連線比賽不會暫停，你的球機會停在原地。'; show('pause'); } else if (screen === 'pause') resume(); });
-const resume = () => { back = []; show(''); if (!background && !S?.stale?.()) snd.crowd(0.05); };
+inp.on('menu', () => { if ($('confirmAction').open || S?.held) return; if (playing && !screen) { inp.reset(); back = []; $('pi').textContent = S.learn ? '任務已暫停，可以繼續或從頭練習。' : S.local ? '比賽已暫停。' : '連線比賽不會暫停，你的球機會停在原地。'; show('pause'); } else if (screen === 'pause') resume(); });
+const resume = () => { back = []; show(''); if (!background && !S?.held && !S?.stale?.()) snd.crowd(0.05); };
 // 視角：畫面右上角按鈕、選單、手把 Y、鍵盤 V 都能換
 const VIEWS = { chase: ['跟隨球機', '跟在球機後面'], pilot: ['定點：球門後', '站在自家球門後方'], side: ['定點：場邊', '站在球場側邊'], fpv: ['第一人稱', '坐在球機裡'] };
-function setView(m) { view.mode = VIEWS[m] ? m : 'chase'; if (!(S && S.opt.mode === 'def')) { set.cam = view.mode; save(); } $('vbtn').textContent = '視角：' + VIEWS[view.mode][0]; }
+function setView(m) { view.mode = VIEWS[m] ? m : 'chase'; if (!S?.learn && S?.opt.mode !== 'def') { set.cam = view.mode; save(); } $('vbtn').textContent = '視角：' + VIEWS[view.mode][0]; }
 const viewSeg = () => seg($('pv'), Object.entries(VIEWS).map(([k, v]) => [k, v[0], v[1]]), view.mode, setView);
-const nextView = () => { if (!playing || screen) return; const m = Object.keys(VIEWS); setView(m[(m.indexOf(view.mode) + 1) % m.length]); snd.blip(1000); };
+const nextView = () => { if (!playing || screen || S?.learn || S?.held) return; const m = Object.keys(VIEWS); setView(m[(m.indexOf(view.mode) + 1) % m.length]); snd.blip(1000); };
 inp.on('view', nextView); $('vbtn').onclick = () => { $('vbtn').blur(); nextView(); };
-let turn = null; inp.on('turn', () => { const m = playing && !screen && S.me(); if (m) { turn = wrap(m.yaw + Math.PI); snd.blip(880); } });
+let turn = null; inp.on('turn', () => { const m = playing && !screen && !S.learn && !S.held && S.me(); if (m) { turn = wrap(m.yaw + Math.PI); snd.blip(880); } });
 function pilot() { const o = inp.read(); if (turn != null) { const m = S.me(), d = wrap(turn - m.yaw); if (Math.abs(d) < 0.12 || Math.abs(o.y) > 0.3) turn = null; else o.y = Math.max(-1, Math.min(1, -d * 2.2)); } return o; }
-inp.on('gear', () => { snd.blip(700 + inp.gear * 250); rum.pulse(40, 0, 0.4, { shape: 'flat' }); });
+inp.on('gear', () => { if (S?.learn || S?.held) return; snd.blip(700 + inp.gear * 250); rum.pulse(40, 0, 0.4, { shape: 'flat' }); });
 inp.on('pad', () => { toast('手把已連接'); rum.pulse(120, 0.3, 0.5); hint(); }); inp.on('neutral', () => { turn = null; rum.clear(); S?.neutralize?.(); });
 inp.on('padoff', () => { toast('手把斷線了'); hint(); if (playing && !screen && S.local) inp.fire('menu'); });
-const hint = () => { let ok = false; try { ok = [...navigator.getGamepads()].some(Boolean); } catch { /* 略 */ } $('hn').textContent = ok ? '手把已就緒。' : '要用手把：插上後按任一個按鈕，瀏覽器才會認到。'; };
+const hint = () => { let ok = false; try { ok = [...navigator.getGamepads()].some(Boolean); } catch { /* 略 */ } $('hn').textContent = ok ? '手把已就緒。' :
+  navigator.maxTouchPoints ? '觸控操作時，依提示推動左、右圓盤。' :
+  !navigator.getGamepads || !window.isSecureContext ? '這個網址可能無法使用手把，請用鍵盤 W、S 和方向鍵。' :
+  '使用手把請先插上，再按任一個按鈕。'; };
 
 // ── 選項按鈕 ──
 function seg(el, list, cur, cb) { el.innerHTML = list.map(([v, n, d]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${n}${d ? `<small>${d}</small>` : ''}</button>`).join(''); el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }; }
 function optForm(el, o, cb) {
   el.innerHTML = '<h3>玩法</h3><div class="seg"></div><h3>球門</h3><div class="seg"></div><h3>電腦程度</h3><div class="seg"></div><h3>時間</h3><div class="seg"></div>'; const rules = document.createElement('p'); rules.className = 'rules'; el.append(rules);
+  const hostForm = el.id === 'ho';
   const describe = () => {
-    rules.textContent = o.mode === 'standard'
+    if (hostForm) {
+      if (o.sets !== 1) o.timed = false;
+      $('hTimed').checked = isTimedMatch(o);
+      $('hTimed').disabled = o.sets !== 1;
+    }
+    rules.textContent = isTimedMatch(o)
+      ? (o.mode === 'standard' ? '只有前鋒能得分，犯規只記錄，不罰球。' : '每台球機都可以得分。') + '時間到就結算，同分算平手。'
+      : o.mode === 'standard'
       ? `全隊各自回場一次才能再得分。每隊每局最多 ${PEN_LIMIT} 次罰球。整場平手時兩隊各踢 3 球，再輪流加踢，最多各 ${SHOOTOUT_LIMIT / 2} 球，仍同分就平手。`
       : `平手加賽 ${GOLDEN_SECONDS} 秒，先進球就贏。完全同時進球各得一分，時間到仍同分就平手。`;
   };
   describe();
-  const q = el.querySelectorAll('.seg'), ch = () => { describe(); store.set('opts', o); cb && cb(o); };
-  seg(q[0], ROOM_MODES.map((m) => [m, MODES[m].name, MODES[m].desc]), o.mode, (v) => { o.mode = v; ch(); });
+  const q = el.querySelectorAll('.seg'), ch = () => { describe(); if (!isHost) store.set('opts', o); cb && cb(o); };
+  if (hostForm) $('hTimed').onchange = () => { o.timed = $('hTimed').checked; ch(); };
+  seg(q[0], ROOM_MODES.map((m) => [m, MODES[m].name, hostForm && m === 'standard' ? '只有前鋒能得分，得分後全隊回場' : MODES[m].desc]), o.mode, (v) => { o.mode = v; ch(); });
   seg(q[1], [['easy', '大球門', '新手先用這個'], ['std', '正式球門', '內徑 60 公分']], o.goal, (v) => { o.goal = v; ch(); });
   seg(q[2], [[0, '入門'], [1, '普通'], [2, '高手']], o.ai, (v) => { o.ai = +v; ch(); });
   seg(q[3], [['1x1', '1 分鐘'], ['3x1', '3 分鐘'], ['5x1', '5 分鐘'], ['3x3', '三局兩勝', '每局 3 分鐘']], o.minutes + 'x' + o.sets, (v) => { [o.minutes, o.sets] = v.split('x').map(Number); ch(); });
 }
-const optText = (o) => `${MODES[o.mode].name}・${o.goal === 'easy' ? '大球門' : '正式球門'}・${o.sets > 1 ? '三局兩勝' : o.minutes + ' 分鐘'}・電腦${['入門', '普通', '高手'][o.ai]}`;
+const optText = (o) => `${MODES[o.mode].name}・${o.goal === 'easy' ? '大球門' : '正式球門'}・${o.sets > 1 ? '三局兩勝' : o.minutes + ' 分鐘'}・電腦${['入門', '普通', '高手'][o.ai]}${isTimedMatch(o) ? '・到點收場' : ''}`;
 
 // ── 首頁與單機 ──
-$('nm').value = store.get('name', ''); $('nm').onchange = () => { store.set('name', $('nm').value.trim()); net.rename(); };
+$('nm').value = store.get('name', ''); $('nm').onchange = () => {
+  if (!hasClassAlias()) store.set('name', $('nm').value.trim());
+  net.rename();
+  guide.progress();
+};
 const myName = () => $('nm').value.trim() || '飛手';
 $('bSolo').onclick = () => { optForm($('so'), opts); seg($('sp'), [[0, '前鋒', '負責穿環得分'], [1, '防守', '守住自家球門']], solo, (v) => { solo = +v; store.set('slot', solo); }); go('solo'); };
 $('bGo').onclick = () => { lastFree = false; startLocal({ ...opts }, solo); }; $('bFree').onclick = () => { lastFree = true; startLocal({ mode: 'free', goal: opts.goal, minutes: 3 }, 0); };
 $('bPad').onclick = $('bPp').onclick = () => go('pad'); $('bSet').onclick = $('bPs').onclick = () => { setScreen(); go('set'); };
-$('bRs').onclick = resume; $('mbtn').onclick = () => { $('mbtn').blur(); inp.fire('menu'); }; $('bQt').onclick = $('bEx').onclick = quit; $('bJoin').onclick = () => { store.set('name', $('nm').value.trim()); net.rename(); go('rooms'); };
-$('bAg').onclick = () => { if (S && S.local) startLocal(S.opt, S.slot); else { releaseSession(); show('room'); roomScreen(); } };
+$('bRs').onclick = resume; $('mbtn').onclick = () => { $('mbtn').blur(); inp.fire('menu'); }; $('bQt').onclick = $('bEx').onclick = quit; $('bJoin').onclick = () => { net.rename(); go(lobbyScreen()); };
+$('bAg').onclick = () => {
+  if (S?.local) return startLocal(S.opt, S.slot, S.fromEntry);
+  if (ticket && S?.game) remember({ ...ticket, dismissedGame: S.game });
+  releaseSession(); show('room'); roomScreen();
+};
+// ── 新手任務 ──
+const startLesson = lv => startLocal({ mode: 'learn', lv }, 0);
+const hasClassAlias = () => !!className && myName() === className;
+const guide = studentGuide({ store, name: myName, classAlias: hasClassAlias, input: inp, settings: set, confirm: confirmAction, start: startLesson });
+function openTasks(preferred) {
+  if (!ensureView()) return;
+  releaseSession();
+  relabel();
+  back = [directEntry ? 'studentEntry' : 'home'];
+  guide.open(preferred);
+  show('learn');
+}
+$('bLearn').onclick = () => openTasks();
+$('learnNext').onclick = () => {
+  const next = Number($('learnNext').dataset.next);
+  if (next >= 0) return startLesson(next);
+  quit();
+  if (net.up && screen === 'studentEntry') return;
+  $(net.up ? 'bJoin' : 'bSolo').click();
+};
+$('learnRetry').onclick = $('bAgain').onclick = () => startLesson(S.opt.lv);
+$('learnBack').onclick = () => openTasks(S.opt.lv);
+$('learnExit').onclick = quit;
+$('bQt').onclick = () => S?.learn ? openTasks(S.opt.lv) : quit();
+$('teacherLink').href = online ? '/teacher' : 'teacher.html';
+$('boardLink').hidden = !online;
+
 // ── 練習關卡 ──
 let tk = 'atk', tlv = 0; const best = store.get('stars', {}), starHtml = (n) => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
 function trainScreen(k) { tk = k; $('th').textContent = MODES[k].name; $('tp').textContent = k === 'atk' ? '球門會從體育場的地面升起，穿過去就換下一個。越快完成，星星越多。' : '你守紅色球門，視角在球門後面。把飛過來的藍色球機撞開。'; $('tl5').innerHTML = LEVELS[k].map((l, i) => { const n = best[k + i] || 0; return `<button data-i="${i}"><span>第 ${i + 1} 關　${l.name}<small>${l.desc}</small></span><span class="st3" aria-label="${n} 顆星">${starHtml(n)}</span></button>`; }).join(''); go('train'); }
@@ -78,7 +214,7 @@ function trainEnd() { const m = S.meta, n = m.stars, L = LEVELS[tk][tlv], key = 
 
 // ── 賽前說明動畫 ──
 let bback = 'home'; const bSync = () => { const s = STEPS[S.n]; $('bt').textContent = s.t; $('bx').textContent = s.x; $('btag').textContent = s.tag || ''; $('bn').textContent = `${S.n + 1}／${STEPS.length}`; $('bPv').disabled = S.n === 0; $('bNe').textContent = S.n === STEPS.length - 1 ? '看完了' : '下一步'; document.querySelectorAll('#bch button').forEach((b, i) => b.setAttribute('aria-pressed', i === s.c)); view.refs.forEach((r) => r.stop()); say(s.x, true); };
-function openBrief(from) { bback = from; snd.unlock(); S = new Brief(); playing = false; S.names.forEach((n, i) => view.label(i, n, i % 3 === 0, false)); $('bch').innerHTML = CHAPTERS.map((c, i) => `<button data-c="${i}">${c}</button>`).join(''); S.hold = false; $('bHo').textContent = '暫停'; back = []; show('brief'); bSync(); }
+function openBrief(from) { if (!ensureView()) return; bback = from; snd.unlock(); S = new Brief(); playing = false; S.names.forEach((n, i) => view.label(i, n, i % 3 === 0, false)); $('bch').innerHTML = CHAPTERS.map((c, i) => `<button data-c="${i}">${c}</button>`).join(''); S.hold = false; $('bHo').textContent = '暫停'; back = []; show('brief'); bSync(); }
 function closeBrief() { try { speechSynthesis.cancel(); } catch { /* 略 */ } view.refs.forEach((r) => r.stop()); S = null; relabel(); show(bback === 'room' && !room ? 'rooms' : bback); }
 const bGoTo = (n) => { if (n >= STEPS.length) return closeBrief(); S.go(n); bSync(); };
 $('bBr').onclick = () => openBrief('home'); $('hBr').onclick = () => openBrief('host'); $('bRb').onclick = () => openBrief('room'); $('bCl').onclick = closeBrief; $('bNe').onclick = () => bGoTo(S.n + 1); $('bPv').onclick = () => bGoTo(S.n - 1); $('bAg2').onclick = () => bGoTo(S.n); $('bHo').onclick = () => { S.hold = !S.hold; $('bHo').textContent = S.hold ? '繼續' : '暫停'; try { S.hold ? speechSynthesis.pause() : speechSynthesis.resume(); } catch { /* 略 */ } };
@@ -105,33 +241,47 @@ function releaseSession() {
   stopEffects();
   S?.close();
   S = null; playing = false; hostWatch = 0; turn = null; endT = 0; rt = 0;
-  view.refs.forEach(r => r.stop());
+  view?.refs.forEach(r => r.stop());
+  $('tl').classList.remove('guideStick');
+  $('trr').classList.remove('guideStick');
   inp.reset();
   $('refc').className = ''; $('big').classList.remove('on');
 }
 function begin(s) {
   releaseSession();
+  if (!ensureView()) {
+    if (!s.local) exitRoom(isHost ? 'host' : 'home');
+    return;
+  }
   S = s;
-  setView(s.opt.mode === 'def' ? 'pilot' : set.cam);
+  setView(s.learn ? ['side', 'side', 'chase', 'chase', 'pilot'][s.opt.lv] : s.opt.mode === 'def' ? 'pilot' : set.cam);
   view.snapCam = 1;
   playing = s.slot >= 0;
   if (!s.local && s.slot < 0) hostWatch = room.id;
   back = []; $('feed').replaceChildren(); aimT = 0;
   show('');
   if (playing) snd.unlock();
-  if (!background) snd.crowd(0.05);
+  if (!background && !S.held) snd.crowd(0.05);
   names();
 }
-const startLocal = (o, slot) => begin(new LocalSession(o, slot, myName()));
+function startLocal(o, slot, fromEntry = false) {
+  const session = new LocalSession(o, slot, myName());
+  session.fromEntry = fromEntry;
+  begin(session);
+}
 function quit() {
-  if (S?.local) { releaseSession(); back = []; relabel(); show('home'); }
-  else exitRoom(isHost ? 'host' : 'home');
+  if (S?.local) {
+    const toEntry = S.fromEntry || (S.learn && directEntry);
+    releaseSession(); back = []; relabel();
+    show(toEntry ? 'studentEntry' : 'home');
+  }
+  else exitRoom(isHost ? 'host' : directEntry ? 'studentEntry' : 'home');
 }
 const relabel = () => demo && demo.names.forEach((n, i) => view.label(i, n, false, false));
 const names = () => { if (S) S.names.forEach((n, i) => view.label(i, n, S.opt.mode === 'standard' && i % 3 === 0, i === S.slot)); };
 
 // ── 設定與手把測試 ──
-function setScreen() { seg($('lay'), Object.entries(LAYOUT).map(([k, v]) => [k, v.name, `左：${v.left}<br>右：${v.right}`]), set.layout, (v) => { set.layout = v; save(); }); seg($('gfx'), [['auto', '自動'], ['low', '省電'], ['mid', '一般'], ['high', '精緻']], set.gfx, (v) => { set.gfx = v; view.q = 1; view.resize(); save(); }); }
+function setScreen() { seg($('lay'), Object.entries(LAYOUT).map(([k, v]) => [k, v.name, `左：${v.left}<br>右：${v.right}`]), set.layout, (v) => { set.layout = v; save(); }); seg($('gfx'), [['auto', '自動'], ['low', '省電'], ['mid', '一般'], ['high', '精緻']], set.gfx, (v) => { set.gfx = v; if (view) { view.q = 1; view.resize(); } save(); }); }
 document.querySelectorAll('[data-s]').forEach((e) => { const k = e.dataset.s, up = () => document.querySelectorAll(`[data-s=${k}]`).forEach((x) => { x.value = set[k]; x.nextElementSibling.textContent = set[k] ? set[k] + '%' : '關'; }); up(); e.oninput = () => { set[k] = +e.value; up(); save(); if (k === 'rumble') { rum.clear(); if (set.rumble > 0) rum.pulse(180, 0.7, 0.6); } else { snd.unlock(); snd.blip(); } }; });
 document.querySelectorAll('[data-c]').forEach((e) => { e.checked = set[e.dataset.c]; e.onchange = () => { set[e.dataset.c] = e.checked; save(); }; });
 $('rec').innerHTML = Object.entries(RECIPES).map(([k, r]) => `<button data-k="${k}">${r.name}<small>${r.hint}</small></button>`).join('');
@@ -145,7 +295,11 @@ let ticket = null, teacherCode = '', reconnectTimer, conflictRetries = 0;
 let pendingEntry = null, heldSeat = false;
 function requestEntry(request) {
   if (pendingEntry || ticket?.leave) return toast('正在確認上一個操作，請稍候。');
-  if (net.send(request)) pendingEntry = { cancelled: false };
+  if (['join', 'quickjoin', 'wait'].includes(request.t)) request.classId = lobby.classId;
+  if (net.send(request)) {
+    pendingEntry = { cancelled: false };
+    renderEntry();
+  }
   else toast('還沒連上老師電腦，請稍後再試。');
 }
 try { if (online) ticket = JSON.parse(sessionStorage.getItem(resumeKey)); } catch { /* 隱私模式 */ }
@@ -171,6 +325,7 @@ function exitRoom(destination) {
     net.send({ t: 'leave', uid: ticket.uid });
   }
   forgetRoom();
+  if (destination === 'rooms') destination = lobbyScreen();
   if (destination === 'rooms') back = ['home'];
   show(destination);
 }
@@ -183,8 +338,8 @@ function lockHost(message = '') {
   net.ws = null; net.up = false;
   ws?.close();
   remember(null); forgetRoom();
-  clearTimeout(closeTimer); closingRoom = null;
-  rooms = []; $('hr').replaceChildren(); $('qr').replaceChildren();
+  controller.clear();
+  rooms = [];
   $('authHint').textContent = message;
   $('authGo').disabled = false;
   show('auth');
@@ -214,6 +369,7 @@ const net = {
       const was = this.up;
       pendingEntry = null;
       this.ws = null; this.up = false;
+      if (queueIntent) queueIntent.retry = true;
       status();
       if (ticket && !ticket.leave) {
         forgetRoom();
@@ -239,8 +395,10 @@ const net = {
         return;
       }
       conflictRetries = 0;
-      this.up = true; status();
-      if (isHost) hostInfo(m);
+      this.up = true;
+      syncClassInfo(m);
+      status();
+      controller?.info(m);
       if (m.status === 'seat' || m.status === 'watch') {
         if (ticket?.leave) this.send({ t: 'leave', uid: ticket.uid });
         return;
@@ -248,22 +406,46 @@ const net = {
       const leaving = ticket?.leave;
       remember(null);
       if (isHost && !S?.brief) show('host');
-      else if (screen === 'recover') { back = ['home']; show('rooms'); }
+      else if (screen === 'recover') { back = ['home']; show(lobbyScreen()); }
       if (!leaving && m.status === 'busy') toast('原分頁仍在使用這個座位，請回原分頁操作。');
       if (!leaving && m.status === 'lost') toast('座位或房間已失效，請重新加入。');
       return;
     }
     if (m.t === 'left') {
-      if (ticket?.leave && m.uid === ticket.uid) remember(null);
+      if (ticket?.leave && m.uid === ticket.uid) { remember(null); renderEntry(); }
       return;
     }
     if (m.t === 'rooms') {
-      rooms = m.l; roomList();
-      if (isHost) hostList(m.n);
+      rooms = m.l;
+      syncClassInfo(m);
+      if (isHost) controller.list(rooms, m.n, !!m.held, m);
+      else {
+        if (screen === 'rooms' && classMode) show('studentEntry');
+        if (screen === 'studentEntry' && lobby.self && queueIntent && !pendingEntry) {
+          // 只重排原班的原名額，避免重連後加入另一堂課。
+          if (lobby.classId !== queueIntent.classId) {
+            lobby.self = ''; queueIntent = null;
+          } else if (queueIntent.retry && lobby.teacher) {
+            queueIntent.retry = false;
+            requestEntry({ t: 'wait', name: lobby.self });
+          }
+        }
+        roomList();
+        renderEntry();
+      }
+      return;
+    }
+    if (m.t === 'waiting') {
+      pendingEntry = null;
+      lobby.self = m.name;
+      queueIntent = m.name ? { classId: lobby.classId, retry: false } : null;
+      renderEntry();
       return;
     }
     if (m.t === 'msg') {
+      if (isHost) controller.cancelAppend();
       pendingEntry = null;
+      renderEntry();
       return toast(m.m);
     }
     if (m.t === 'closed' || m.t === 'watchEnd') {
@@ -274,17 +456,36 @@ const net = {
       forgetRoom();
       toast(m.t === 'closed' ? '房間已經關閉。' : '比賽已停止。');
       if (!isHost) back = ['home'];
-      return show(isHost ? 'host' : 'rooms');
+      return show(isHost ? 'host' : lobbyScreen());
     }
     if (ticket?.leave) return;
     if (m.t === 's') {
-      if (S && !S.local) S.snap(m, background || !!screen);
+      if (S && !S.local) {
+        const held = S.held;
+        S.snap(m, background || !!screen);
+        if (held !== S.held) {
+          inp.reset();
+          inp.playing = playing && !screen && !S.held;
+          $('collect').hidden = !S.held;
+          $('tch').hidden = true;
+          if (S.held) {
+            if (playing && ['pause', 'set', 'pad'].includes(screen)) { back = []; show(''); }
+            stopEffects();
+            $('big').classList.remove('on');
+            $('refc').className = '';
+          }
+        }
+      }
       return;
     }
     if (m.t === 'room') {
       const cancelled = pendingEntry?.cancelled;
+      lobby.self = ''; queueIntent = null;
       pendingEntry = null;
       const incoming = { id: m.r.id, uid: m.r.uid, seat: m.seat, watch: m.me < 0 };
+      if (ticket?.uid === m.r.uid && ticket.dismissedGame && ticket.dismissedGame === m.r.game && m.r.state === 'end') {
+        incoming.dismissedGame = ticket.dismissedGame;
+      }
       if (cancelled) {
         remember({ ...incoming, leave: true });
         this.send({ t: 'leave', uid: m.r.uid });
@@ -309,12 +510,35 @@ const net = {
       return;
     }
     if (m.t === 'go' && room && m.game === room.game) {
-      if (S?.game === m.game) return;
-      begin(new NetSession(net, { game: m.game, opt: m.opt, names: m.names }, meSlot));
+      if (S?.game === m.game || ticket?.dismissedGame === m.game && room.state === 'end') return;
+      begin(new NetSession(net, { game: m.game, opt: m.opt, names: m.names, held: room.state === 'play' && room.held }, meSlot));
     }
   },
 };
 
+function renderEntry() {
+  if (entry && screen === 'studentEntry') {
+    entry.update({ ...lobby, up: net.up, rooms, busy: !!pendingEntry || !!ticket?.leave });
+  }
+}
+const entry = !isHost && installEntry({
+  currentName: () => $('nm').value.trim(),
+  saveName(name) {
+    className = lobby.roster.includes(name) ? name : '';
+    $('nm').value = name;
+    guide.progress();
+  },
+  enter(message) { if (ensureView()) requestEntry(message); },
+  wait(name) { if (ensureView()) requestEntry({ t: 'wait', name }); },
+  cancel() {
+    queueIntent = null;
+    if (!net.up) { lobby.self = ''; renderEntry(); return; }
+    requestEntry({ t: 'cancelWait' });
+  },
+  learn() { openTasks(); },
+  practice() { startLocal({ mode: 'standard', goal: 'easy', minutes: 1, sets: 1, ai: 0, timed: true }, 0, true); },
+  home() { back = []; show('home'); },
+});
 $('authForm').onsubmit = e => {
   e.preventDefault();
   teacherCode = $('teacherCode').value.trim().toUpperCase();
@@ -324,68 +548,118 @@ $('authForm').onsubmit = e => {
   net.open();
 };
 $('hLock').onclick = () => lockHost();
-$('cancelResume').onclick = () => exitRoom(isHost ? 'host' : 'home');
-function status() { $('bJoin').disabled = !net.up; $('bJoin').textContent = !online ? '教室比賽（請開老師給的網址）' : net.up ? '教室比賽' : '正在連線到老師電腦…'; }
-const roomRow = (r, h) => `<div class="room"><div><b>${esc(r.name)}</b><small>${optText(r.opt)}</small><small>${r.slots.filter(Boolean).length} 人／6　${{ lobby: '等待中', play: `比賽中 ${r.score[0]}：${r.score[1]}`, end: '剛結束' }[r.state]}</small></div><div class="act" data-id="${r.id}">${h}</div></div>`;
-// 比分與人數更新時保留鍵盤與手把所在的按鈕。
+$('cancelResume').onclick = () => exitRoom(isHost ? 'host' : directEntry ? 'studentEntry' : 'home');
+function status() {
+  $('hOffline').hidden = net.up;
+  $('bJoin').disabled = !net.up;
+  renderEntry();
+  $('quickJoin').disabled = !net.up;
+  $('joinState').textContent = !online ? '請開老師給的網址' : net.up ? '和同學一起上場' : '正在連線到老師電腦…';
+  if (screen === 'lessonEnd' && $('learnNext').dataset.next === '-1') {
+    $('learnNext').textContent = net.up ? '前往教室比賽' : '挑戰自己比賽';
+  }
+}
+function roomRow(r, buttons, caption = '') {
+  const state = r.state === 'lobby' ? '等待中' : r.state === 'play' && r.held ? '集合中'
+    : r.result ? stageName({ ...r.result, state: 'end' }) + '　' + scoreLine(r.result) : '比賽中 ' + r.score.join('：');
+  const offline = r.slots.filter(c => c?.off).length;
+  const online = r.slots.filter(Boolean).length - offline;
+  const title = r.managed ? r.name : '第 ' + r.id + ' 場 · ' + r.name;
+  return `<div class="room"><div><b>${esc(title)}</b><small>${optText(r.opt)}</small>
+    <small>${online} 人／6${offline ? '（' + offline + ' 席重連中）' : ''}　${state}</small>
+    ${caption ? '<small class="roomNote">' + esc(caption) + '</small>' : ''}</div>
+    <div class="act" data-id="${r.id}">${buttons}</div></div>`;
+}
+// 只替換有變動的資料或操作列。其他場學生報到時，不中斷正在按住的按鈕。
 function updateList(el, html) {
-  const active = document.activeElement;
-  const action = el.contains(active) && active.dataset.a;
-  const id = action && active.parentNode.dataset.id;
-  el.innerHTML = html;
-  if (action) el.querySelector('[data-id="' + id + '"] [data-a="' + action + '"]:not(:disabled)')?.focus({ preventScroll: true });
+  const next = document.createElement('template');
+  next.innerHTML = html;
+  const rows = new Map(Array.from(el.children, row => [row.lastElementChild.dataset.id, row]));
+  for (const row of Array.from(next.content.children)) {
+    const id = row.lastElementChild.dataset.id, prev = rows.get(id);
+    if (!prev) { el.append(row); continue; }
+    rows.delete(id);
+    if (!prev.firstElementChild.isEqualNode(row.firstElementChild)) prev.firstElementChild.replaceWith(row.firstElementChild);
+    const buttons = prev.lastElementChild;
+    if (buttons.isEqualNode(row.lastElementChild)) continue;
+    const action = buttons.contains(document.activeElement) && document.activeElement.dataset.a;
+    buttons.replaceWith(row.lastElementChild);
+    if (action) prev.querySelector('[data-a="' + action + '"]:not(:disabled)')?.focus({ preventScroll: true });
+  }
+  for (const row of rows.values()) row.remove();
 }
 function roomList() {
-  $('rn').textContent = rooms.length ? '' : '現在還沒有房間，可以自己開一間。';
+  const managed = rooms.filter(r => r.managed);
+  const available = managed.filter(r => r.state !== 'play' && r.slots.some(s => !s));
+  $('quickArea').hidden = !managed.length && !classMode;
+  $('quickJoin').disabled = !net.up || !available.length;
+  $('seatCall').textContent = available.length ? '老師已經開好場地了！' : joinAdvice(rooms.map(r => ({
+    state: r.state, managed: r.managed, online: r.slots.filter(Boolean).length, offline: 0,
+  })));
+  $('seatCall').nextElementSibling.hidden = !available.length;
+  $('createOwn').hidden = classMode;
+  $('rn').textContent = rooms.length || classMode ? '' : '現在還沒有房間，可以自己開一間。';
   updateList($('rl'), rooms.map((r) => roomRow(r, `<button class="go" data-a="join" ${r.state === 'play' || r.slots.every(Boolean) ? 'disabled' : ''}>加入</button><button data-a="watch" ${r.state === 'lobby' ? 'disabled' : ''}>觀戰</button>`)).join(''));
 }
+$('quickJoin').onclick = () => { snd.unlock(); requestEntry({ t: 'quickjoin' }); };
 $('rl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; snd.unlock(); requestEntry({ t: b.dataset.a, id: +b.parentNode.dataset.id }); };
 const mk = { ...opts }; optForm($('rc'), mk); $('bMk').onclick = () => requestEntry({ t: 'create', name: myName() + '的房間', opt: mk, slot: 0 });
 $('bLv').onclick = () => exitRoom('rooms');
 let ownForm = '';
 function roomScreen() {
-  if (!room) return; $('ro').textContent = room.name; $('ri').textContent = optText(room.opt); const own = room.owner === meSlot && meSlot >= 0;
+  if (!room || meSlot < 0) return;
+  const fixed = room.managed && room.assignment === 'random';
+  const own = !room.managed && room.owner === meSlot;
+  const blue = meSlot >= 3, std = room.opt.mode === 'standard', defend = std && meSlot % 3 !== 0;
+  const ready = !!room.slots[meSlot]?.ready;
+  $('ro').textContent = room.managed ? room.name : '第 ' + room.id + ' 場 · ' + room.name;
+  $('ri').textContent = optText(room.opt);
+  $('myRole').style.color = blue ? 'var(--b)' : 'var(--r)';
+  $('myRole').textContent = TEAM_NAME[+blue] + ' · ' + (std ? defend ? '防守' : '前鋒' : '飛手') + ' ' + (meSlot % 3 + 1) + ' 號';
+  $('roleTask').textContent = defend ? '守住' + (blue ? '藍' : '紅') + '環，在環前把球擋開。' :
+    '穿過' + (blue ? '紅' : '藍') + '環得分，再退回自己的半場。';
+  $('seatReady').hidden = !room.managed;
+  $('seatReady').setAttribute('aria-pressed', String(ready));
+  $('seatReady').textContent = ready ? '✓ 準備好了，等老師' : '我準備好了';
   const focusedSlot = $('tms').contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  $('tms').innerHTML = [0, 1].map((t) => `<div class="team" style="--c:var(--${t ? 'b' : 'r'})"><h3>${TEAM_NAME[t]}</h3>${[0, 1, 2].map((i) => { const k = t * 3 + i, s = room.slots[k], role = room.opt.mode === 'standard' ? (i ? '防守' : '★ 前鋒') : '飛手'; return `<button class="slot ${k === meSlot ? 'me' : ''}" data-k="${k}" ${s && k !== meSlot ? 'disabled' : ''}>${s ? esc(s.n) + (s.off ? '（斷線）' : '') : '空位'}<span>${s ? role : role + '，電腦代打'}</span></button>`; }).join('')}</div>`).join('');
+  $('tms').innerHTML = [0, 1].map((t) => `<div class="team" style="--c:var(--${t ? 'b' : 'r'})"><h3>${TEAM_NAME[t]}</h3>${[0, 1, 2].map((i) => { const k = t * 3 + i, s = room.slots[k], role = room.opt.mode === 'standard' ? (i ? '防守' : '★ 前鋒') : '飛手'; return `<button class="slot ${k === meSlot ? 'me' : ''}" data-k="${k}" ${(s || fixed) && k !== meSlot ? 'disabled' : ''}>${s ? esc(s.n) + (s.off ? '（斷線）' : s.ready ? ' ✓' : '') : '空位'}<span>${s ? role : role + '，電腦代打'}</span></button>`; }).join('')}</div>`).join('');
   if (focusedSlot != null) $('tms').querySelector('[data-k="' + focusedSlot + '"]:not(:disabled)')?.focus({ preventScroll: true });
-  $('rh').textContent = own ? '你是房主。點空位可以換位置，人到齊就開始。' : '點空位可以換位置。等房主或老師開始。'; $('bSt').hidden = !own; const k = own ? 'own' + room.id : ''; if (k !== ownForm) { ownForm = k; $('roo').innerHTML = ''; if (own) optForm($('roo'), { ...room.opt }, (o) => net.send({ t: 'opt', opt: o })); }
+  $('rh').textContent = fixed ? '老師已經分好隊。看清楚自己的隊伍和任務，再按準備。' : room.managed ? '換位置請點空位，再按準備。等老師開始比賽。' : own ? '你是房主。點空位可以換位置，人到齊就開始。' : '點空位可以換位置。等房主或老師開始。'; $('bSt').hidden = !own; const k = own ? 'own' + room.id : ''; if (k !== ownForm) { ownForm = k; $('roo').innerHTML = ''; if (own) optForm($('roo'), { ...room.opt }, (o) => net.send({ t: 'opt', opt: o })); }
 }
+$('seatReady').onclick = () => {
+  if (room?.managed && room.slots[meSlot]) net.send({ t: 'ready', value: !room.slots[meSlot].ready });
+};
 $('tms').onclick = (e) => { const b = e.target.closest('.slot'); if (b) net.send({ t: 'slot', slot: +b.dataset.k }); }; $('bSt').onclick = () => { snd.unlock(); net.send({ t: 'start' }); };
 
-// ── 老師大螢幕 ──
-function hostInfo(m) { if (!m.host) { $('hr').innerHTML = '<p>老師大螢幕只能在執行伺服器的那台電腦上打開。</p>'; return; } const u = m.urls[0] || location.origin; const q = qrcode(0, 'M'); q.addData(u); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); $('hu').textContent = u; $('hu2').innerHTML = m.urls.length > 1 ? `<p>連不上時改試：<br>${m.urls.slice(1).map(esc).join('<br>')}</p>` : ''; }
-let closingRoom = null, closeTimer;
-function hostList(n) {
-  $('hc').textContent = `目前 ${n} 人在線上，${rooms.length} 個房間。`;
-  $('hAll').disabled = !rooms.some(r => r.state !== 'play' && r.slots.some(c => c && !c.off));
-  updateList($('hr'), rooms.map(r => roomRow(r, `${r.state === 'play' ? '<button data-a="stop">停止</button>' : '<button class="go" data-a="start">開始</button>'}<button data-a="watch" ${r.state === 'lobby' ? 'disabled' : ''}>大螢幕觀戰</button><button class="txt" data-a="close">${closingRoom === r.uid ? '再按一次關閉' : '關閉'}</button>`)).join('') || '<p>還沒有房間。先開一間，學生就能加入。</p>');
-}
-const ho = { ...opts }; optForm($('ho'), ho); $('hMk').onclick = () => net.send({ t: 'create', opt: ho }); $('hAll').onclick = () => net.send({ t: 'startall' });
-$('hr').onclick = e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const id = +b.parentNode.dataset.id, a = b.dataset.a;
-  const r = rooms.find(x => x.id === id);
-  if (!r) return;
-  if (a === 'close' && closingRoom !== r.uid && r.slots.some(Boolean)) {
-    closingRoom = r.uid;
-    for (const btn of $('hr').querySelectorAll('[data-a="close"]')) btn.textContent = btn === b ? '再按一次關閉' : '關閉';
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(() => {
-      closingRoom = null;
-      for (const btn of $('hr').querySelectorAll('[data-a="close"]')) btn.textContent = '關閉';
-    }, 5000);
-    return;
-  }
-  if (a === 'watch') { snd.unlock(); return requestEntry({ t: a, id }); }
-  if (a === 'close') closingRoom = null;
-  net.send({ t: a, id });
-};
+// ── 老師主控台 ──
+const controller = isHost ? installController({
+  net, toast, optForm, optText, roomRow, updateList,
+  async watch(id) {
+    snd.unlock();
+    if (!view) {
+      if (!$('loadingView').hidden) return;
+      const ws = net.ws, uid = rooms.find(r => r.id === id)?.uid;
+      $('loadingView').hidden = false;
+      try {
+        // 先顯示提示，準備好繪圖資源再訂閱比賽，避免載入期間累積舊的快照。
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (ws !== net.ws || screen !== 'host' || !ensureView()) return;
+        if (view.r.compileAsync) await view.r.compileAsync(view.s, view.cam);
+        if (ws !== net.ws || screen !== 'host' || !rooms.some(r => r.uid === uid && r.state !== 'lobby')) return;
+      } catch {
+        return toast('無法啟用 3D 觀戰，仍可開啟記分板查看比分。');
+      } finally {
+        $('loadingView').hidden = true;
+      }
+    }
+    requestEntry({ t: 'watch', id });
+  },
+}) : null;
 $('hbk').onclick = () => exitRoom(isHost ? 'host' : 'rooms');
 
 // ── 觸控 ──
 const T = inp.touch; bindStick($('tl'), (x, y) => { T.lx = x; T.ly = y; }); bindStick($('trr'), (x, y) => { T.rx = x; T.ry = y; }); $('tb').onpointerdown = () => { T.b = 1; }; $('tb').onpointerup = $('tb').onpointercancel = () => { T.b = 0; };
-addEventListener('pointerdown', (e) => { snd.unlock(); if (e.pointerType === 'touch' && inp.source !== 'touch' && !inp.pad) inp.source = 'touch'; }, true); addEventListener('keydown', () => snd.unlock(), { once: true });
+addEventListener('pointerdown', (e) => { snd.unlock(); if (e.pointerType === 'touch' && inp.source !== 'touch') inp.source = 'touch'; }, true); addEventListener('keydown', () => snd.unlock(), { once: true });
 
 // ── 事件 → 手感 ──
 const E = { eL: 0, eR: 0, eT: 0, eB: 0 }, feed = (h) => { const d = document.createElement('div'); d.innerHTML = h; $('feed').append(d); while ($('feed').children.length > 5) $('feed').firstChild.remove(); setTimeout(() => d.remove(), 5000); };
@@ -416,7 +690,7 @@ function event(e) {
     case 'nogoal': if (e.id === my) { if (e.why !== 'role') referee('warn', 0, '沒回中線，不算分！', { urgent: true }); rum.pulse(260, 0.5, 0, { shape: 'flat' }); snd.tone('square', 180, 140, 0.3, 0.1); toast(e.why === 'role' ? '你是防守，穿環不算分。' : S.opt.mode === 'standard' ? '隊友還沒全部退回中線，這球不算。' : '要先退回中線，這球不算。'); } break;
     case 'warn': if (e.id === my) { RECIPES.warn.play(rum); snd.beep(0); toast('不要停在自家球門裡，快出來！'); } break;
     case 'foul': {
-      const outcome = e.awarded ? TEAM_NAME[e.to] + '得到罰球' : TEAM_NAME[e.to] + '已達罰球上限';
+      const outcome = isTimedMatch(S.opt) ? '本場只記錄犯規' : e.awarded ? TEAM_NAME[e.to] + '得到罰球' : TEAM_NAME[e.to] + '已達罰球上限';
       referee('warn', 0, `${e.to ? '紅' : '藍'}方違規，${outcome}`, { urgent: true, at: e.why === 'ring' ? 1 - e.to : e.to });
       feed(`${who(e.id, actor)} 犯規，${outcome}`); snd.whistle();
       if (e.id === my) {
@@ -430,11 +704,17 @@ function event(e) {
     case 'whistle': snd.whistle(1); break; case 'golden': big('黃金球', '下一球決勝負'); snd.whistle(); break; case 'shootout': big('點球大戰'); break;
     case 'penalty': big(e.so ? '點球' : '罰球', `<span style="color:var(--${e.team ? 'b' : 'r'})">${TEAM_NAME[e.team]}</span>，10 秒內穿環`); snd.whistle(); break;
     case 'penend': big(e.ok ? '進了！' : '沒進'); snd.goal(e.ok); view.dirT = 0; if (e.ok) { view.flash(1 - e.team); view.burst(0, RING.y, attackDir(e.team) * RING.z, 100, [0xffd23e, 0xffffff], 4, 2); } break;
-    case 'setend': big(e.w < 0 ? '這局平手' : `${TEAM_NAME[e.w]}拿下這局`, '下一局馬上開始'); break; case 'end': turn = null; snd.whistle(1); break;
+    case 'setend': big(e.w < 0 ? '這局平手' : `${TEAM_NAME[e.w]}拿下這局`, '下一局馬上開始'); break; case 'end': turn = null; if (S.learn) snd.goal(1); else snd.whistle(1); break;
   }
 }
 let endT = 0;
 function results() {
+  if (S.learn) {
+    guide.finish(S.opt.lv, net.up);
+    back = [];
+    show('lessonEnd');
+    return;
+  }
   if (S.train) return trainEnd();
   const m = S.meta, w = m.w, me = S.me(); if (S.opt.mode === 'free') return; const st = m.s; if (!st) return; const std = S.opt.mode === 'standard';
   $('eh').innerHTML = w < 0 ? '平手' : me ? (w === me.team ? '你們贏了！' : `${TEAM_NAME[w]}獲勝`) : `${TEAM_NAME[w]}獲勝`; $('eh').style.color = w < 0 ? '' : `var(--${w ? 'b' : 'r'})`; $('es').textContent = (S.opt.sets > 1 ? `局數 ${m.st[0]}：${m.st[1]}` : `比數 ${m.sc[0]}：${m.sc[1]}`) + (m.so ? `，點球 ${m.so[0]}：${m.so[1]}` : ''); $('ex').textContent = std ? '犯規' : '撞停';
@@ -449,6 +729,7 @@ function results() {
       tr.insertCell().textContent = String(value);
     }
   }
+  $('bEx').textContent = S.fromEntry ? '回學生登入' : '離開';
   $('bAg').textContent = S.local ? '再來一場' : '回到房間'; $('bAg').hidden = !S.local && meSlot < 0; back = []; rum.clear(); show('end');
 }
 
@@ -457,9 +738,18 @@ function results() {
 const mc = $('map').getContext('2d'), fmt = (t) => { t = Math.max(0, Math.ceil(t)); return `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`; }; let lm = '';
 function txt(id, v) { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; }
 function hud(dt) {
+  if (S.learn) {
+    const touch = inp.source === 'touch' && playing;
+    $('hud').classList.toggle('tc', touch);
+    $('tch').hidden = !touch || !!screen;
+    $('tr1').hidden = false;
+    $('tb').hidden = true;
+    guide.hud(S, touch && !screen, view);
+    return;
+  }
   const m = S.meta, me = S.me(); if (!m) return; if (rt > 0 && (rt -= dt) <= 0) $('refc').className = ''; if (S.train) return hudTrain(dt, m, me); $('s1').hidden = false; const free = S.opt.mode === 'free', tch = inp.source === 'touch' && playing; $('hud').classList.toggle('tc', tch); $('tch').hidden = !tch || !!screen;
   txt('s0', m.sc[0]); txt('s1', free ? '–' : m.sc[1]); const tm = m.p === 'pen' ? (m.pn.live ? Math.ceil(m.pn.t) : '罰球') : fmt(m.p === 'count' ? S.opt.minutes * 60 : m.tm); txt('tm', free ? '練習' : tm); const label = m.ov ? '黃金球' : S.opt.sets > 1 ? `第 ${m.sn} 局　${m.st[0]}：${m.st[1]}` : MODES[S.opt.mode].name;
-  const pen = m.so ? `點球 ${m.so[0]}：${m.so[1]}` : S.opt.mode === 'standard' ? `罰球 ${m.pe[0]}：${m.pe[1]}` : '';
+  const pen = isTimedMatch(S.opt) ? '到點收場' : m.so ? `點球 ${m.so[0]}：${m.so[1]}` : S.opt.mode === 'standard' ? `罰球 ${m.pe[0]}：${m.pe[1]}` : '';
   txt('st', free ? '' : pen ? label + '　' + pen : label);
   view.board(m.sc[0], free ? '-' : m.sc[1], free ? '練習' : tm); $('tm').style.color = !free && m.p === 'play' && m.tm < 10 ? 'var(--r)' : '';
   for (const k in E) { E[k] = Math.max(0, E[k] - dt * 2.4); $(k).style.opacity = E[k]; }
@@ -495,7 +785,7 @@ function drawMap(me) { const g = mc, W = 208, H = 416, f = me && me.team === 1 ?
 
 // ── 主迴圈 ──
 function mkDemo() { demo = new LocalSession({ mode: 'attack', ai: 1, minutes: 5, goal: 'easy' }, -1); demo.names.forEach((n, i) => view.label(i, n, false, false)); }
-let last = performance.now(), background = document.hidden; view.side = 1;
+let last = performance.now(), background = document.hidden;
 function quiet() {
   background = true;
   inp.reset();
@@ -504,37 +794,42 @@ function quiet() {
 }
 function focused() {
   background = document.hidden;
-  if (!background && S && !S.brief && !screen && !S.stale?.()) snd.crowd(0.05);
+  if (!background && S && !S.brief && !S.held && !screen && !S.stale?.()) snd.crowd(0.05);
 }
 addEventListener('blur', quiet);
 addEventListener('focus', focused);
 addEventListener('pagehide', quiet);
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; inp.poll(!background); const cur = S || demo;
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; inp.poll(!background && !S?.held);
+  if (screen === 'learn') guide.controls();
+  if (!view || (!S && (isHost || screen === 'studentEntry'))) return;
+  // 等候學生、選關時不用持續重畫 3D 球場。保留手把導航及測試頁的回饋。
+  if (!S && demo && !['home', 'set', 'pad'].includes(screen)) return;
+  const cur = S || demo;
   if (S) {
     if (background && S.brief) return;
     S.update(dt, () => screen || background ? { t: 0, y: 0, p: 0, r: 0, b: 0, g: inp.gear } : pilot());
     if (S.brief) briefFrame();
     if (!S) { rum.clear(); return; }
-    const stale = S.stale?.();
-    if (stale) {
+    const stale = S.stale?.(), silent = stale || S.held;
+    if (silent) {
       if (!S.silent) { stopEffects(); S.silent = true; }
-      if (performance.now() - S.received > 4000) net.ws?.close();
+      if (stale && performance.now() - S.received > 4000) net.ws?.close();
     } else if (S.silent) {
       S.silent = false;
       if (!background && !screen && S.meta?.p !== 'end') snd.crowd(0.05);
     }
     if (S.events.length) {
       const q = S.events.splice(0);
-      if (!stale && !background && !screen) q.forEach(event);
+      if (!silent && !background && !screen) q.forEach(event);
     }
-    if (S.meta && !stale) hud(dt);
+    if (S.meta && !silent) hud(dt);
     const me = S.me();
-    snd.motor(!background && !stale && playing && !screen && !!me && !me.off && S.meta && S.meta.p !== 'end', S.inp, me || {});
+    snd.motor(!background && !silent && playing && !screen && !!me && !me.off && S.meta && S.meta.p !== 'end', S.inp, me || {});
     // 結算以狀態為準。重連、背景分頁或晚到的觀眾不一定收過 end 事件。
     if (S.meta?.p === 'end' && !S.finished) {
       S.finished = true;
-      endT = 1.6; turn = null;
+      endT = S.learn ? 0.75 : 1.6; turn = null;
     }
     if (endT > 0) {
       endT -= dt;
@@ -542,7 +837,7 @@ function loop(now) {
     }
   } else { if (!demo) mkDemo(); demo.update(dt); demo.events.length = 0; if (demo.meta.p === 'end') demo = null; }
   if (screen === 'pad') { inp.read(); const r = inp.pad ? inp.raw : { lx: 0, ly: 0, rx: 0, ry: 0 }; if (inp.pad) { const a = inp.pad.axes; r.lx = a[0]; r.ly = -a[1]; r.rx = a[2]; r.ry = -a[3]; } $('p1').style.transform = `translate(${r.lx * 38}px,${-r.ly * 38}px)`; $('p2').style.transform = `translate(${r.rx * 38}px,${-r.ry * 38}px)`; const o = rum.out;[o.s, o.w, o.l, o.r].forEach((v, i) => { $('v' + i).style.transform = `scaleY(${v})`; }); if ((loop.n = (loop.n || 0) + 1) % 40 === 0) padScreen(); }
-  if (cur) { view.frame(S && (S.meta || S.brief) ? S : demo || cur, dt); } rum.tick(background || screen && screen !== 'pad' && screen !== 'set' && !rum.q.length ? null : inp.pad);
+  if (cur && (!S?.held || !S.frozenFrame)) { if (S) S.frozenFrame = !!S.held && !!S.meta; view.frame(S && (S.meta || S.brief) ? S : demo || cur, dt); } rum.tick(background || screen && screen !== 'pad' && screen !== 'set' && !rum.q.length ? null : inp.pad);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -550,9 +845,22 @@ document.addEventListener('visibilitychange', () => {
     if (playing && S?.local && !screen) inp.fire('menu');
   } else focused();
 });
-hint(); status();
-show(isHost ? 'auth' : ticket && !ticket.leave ? 'recover' : 'home');
+// 主控僅在示範或觀戰時需要 WebGL。分場和集合可在無 3D 加速的教師機操作。
+function startHome() {
+  if (ensureView()) return hint();
+  for (const id of ['bLearn', 'bSolo', 'bFree', 'bAtk', 'bDef', 'bBr']) $(id).disabled = true;
+  $('hn').textContent = '這台裝置需要 WebGL 2 才能飛行。教師研習與記分板仍能使用。';
+}
+if (!isHost && !directEntry) startHome();
+status();
+show(isHost ? 'auth' : ticket && !ticket.leave ? 'recover' : directEntry ? 'studentEntry' : 'home');
 if (isHost) { $('hbk').textContent = '回到老師畫面'; $('teacherCode').focus(); }
-else if (online) net.open();
+else {
+  if (online) net.open();
+  if (view && !ticket) {
+    if (location.hash === '#learn') openTasks();
+    if (location.hash === '#brief') openBrief('home');
+  }
+}
 requestAnimationFrame(loop);
-window.__game = { get S() { return S; }, get demo() { return demo; }, inp, rum, view, set, event, get screen() { return screen; }, net };
+window.__game = { get S() { return S; }, get demo() { return demo; }, inp, rum, get view() { return view; }, set, event, get screen() { return screen; }, net };

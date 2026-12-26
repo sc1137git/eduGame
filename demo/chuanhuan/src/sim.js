@@ -15,6 +15,8 @@ export const TEAM_NAME = ['紅隊', '藍隊'];
 export const ROLE_NAME = ['前鋒', '防守', '防守'];
 export const PEN_LIMIT = 5, SHOOTOUT_LIMIT = 16, GOLDEN_SECONDS = 60;
 export const ROOM_MODES = ['attack', 'standard'];
+// 到點收場僅適用於單局比賽。其他玩法及三局兩勝維持原有規則。
+export const isTimedMatch = opt => opt.timed === true && opt.sets === 1 && ROOM_MODES.includes(opt.mode);
 export const parked = (pen, id) => !!pen && id !== pen.sid && id !== pen.did;
 
 export const GEARS = [
@@ -373,7 +375,7 @@ export class Sim {
   }
 
   foul(d, why) {
-    const to = 1 - d.team, awarded = this.pens[to] < PEN_LIMIT;
+    const to = 1 - d.team, awarded = !isTimedMatch(this.opt) && this.pens[to] < PEN_LIMIT;
     this.stats[d.id].f++;
     if (awarded) this.pens[to]++;
     this.ev('foul', { id: d.id, why, to, awarded });
@@ -408,6 +410,7 @@ export class Sim {
   // 一局時間到
   endRegular() {
     this.ev('whistle', { long: 1 });
+    if (isTimedMatch(this.opt)) return this.closeSet();
     if (this.opt.mode === 'attack') {
       if (this.score[0] === this.score[1] && !this.over) { this.over = true; this.time = GOLDEN_SECONDS; this.ev('golden'); return; }
       this.closeSet(); return;

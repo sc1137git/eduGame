@@ -1,0 +1,80 @@
+/* 學生登入。場地更新時，左側輸入區保持在同一位置。 */
+#studentEntry{background:linear-gradient(115deg,#071623f9,#0c2537e8)}
+.entryWrap{width:min(100%,960px);margin:clamp(0px,50vh - 270px,120px) auto 0}
+.entryTop,.entryHeading,.entryRow,.entryLinks,.entryActions{display:flex;align-items:center;gap:12px}
+.entryTop,.entryHeading,.entryRow{justify-content:space-between}
+.entryTop{margin-bottom:18px;flex-wrap:wrap}
+.entryTop h2{margin:2px 0 0;font-size:clamp(31px,4vw,46px);line-height:1.25}
+#entryStatus{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--y)}
+#entryStatus::before{content:"";width:.65em;height:.65em;background:currentColor;border-radius:50%}
+#entryStatus.online{color:var(--ok)}
+.entryGrid{display:grid;grid-template-columns:minmax(300px, 4fr) minmax(0, 5fr);gap:clamp(18px,3.5vw,44px);align-items:start}
+.entryPlayer{padding:clamp(18px,2.5vw,28px);border:1px solid #355c6e;border-radius:16px;background:linear-gradient(138deg,#16374d,#103337)}
+#entryLabel,.entryHeading h3,#entryWho{display:block;margin:0;font-size:21px;font-weight:850}
+#entryName,#entryRoster{width:100%;min-height:54px;padding:11px 12px;margin-top:10px;border:1px solid #527689;border-radius:9px;background:#081c2b;font-size:19px;font-weight:700;color:var(--tx)}
+#entryName::placeholder{font-weight:500;color:var(--mut)}
+#entryRoster option:disabled{color:#98aeba}
+#entryHint,#entryQueue{margin:12px 0 18px;min-height:3.1em;color:#d2e7f3;overflow-wrap:anywhere}
+#entryHint.taken{color:var(--y)}
+#entryWho{margin-top:8px;font-size:26px;overflow-wrap:anywhere}
+#entryQuick,#entryWait,#entryCancel{width:100%;min-height:56px;font-size:21px}
+#entryCancel{background:#0e2637;border-color:#668696}
+.entryRule{border-top:1px solid #3a6170;margin:18px 0 0;padding-top:14px;font-size:15px;color:#c4dce7}
+.entryLinks{margin-top:12px;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.entryLinks button{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.entryLinks svg{width:20px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.entryHeading{padding:0 0 12px;border-bottom:1px solid #426173}
+#entryCount{color:var(--ok);font-weight:700}
+.entryRow{padding:12px 0;border-bottom:1px solid var(--line)}
+.entryRow b,.entryRow small{display:block;overflow-wrap:anywhere}
+.entryRow b{font-size:19px}
+.entryRow small{font-size:15px;color:#c1d8e3;line-height:1.4}
+.entryActions{gap:8px;flex-shrink:0}
+.entryActions button{padding:9px 15px}
+.entryActions [data-entry=join]:enabled{background:#14524e;color:#aeffec;border-color:#398c80}
+.entryActions [data-entry=join]:enabled:hover{background:#1d655d}
+#entryEmpty{text-align:center;padding:24px 8px 14px}
+#entryEmpty svg{width:min(240px,70%);display:block;margin:0 auto 18px}
+#entryEmpty h3{font-size:23px;margin:0 0 6px}
+#entryEmpty p{margin:0;color:#bdd4e1}
+@media(max-width:820px){
+  .entryGrid{grid-template-columns:minmax(270px, 4fr) minmax(0, 5fr)}
+  .entryActions button{padding:8px 11px}
+}
+@media(max-width:690px){
+  #studentEntry{padding: max(16px,env(safe-area-inset-top)) 16px 24px}
+  .entryWrap{width:min(100%,510px);margin:0 auto}
+  .entryGrid{grid-template-columns:minmax(0,1fr);gap:20px}
+  .entryTop{gap:6px;margin-bottom:14px}
+  .entryTop .sport,#entryStatus{font-size:14px}
+  #entryHint,#entryQueue{min-height:0;margin:10px 0 14px}
+  .entryRule{margin-top:14px;padding-top:12px}
+  .entryLinks{margin-top:8px}
+  #entryEmpty{padding-top:18px}
+  #entryEmpty svg{width:150px;margin-bottom:10px}
+}
+@media(max-width:360px){
+  .entryTop{display:grid}
+  .entryRow{flex-wrap:wrap;gap:7px}
+  .entryActions{margin-left:auto}
+  .entryLinks button{padding:8px}
+}
+
+.entryLinks button{flex:auto;justify-content:center}
+#entryAI{border-color:#398c80;background:#154640;color:#bcfff0}
+#entryAI:hover:enabled{background:#1b5a55}
+.entryMore{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+.entryMore button,.entryVideo{padding:10px 6px;font-size:15px}
+.entryVideo{color:#96d9eb;text-decoration:underline;text-underline-offset:4px}
+@media(min-width:691px) and (max-height:720px){
+  .entryWrap{margin-top:0}
+  .entryTop{margin-bottom:12px}
+  .entryPlayer{padding:18px}
+  #entryHint,#entryQueue{margin:10px 0 14px}
+  .entryRule{margin-top:14px;padding-top:12px}
+  .entryLinks{margin-top:9px}
+}
+@media(max-width:380px),(min-width:691px) and (max-width:820px) {
+  .entryLinks button,.entryMore button,.entryVideo{padding:8px 5px;font-size:14px}
+  .entryLinks svg{width:16px}
+}

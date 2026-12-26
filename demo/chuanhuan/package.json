@@ -5,9 +5,10 @@
   "scripts": {
     "build": "node build.mjs",
     "release": "node build.mjs --release",
-    "test": "node --test test/regression.mjs test/server.mjs",
+    "test": "node --test test/regression.mjs test/server.mjs test/classroom.mjs test/learn.mjs test/teaching.mjs test/portal.mjs test/tutorial.mjs test/timed.mjs",
     "check": "npm test && npm run build && node test/sim.mjs && node test/train.mjs && node test/load.mjs",
-    "test:browser": "npm run build && node test/browser.mjs"
+    "test:browser": "npm run build && node test/browser.mjs",
+    "test:class": "npm run build && node test/class-browser.mjs && node test/browser-queue.mjs"
   },
   "keywords": [],
   "author": "",

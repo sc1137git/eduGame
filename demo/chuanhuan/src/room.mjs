@@ -1,6 +1,6 @@
 // 一個房間只在遊戲進行中推進模擬。結算後仍可讀取最後快照。
 import { randomBytes } from 'node:crypto';
-import { Sim, cleanInput, emptyInput } from './sim.js';
+import { Sim, cleanInput, emptyInput, isTimedMatch } from './sim.js';
 
 const BOTS = ['小隼', '阿鷹', '麻雀', '白鷺', '藍鵲', '黑鳶'];
 const INPUT_TTL = 250;
@@ -13,13 +13,16 @@ function neutral(c) {
 }
 
 export class Room {
-  constructor(id, name, opt, keep, onChange) {
+  constructor(id, name, opt, managed, onChange, onEnd, assignment = 'manual') {
     this.id = id;
     this.uid = token();
     this.name = name;
     this.opt = opt;
-    this.keep = keep;
+    this.managed = !!managed;
+    this.assignment = assignment;
+    this.held = false;
     this.onChange = onChange;
+    this.onEnd = onEnd;
     this.slots = new Array(6).fill(null);
     this.members = new Set();
     this.order = 0;
@@ -30,14 +33,28 @@ export class Room {
   }
 
   owner() {
+    if (this.managed) return null;
     return this.slots.filter(c => c && !c.off).sort((a, b) => a.joined - b.joined)[0] || null;
+  }
+
+  // 主控、教室大廳及記分板一律採用比賽當時的設定與決勝結果。
+  result() {
+    const s = this.sim;
+    const { mode, minutes, sets, goal, ai } = s?.opt ?? this.opt;
+    return {
+      id: this.id, opt: { mode, minutes, sets, goal, ai, ...(isTimedMatch(s?.opt ?? this.opt) ? { timed: true } : {}) },
+      sc: s ? [...s.score] : [0, 0], st: s ? [...s.sets] : [0, 0],
+      so: s?.so ? [...s.so.g] : 0, w: s?.winner ?? -1,
+    };
   }
 
   info() {
     return {
       id: this.id, uid: this.uid, name: this.name, opt: this.opt, state: this.state, game: this.game,
+      managed: this.managed, held: this.held, assignment: this.assignment,
       names: this.state === 'play' ? this.driverNames() : this.slots.map((c, i) => c?.name || BOTS[i]),
-      slots: this.slots.map(c => c ? { n: c.name, off: c.off ? 1 : 0 } : 0),
+      slots: this.slots.map(c => c ? { n: c.name, off: c.off ? 1 : 0, ready: !!c.ready } : 0),
+      result: this.state === 'end' ? this.result() : undefined,
       owner: this.slots.indexOf(this.owner() ?? undefined), score: this.sim?.score || [0, 0],
     };
   }
@@ -59,28 +76,54 @@ export class Room {
     this.members.add(c);
   }
 
-  take(c, slot) {
+  take(c, slot, { name = c.name, prefer = 0 } = {}) {
     if (this.state === 'play' || (c.room && c.room !== this) || c.host) return false;
     const old = this.slots.indexOf(c);
+    if (old >= 0 && this.assignment === 'random') return false;
     if (slot == null) {
       if (old >= 0) return false;
       const count = t => this.slots.slice(t * 3, t * 3 + 3).filter(Boolean).length;
-      const side = count(0) <= count(1) ? 0 : 1;
+      const red = count(0), blue = count(1);
+      const side = red === blue ? prefer : red < blue ? 0 : 1;
       slot = [0, 1, 2].map(i => side * 3 + i).find(i => !this.slots[i]);
     }
     if (!Number.isInteger(slot) || slot < 0 || slot >= 6 || this.slots[slot]) return false;
     if (old >= 0) this.slots[old] = null;
     else {
+      c.name = name;
       c.confirmed = false;
       c.priorSeat = null;
       c.joined = ++this.order;
       c.tok = token();
       this.attach(c);
     }
+    c.ready = false;
     this.slots[slot] = c;
     this.idle = null;
     this.push();
     return true;
+  }
+
+  setReady(c, value) {
+    if (this.state === 'play' || !this.slots.includes(c) || c.off ||
+        typeof value !== 'boolean' || value === c.ready) return;
+    c.ready = value;
+    this.push();
+  }
+
+  rotate() {
+    if (!this.managed || this.state === 'play') return;
+    for (const base of [0, 3]) {
+      const team = this.slots.slice(base, base + 3);
+      if (!team.some(Boolean)) continue;
+      // 保留斷線席和原隊別，略過空位，讓下一位飛手擔任前鋒。
+      do { team.push(team.shift()); } while (!team[0]);
+      for (const c of team) if (c) c.ready = false;
+      this.slots.splice(base, 3, ...team);
+    }
+    // 換好座位才通知客戶端，避免把上一場結算套用到下一位飛手。
+    if (this.state === 'end') this.stop();
+    else this.push();
   }
 
   watch(c) {
@@ -99,6 +142,7 @@ export class Room {
     // 房主可以在終場後更換下一場設定，舊場的結算仍採用原場資料。
     c.send({ t: 'go', game: this.game, opt: this.sim.opt, names: this.driverNames() });
     if (this.final) c.send({ ...this.final, e: [], a: 0 });
+    else if (this.held) c.send({ ...this.snapshot([]), a: c.ack || 0 });
   }
 
   detach(c, reserve = false, now = performance.now()) {
@@ -108,6 +152,7 @@ export class Room {
     if (i < 0) return;
     this.driver(i, null);
     neutral(c);
+    c.ready = false;
     if (reserve) c.off = now;
     else this.slots[i] = null;
     if (!this.slots.some(Boolean)) this.idle = now;
@@ -119,6 +164,7 @@ export class Room {
     if (!old?.off || c.room || c.host) return false;
     c.name = old.name;
     c.joined = old.joined;
+    c.ready = false;
     c.tok = token();
     this.slots[i] = c;
     this.attach(c);
@@ -154,7 +200,7 @@ export class Room {
   }
 
   start() {
-    if (this.state === 'play') return;
+    if (this.held || this.state === 'play') return;
     this.state = 'play';
     this.game = token();
     this.final = null;
@@ -164,9 +210,32 @@ export class Room {
     this.ev = [];
     this.sim = new Sim(this.opt);
     this.sim.start();
-    this.slots.forEach((c, i) => this.driver(i, c && !c.off ? c : null));
+    this.slots.forEach((c, i) => {
+      if (c) c.ready = false;
+      this.driver(i, c && !c.off ? c : null);
+    });
     this.push();
     for (const c of this.members) this.enterGame(c);
+  }
+
+  setHeld(value) {
+    if (this.held === value) return;
+    this.held = value;
+    if (this.state === 'play') {
+      this.ev.length = 0;
+      this.slots.forEach((c, i) => {
+        if (!c || c.off) return;
+        neutral(c);
+        c.ack = c.seq;
+        this.sim.inputs[i] = emptyInput();
+      });
+    }
+    this.push();
+    // 集合與繼續各送一次，集合期間不推進時鐘，也不週期廣播。
+    if (this.state === 'play') {
+      const sn = this.snapshot([]);
+      for (const c of this.members) c.send({ ...sn, a: c.ack || 0 });
+    }
   }
 
   stop() {
@@ -180,7 +249,7 @@ export class Room {
   }
 
   input(c, m, now = performance.now()) {
-    if (this.state !== 'play' || this.game !== m.game || !this.slots.includes(c) || c.off ||
+    if (this.held || this.state !== 'play' || this.game !== m.game || !this.slots.includes(c) || c.off ||
         !Number.isSafeInteger(m.q) || m.q <= c.seq) return;
     c.seq = m.q;
     if (m.t === 'neutral') {
@@ -194,8 +263,12 @@ export class Room {
     c.q.push([m.q, cleanInput(m.i)]);
   }
 
+  snapshot(events) {
+    return { ...this.sim.snapshot(), t: 's', game: this.game, k: this.sim.tick, e: events, held: this.held };
+  }
+
   step(now = performance.now()) {
-    if (this.state !== 'play') return;
+    if (this.held || this.state !== 'play') return;
     const s = this.sim;
     this.slots.forEach((c, i) => {
       if (!c || c.off) return;
@@ -219,13 +292,14 @@ export class Room {
     s.events.length = 0;
     const ended = s.phase === 'end';
     if (!ended && s.tick % 2 !== 0) return;
-    const sn = { ...s.snapshot(), t: 's', game: this.game, k: s.tick, e: this.ev };
+    const sn = this.snapshot(this.ev);
     this.ev = [];
     if (ended) {
       this.drivers.forEach((_, i) => this.tally(i));
       sn.rows = this.rows.filter(Boolean);
       this.state = 'end';
       this.final = sn;
+      this.onEnd?.(this);
     }
     // 終場即使在奇數幀也送一次。重連可讀取相同結算，不重播歷史事件。
     const body = JSON.stringify(sn).slice(0, -1);

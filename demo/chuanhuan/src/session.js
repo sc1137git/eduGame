@@ -1,4 +1,5 @@
 // 一場比賽的資料來源：單機（自己跑模擬）或教室連線（先動再校正）
+import { Learn } from './learn.js';
 import { Train } from './train.js';
 import { Sim, DT, stepDrone, simConfig, makeDrone, unpackDrone, emptyInput, wrap, parked } from './sim.js';
 const F = ['x', 'y', 'z', 'pit', 'rol'];
@@ -6,7 +7,8 @@ const mix = (o, a, b, k) => { for (const f of F) o[f] = a[f] + (b[f] - a[f]) * k
 
 export class LocalSession {
   constructor(opt, slot, name) {
-    this.sim = opt.mode === 'atk' || opt.mode === 'def' ? new Train(opt) : new Sim(opt); this.train = !!this.sim.train; this.opt = this.sim.opt; this.cfg = this.sim.cfg; this.slot = slot; this.acc = 0; this.local = true;
+    this.learn = opt.mode === 'learn';
+    this.sim = this.learn ? new Learn(opt) : opt.mode === 'atk' || opt.mode === 'def' ? new Train(opt) : new Sim(opt); this.train = !!this.sim.train; this.opt = this.sim.opt; this.cfg = this.sim.cfg; this.slot = slot; this.acc = 0; this.local = true;
     if (slot >= 0) this.sim.human[slot] = true;
     this.names = this.sim.drones.map((d, i) => (i === slot ? name || '我' : ['小隼', '阿鷹', '麻雀', '白鷺', '藍鵲', '黑鳶'][i]));
     this.view = this.sim.drones.map((d) => ({ ...d })); this.old = this.sim.drones.map((d) => ({ ...d })); this.inp = emptyInput(); this.events = [];
@@ -29,23 +31,32 @@ export class LocalSession {
 
 export class NetSession {
   constructor(net, info, slot) {
-    this.game = info.game; this.received = performance.now(); this.closed = false;
+    this.game = info.game; this.held = !!info.held; this.received = performance.now(); this.closed = false;
     this.net = net; this.opt = info.opt; this.cfg = simConfig(info.opt); this.slot = slot; this.names = info.names; this.acc = 0; this.seq = 0; this.pend = []; this.buf = []; this.events = [];
     this.view = [0, 1, 2, 3, 4, 5].map((i) => makeDrone(i, i < 3 ? 0 : 1, i % 3)); this.view.forEach((d) => { d.bench = info.opt.mode === 'free' && d.id > 0; });
     this.pred = slot >= 0 ? makeDrone(slot, slot < 3 ? 0 : 1, slot % 3) : null; this.oldP = this.pred && { ...this.pred }; this.err = { x: 0, y: 0, z: 0, yaw: 0 }; this.inp = emptyInput(); this.meta = null; this.off = null;
   }
   live() {
     const m = this.meta;
-    return !this.closed && m && (m.p === 'play' || (m.p === 'pen' && m.pn.live && !parked(m.pn, this.slot)));
+    return !this.closed && !this.held && m && (m.p === 'play' || (m.p === 'pen' && m.pn.live && !parked(m.pn, this.slot)));
   }
-  stale() { return this.meta?.p !== 'end' && performance.now() - this.received > 500; }
+  stale() { return !this.held && this.meta?.p !== 'end' && performance.now() - this.received > 500; }
   neutralize() {
     this.acc = 0; this.inp = emptyInput(); this.pend.length = 0;
     if (this.pred && this.live()) this.net.send({ t: 'neutral', game: this.game, q: ++this.seq });
   }
   snap(m, hidden = false) {
-    if (this.closed || m.game !== this.game || (this.meta && m.k <= this.meta.k)) return;
-    const jump = !this.meta || this.stale() || this.meta.p !== m.p || m.p === 'pen' && this.meta.pn.sid !== m.pn.sid;
+    // 集合及繼續可能在同一個模擬刻發生，這兩張狀態都必須套用。
+    const changed = !!m.held !== this.held;
+    if (this.closed || m.game !== this.game || (this.meta && (m.k < this.meta.k || (m.k === this.meta.k && !changed)))) return;
+    if (changed) {
+      this.held = !!m.held;
+      this.events.length = 0;
+      this.off = null;
+      this.acc = 0;
+      this.inp = emptyInput();
+    }
+    const jump = changed || !this.meta || this.stale() || this.meta.p !== m.p || m.p === 'pen' && this.meta.pn.sid !== m.pn.sid;
     if (jump) { this.buf.length = 0; this.pend.length = 0; }
     this.received = performance.now();
     this.meta = m; const now = performance.now() / 1000, t = m.k * DT; m.t = t;
@@ -53,7 +64,7 @@ export class NetSession {
     this.buf.push(m); if (this.buf.length > 24) this.buf.shift();
     if (hidden || (this.events.length && this.received - this.eventStart > 500)) this.events.length = 0;
     if (!this.events.length) this.eventStart = this.received;
-    for (const e of hidden ? [] : m.e) { // 自己的撞牆、擦框、衝刺由本機先算好，不重複播
+    for (const e of hidden || this.held ? [] : m.e) { // 自己的撞牆、擦框、衝刺由本機先算好，不重複播
       if (this.pred && e.id === this.slot && /^(wall|floor|ring|boost)$/.test(e.k)) continue; this.events.push(e);
     }
     if (this.events.length > 64) this.events.splice(0, this.events.length - 64);

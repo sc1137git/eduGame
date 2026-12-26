@@ -55,6 +55,10 @@ test('房間只接受連線模式與數值白名單', () => {
     assert.deepEqual(cleanOpt({ mode, minutes: {}, ai: -1 }), DEFAULTS);
   }
   assert.deepEqual(cleanOpt(null), DEFAULTS);
+  assert.deepEqual(cleanOpt({ timed: true }), DEFAULTS);
+  assert.deepEqual(cleanOpt({ timed: 'true' }, true), DEFAULTS);
+  assert.equal(cleanOpt({ timed: true, sets: 3 }, true).timed, undefined);
+  assert.equal(cleanOpt({ timed: true, sets: 1 }, true).timed, true);
   assert.equal(cleanOpt({ mode: 'standard' }).mode, 'standard');
 });
 

@@ -35,16 +35,28 @@ try {
   await host.fill('#teacherCode', classroom.code);
   await host.click('#authGo');
   await host.waitForSelector('#qr svg');
+  const names = ['<i>甲</i>&', '乙'];
+  await host.click('#hAssignment [data-mode="manual"]');
+  await host.click('#hNamesBox summary');
+  await host.fill('#hNames', names.join('\n'));
+  await host.click('#hOptions summary');
+  await host.click('#ho [data-v="attack"]');
   await host.click('#ho [data-v="1x1"]');
   await host.click('#hMk');
-  await host.waitForSelector('#hr [data-a="start"]');
-  const a = await page(url), b = await page(url);
-  for (const [p, name] of [[a, '<i>甲</i>&'], [b, '乙']]) {
-    await p.fill('#nm', name);
-    await p.click('#bJoin');
-    await p.click('#rl [data-a="join"]');
+  await host.waitForSelector('#hr [data-a="demo"]');
+  const student = await host.innerText('#hu');
+  assert.equal(student, url + '/student');
+  // 從遊戲首頁及老師分享的連結各進一位，兩邊都要通過同一份名單。
+  const a = await page(url), b = await page(student);
+  await a.click('#bJoin');
+  const join = '#entryRooms [data-entry="join"]', watch = '#entryRooms [data-entry="watch"]';
+  for (const [p, name] of [[a, names[0]], [b, names[1]]]) {
+    await p.waitForSelector('#entryRoster');
+    await p.selectOption('#entryRoster', name);
+    await p.click(join);
     await p.waitForSelector('#room');
   }
+  await host.waitForSelector('#hr [data-a="start"]:enabled');
   assert.equal(await b.locator('#tms i').count(), 0);
   assert.match(await b.innerText('#tms'), /<i>甲<\/i>&/);
   await b.click('#tms [data-k="4"]');
@@ -64,13 +76,16 @@ try {
   await b.evaluate(() => window.__game.net.ws.close());
   await b.click('#cancelResume');
   await b.waitForFunction(() => window.__game.net.up && !sessionStorage.getItem('ch.seat'));
-  await b.click('#bJoin');
-  await b.waitForSelector('#rl [data-a="join"]:disabled');
+  await b.waitForSelector(watch + ':enabled');
+  await b.selectOption('#entryRoster', names[1]);
+  assert.equal(await b.isDisabled(join), true);
+  assert.equal(await b.isHidden(join), true);
   await a.waitForFunction(() => !window.__game.S.meta.h[4]);
   console.log('老師驗證、換位、玩家及觀眾復位、離線離場通過，等待終場。');
   await a.waitForSelector('#end', { timeout: 145000 });
-  await b.waitForSelector('#rl [data-a="join"]:enabled');
-  await b.click('#rl [data-a="watch"]');
+  await b.waitForSelector(join + ':enabled');
+  assert.equal(await b.innerText(watch), '看結果');
+  await b.click(watch);
   await b.waitForSelector('#end');
   assert.equal(await a.locator('#et i').count(), 0);
   assert.match(await a.innerText('#et tr.me'), /<i>甲<\/i>&/);
@@ -84,9 +99,13 @@ try {
   await host.waitForFunction(() => document.querySelector('#hr').innerText.includes('0 人'));
   await host.click('#hr [data-a="close"]');
   await host.waitForSelector('#hr .room', { state: 'detached' });
+  await b.waitForSelector('#entryEmpty');
+  assert.equal(await b.locator('#entryRoster option').count(), 1);
+  assert.equal(await b.isHidden('#entryRoster'), true);
   await host.click('#hLock');
   await host.waitForSelector('#auth');
   assert.equal(await host.evaluate(() => window.__game.net.ws === null), true);
+  await b.waitForFunction(() => !document.querySelector('#entryStatus').classList.contains('online'));
   assert.deepEqual(errors, []);
   console.log('姓名純文字、晚到觀眾結算、離席、關房、老師鎖定通過。');
 } finally {

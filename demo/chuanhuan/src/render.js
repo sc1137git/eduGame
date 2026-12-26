@@ -41,7 +41,7 @@ function cageGeo() {   // 足球烯風格的球籠：把二十面體的邊做成
 
 export class View {
   constructor(el, set) {
-    this.set = set; this.el = el; const r = (this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })); el.appendChild(r.domElement);
+    this.set = set; this.el = el; const r = (this.r = new T.WebGLRenderer({ antialias: set.gfx !== 'low', powerPreference: 'high-performance' })); el.appendChild(r.domElement);
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     this.s = new T.Scene(); this.s.background = new T.Color(0x0d1b24); this.s.fog = new T.Fog(0x0d1b24, 16, 42); this.cam = new T.PerspectiveCamera(66, 1, 0.05, 80); this.cam.position.set(9, 5, 0);
     this.lifts = new Map(); this.stadOn = false;
@@ -126,19 +126,38 @@ export class View {
   frame(S, dt) {
     this.clock += dt; this.dt = dt;
     // 罰球時，停在地面上的四台改用轉播鏡頭，結束後恢復飛手原本的視角。
-    const player = S.me();
+    const player = S.me(), defending = S.opt.mode === 'def' || (S.learn && S.opt.lv === 4);
     const V = S.view, me = player?.off ? null : player, cam = this.cam, W = S.cfg.A || A; if (!S.cfg.stad) this.setRings(S.cfg.inner); this.world(S); this.s.fog.near = S.brief ? 26 : S.cfg.stad ? 45 : me ? 14 : 26; this.s.fog.far = S.brief ? 60 : S.cfg.stad ? 130 : me ? 40 : 60;
     // 自動降畫質：連續掉格就降解析度
     if (this.set.gfx === 'auto' && dt > 0.028 && dt < 0.2) { if (++this.slow > 70 && this.q > 0.5) { this.q -= 0.2; this.slow = 0; this.resize(); } } else this.slow = Math.max(0, this.slow - 0.3);
     for (const d of V) { const o = this.drones[d.id], vis = !d.bench; o.g.visible = vis; o.drop.visible = o.dot.visible = vis; if (!vis) continue; const wob = d.stun > 0 ? Math.sin(this.clock * 38) * 0.35 * Math.min(1, d.stun * 2) : 0; o.g.position.set(d.x, d.y, d.z); o.tilt.rotation.set(-d.pit + wob, d.yaw, -d.rol + wob * 0.7); o.cm.emissiveIntensity = d.stun > 0 ? (Math.sin(this.clock * 50) > 0 ? 0.9 : 0.05) : d.armed ? 0.5 : 0.08; o.gl.material.opacity = d.bt > 0 ? 0.95 : d.armed ? 0.4 : 0.1; o.gl.scale.setScalar(d.bt > 0 ? 1.2 : 0.75); if (o.isOff !== !!d.off) { o.isOff = !!d.off; o.discs.forEach((x) => { x.visible = !d.off; }); } if (d.off) { o.gl.material.opacity = 0; o.cm.emissiveIntensity = 0.12; } if (o.band) o.band.visible = S.opt.mode === 'standard'; o.drop.position.copy(o.g.position); o.drop.scale.y = Math.max(0.01, d.y - 0.02); o.dot.position.set(d.x, 0.015, d.z);
       if (d.bt > 0 && Math.random() < 0.7) this.burst(d.x, d.y, d.z, 1, 0xffd58a, 0.5); }
-    for (const [g, l] of this.lifts) { const q = me && this.mode === 'chase' ? Math.hypot(cam.position.x - g.x, cam.position.y - g.y, cam.position.z - g.z) : 9, own1 = me && this.mode === 'pilot' && S.opt.mode === 'def'; l.m.opacity = lerp(l.m.opacity, q < 1.7 ? 0.25 : own1 ? 0.55 : 1, 0.15); l.m.emissiveIntensity = 0.45 + 0.25 * Math.sin(this.clock * 3); }
+    for (const [g, l] of this.lifts) { const q = me && this.mode === 'chase' ? Math.hypot(cam.position.x - g.x, cam.position.y - g.y, cam.position.z - g.z) : 9, own1 = me && this.mode === 'pilot' && defending; l.m.opacity = lerp(l.m.opacity, q < 1.7 ? 0.25 : own1 ? 0.55 : 1, 0.15); l.m.emissiveIntensity = 0.45 + 0.25 * Math.sin(this.clock * 3); }
     this.rings.forEach((r, t) => { this.ringF[t] = Math.max(0, this.ringF[t] - dt * 0.7); const f = this.ringF[t], b = f > 0 ? Math.abs(Math.sin(this.clock * 16)) * f : 0; r.m.emissiveIntensity = 0.65 + 2 * b; const near = me && this.mode === 'chase' ? Math.hypot(cam.position.x, cam.position.y - RING.y, cam.position.z - r.g.position.z) : 9; r.m.opacity = lerp(r.m.opacity, near < 1.9 && (me.z - r.g.position.z) * (cam.position.z - r.g.position.z) < 0.3 ? 0.22 : 1, 0.15); r.h.material.opacity = 0.1 + 0.5 * b; });
     const P = this.P; for (let i = 0; i < P.n; i++) { if (P.life[i] <= 0) continue; P.life[i] -= dt; const j = i * 3; P.v[j + 1] -= 5 * dt; for (let k = 0; k < 3; k++) P.pos[j + k] += P.v[j + k] * dt; if (P.life[i] <= 0) P.pos[j + 1] = -99; } this.pg.attributes.position.needsUpdate = true; this.pg.attributes.color.needsUpdate = true;
     this.cheer = Math.max(0, (this.cheer || 0) - dt * 0.35); if (this.cheer > 0) { const m = new T.Matrix4(); this.pp.forEach((p, i) => { m.setPosition(p[0], p[1] + Math.abs(Math.sin(this.clock * 9 + i)) * 0.22 * this.cheer, p[2]); this.ppl.setMatrixAt(i, m); }); this.ppl.instanceMatrix.needsUpdate = true; }
     // 鏡頭
     let fov = 66; const own = me ? -attackDir(me.team) : 1; this.drones.forEach((o, i) => { o.g.visible = o.g.visible && !(me && this.mode === 'fpv' && i === me.id); o.nm.visible = !(me && i === me.id && !/pilot|side/.test(this.mode)); });
     if (S.brief) { const c = S.cam, k = S.camCut ? 1 : 1 - Math.exp(-dt * 2.6); S.camCut = false; cam.position.lerp(new T.Vector3(...c.pos), k); this.look.lerp(new T.Vector3(...c.look), k); cam.lookAt(this.look); fov = c.fov; if (k === 1) this.fov = fov; }
+    else if (S.learn && me && (S.opt.lv === 1 || S.opt.lv === 3 && S.meta.lesson.stage)) {
+      // 前推朝畫面上方，後退朝下。直立螢幕也同時看得到球機和中線。
+      const home = S.opt.lv === 3, middle = me.z * 0.5;
+      const extra = home ? 0 : Math.max(0, Math.abs(me.z) - 4) * 0.8;
+      cam.position.set(0, home ? 10 : 6.5 + extra, middle + (home ? 6.5 : 5.2 + extra));
+      cam.lookAt(0, me.y + (home ? -0.5 : 0.2), middle);
+      fov = home ? 60 : 56;
+      this.fov = fov;
+      this.snapCam = 1;
+    }
+    else if (S.learn && defending && me) {
+      // 守門練習看向球門前方。就算往場邊飛，直立手機也能同時看見球機和攔截點。
+      const x = me.x / 2, target = S.cfg.rings[0].z - 1.4;
+      const distance = Math.max(5.6, (Math.abs(x) + 0.7) / (0.55 * cam.aspect));
+      cam.position.set(x, 4.1, target + distance);
+      cam.lookAt(x, 2.9, 2);
+      this.fov = fov = 62;
+      this.snapCam = 1;
+    }
     else if (me) {
       if (this.last !== me.id + this.mode) { this.last = me.id + this.mode; this.cy = me.yaw; this.snapCam = 1; }
       if (this.mode === 'fpv') { const c = Math.cos(me.yaw), s = Math.sin(me.yaw); cam.position.set(me.x - s * 0.1, me.y + 0.05, me.z - c * 0.1); cam.rotation.set(-me.pit * 0.75 + 0.06, me.yaw, -me.rol * 0.75, 'YXZ'); fov = 88; }

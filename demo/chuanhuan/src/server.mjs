@@ -8,9 +8,11 @@ import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { WebSocketServer } from 'ws';
 import { DEFAULTS, ROOM_MODES } from './sim.js';
-import { Room } from './room.mjs';
+import { actionScope } from './class-actions.js';
+import { Classroom, MAX_ROOMS, MAX_ROSTER } from './classroom.mjs';
+import { serveTutorial } from './tutorial.mjs';
 
-const MAX_ROOMS = 12, MAX_CLIENTS = 160, INPUT_LIMIT = 150, CONTROL_LIMIT = 12;
+const MAX_CLIENTS = 160, INPUT_LIMIT = 150, CONTROL_LIMIT = 12;
 const ips = () => {
   const out = [];
   for (const [name, list] of Object.entries(os.networkInterfaces())) for (const addr of list || []) {
@@ -27,28 +29,55 @@ const str = (v, n) => typeof v === 'string'
   : '';
 const pick = (v, ok, d) => ok.includes(v) ? v : d;
 
-export function cleanOpt(o) {
+function cleanRoster(raw) {
+  if (!Array.isArray(raw) || raw.length > MAX_ROSTER) return null;
+  // 多保留一字以偵測超長姓名，避免截斷後與名單上的其他同學同名。
+  const names = raw.map(v => str(v, 11));
+  if (names.some(n => !n || n.length > 10) || new Set(names).size !== names.length) return null;
+  return names;
+}
+
+export function cleanOpt(o, teacher = false) {
+  const sets = pick(o?.sets, [1, 3], 1);
   return {
     mode: pick(o?.mode, ROOM_MODES, DEFAULTS.mode),
     minutes: pick(o?.minutes, [1, 2, 3, 5], DEFAULTS.minutes),
-    sets: pick(o?.sets, [1, 3], 1),
+    sets,
+    ...(teacher && sets === 1 && o?.timed === true ? { timed: true } : {}),
     goal: pick(o?.goal, ['easy', 'std'], 'easy'),
     ai: pick(o?.ai, [0, 1, 2], 1),
   };
 }
 
-export function createClassroom({
-  html = fs.readFileSync(new URL('./game.html', import.meta.url)),
-  keepMs = 25000, idleMs = 5000,
-} = {}) {
-  const clients = new Set(), rooms = new Map();
+export function createClassroom(options = {}) {
+  const { keepMs = 25000, idleMs = 5000 } = options;
+  function page(name, supplied) {
+    if (supplied != null) return supplied;
+    const file = new URL(name, import.meta.url);
+    // 單元測試可以只提供一份測試頁，不必先建置其他頁面。
+    if (options.html != null && !fs.existsSync(file)) return options.html;
+    return fs.readFileSync(file);
+  }
+  const html = page('./game.html', options.html);
+  const pages = new Map([
+    ['/', html], ['/student', html], ['/host', html],
+    ['/teacher', page('./teacher.html', options.teacherHtml)],
+    ['/scoreboard', page('./scoreboard.html', options.boardHtml)],
+  ]);
+  const clients = new Set();
   const code = randomBytes(5).toString('hex').toUpperCase();
   const addresses = ips();
-  const hosts = new Set(['localhost', '127.0.0.1', os.hostname().toLowerCase(), ...addresses]);
-  let nextId = 1, dirty = false;
+  const hostname = os.hostname().toLowerCase();
+  const hosts = new Set(['localhost', '127.0.0.1', hostname, hostname + '.local', ...addresses]);
+  let dirty = false, notifyAll = false;
   const lobby = () => { dirty = true; };
+  const teacherOnline = () => [...clients].some(c => c.hello && c.host && c.local && c.ws.readyState === 1);
+  const school = new Classroom(lobby, teacherOnline);
+  const rooms = school.rooms;
   const port = () => srv.address().port;
   const suffix = () => port() === 80 ? '' : ':' + port();
+  const urls = () => (srv.address().address === '127.0.0.1' ? ['127.0.0.1'] : addresses)
+    .map(ip => 'http://' + ip + suffix());
   const validHost = (req) => {
     const host = req.headers.host?.toLowerCase();
     if (!host) return false;
@@ -66,8 +95,28 @@ export function createClassroom({
       res.writeHead(403);
       return res.end('請在執行伺服器的電腦使用老師網址。');
     }
-    if ((req.method === 'GET' || req.method === 'HEAD') && (route === '/' || route === '/host')) {
-      return res.end(html);
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (pages.has(route)) return res.end(pages.get(route));
+      if (route === '/tutorial.mp4') return serveTutorial(req, res, options.tutorialFile);
+      if (route === '/teacher-online.svg') {
+        if (!teacherOnline()) {
+          res.writeHead(404);
+          return res.end();
+        }
+        // file: 學生入口只靠圖片載入事件偵測。其他頁面和資料維持原來源限制。
+        res.setHeader('Content-Type', 'image/svg+xml');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+      }
+      if (route === '/api/scoreboard') {
+        if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host.toLowerCase()) {
+          res.writeHead(403);
+          return res.end();
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+        return res.end(JSON.stringify(school.scoreboard(urls())));
+      }
     }
     res.writeHead(404);
     res.end();
@@ -86,7 +135,8 @@ export function createClassroom({
       return;
     }
     c.host = m.host === true;
-    c.name = str(m.name, 10) || '飛手';
+    if (c.host) notifyAll = true;
+    c.name = str(m.name, school.roster.length ? 11 : 10) || '飛手';
     c.hello = true;
     const resume = m.resume;
     const r = rooms.get(resume?.id);
@@ -105,9 +155,8 @@ export function createClassroom({
       }
     }
     c.send({
-      t: 'hi', host: c.host, status,
-      urls: c.host ? (srv.address().address === '127.0.0.1' ? ['127.0.0.1'] : addresses)
-        .map(ip => 'http://' + ip + suffix()) : [],
+      t: 'hi', host: c.host, status, ...school.lobby(),
+      urls: c.host ? urls() : [],
     });
     if (status === 'seat') {
       // 新憑證尚未送達便再次斷線時，原分頁仍可拿手上的憑證重試。
@@ -118,14 +167,8 @@ export function createClassroom({
     lobby();
   }
 
-  function closeRoom(r) {
-    rooms.delete(r.id);
-    for (const x of r.members) {
-      x.room = null; x.tok = null;
-      x.send({ t: 'closed', uid: r.uid });
-    }
-    r.members.clear();
-    lobby();
+  function reportWaiting(c) {
+    c.send({ t: 'waiting', name: school.waiting.has(c) ? c.name : '' });
   }
 
   function handle(c, m) {
@@ -133,8 +176,22 @@ export function createClassroom({
     const r = c.room;
     const boss = c.local && c.host;
     const target = boss ? rooms.get(m.id) : r;
-    const manage = target && (boss || target.owner() === c);
+    const manage = target && (boss || (!target.managed && target.owner() === c));
     const msg = (message) => c.send({ t: 'msg', m: message });
+    // 另一個主控可能已結束舊班，又開好下一班。舊畫面送出的全班操作不能跨班生效。
+    if (m.classId !== undefined && m.classId !== school.classId && (boss || ['wait', 'quickjoin', 'join'].includes(m.t))) {
+      if (m.t === 'wait') reportWaiting(c);
+      return msg(boss ? '班級已經變動，這次操作已取消。請確認畫面後再試。' : '班級已經變動，請重新確認姓名和場地。');
+    }
+    if (boss && m.scope !== undefined && m.scope !== actionScope(rooms.values(), m.t, m.id)) {
+      return msg('場次已經變動，這次操作已取消。請確認畫面後再試。');
+    }
+    if (school.waiting.has(c) && ['join', 'quickjoin', 'create', 'watch'].includes(m.t)) {
+      return msg('請先取消排隊，再加入其他場地或觀戰。');
+    }
+    if (boss && school.waiting.size && (m.t === 'startall' || m.t === 'start')) {
+      return msg('還有同學正在等候分隊，請先分配座位。');
+    }
     switch (m.t) {
       case 'confirmSeat':
         if (r && c.tok && m.seat === c.tok) {
@@ -143,30 +200,68 @@ export function createClassroom({
         }
         return;
       case 'name':
-        if (!r) c.name = str(m.name, 10) || '飛手';
+        if (!r && !school.waiting.has(c)) c.name = str(m.name, school.roster.length ? 11 : 10) || '飛手';
         return;
       case 'i': case 'neutral':
         return r?.input(c, m);
+      case 'prepare': {
+        if (!boss) return;
+        if (rooms.size) return msg('請先關閉現有房間，再建立班級。');
+        const roster = cleanRoster(m.roster === undefined ? [] : m.roster);
+        if (!roster) return msg('名單最多 72 名，每個姓名限 1 至 10 字，不能重複。');
+        if (m.assignment !== undefined && !['manual', 'random'].includes(m.assignment)) return msg('請選擇手動或隨機分隊。');
+        if (!school.prepare(m.count, cleanOpt(m.opt, boss), roster, m.assignment)) return msg('請選擇 1 到 ' + MAX_ROOMS + ' 個場地。');
+        return;
+      }
+      case 'addNames': {
+        if (!boss) return;
+        const names = cleanRoster(m.roster);
+        if (!names || !school.addNames(names)) return msg('請在有名單的班級補上未使用的姓名，每名限 1 至 10 字，共最多 72 名。');
+        notifyAll = true;
+        return;
+      }
+      case 'wait': case 'cancelWait': {
+        let error;
+        if (m.t === 'wait') error = school.wait(c, str(m.name, 11));
+        else school.cancelWait(c);
+        reportWaiting(c);
+        if (error) msg(error);
+        return;
+      }
+      case 'shuffle':
+        if (boss && !school.shuffle()) msg('請等所有比賽結束並解除集合，再分配座位。');
+        return;
       case 'create': {
         if (r) return;
-        if (rooms.size >= MAX_ROOMS) return msg('最多同時開 ' + MAX_ROOMS + ' 個房間。');
-        const id = nextId++;
-        const n = new Room(id, str(m.name, 14) || '第 ' + id + ' 場', cleanOpt(m.opt), boss, lobby);
-        rooms.set(id, n);
+        if (!boss && school.classroom) return msg('現在由老師分場，請加入老師的房間。');
+        const n = school.create(str(m.name, 14), cleanOpt(m.opt, boss), boss);
+        if (!n) return msg('最多同時開 ' + MAX_ROOMS + ' 個房間。');
         if (!boss) n.take(c, Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 6 ? m.slot : 0);
-        return lobby();
+        return;
       }
-      case 'join': {
+      case 'quickjoin': case 'join': {
         if (r || boss) return;
+        if (school.assignment === 'random') return msg('老師將隨機分隊，請先排隊。');
+        const name = m.name === undefined ? c.name : str(m.name, school.roster.length ? 11 : 10);
+        const error = school.nameError(name);
+        if (error) return msg(error);
+        if (m.t === 'quickjoin') {
+          if (!school.quickJoin(c, name)) msg('目前沒有可加入的老師場地，請等老師開場或先觀戰。');
+          return;
+        }
         const n = rooms.get(m.id);
         if (!n) return msg('這個房間已經關閉了。');
         if (n.state === 'play') return msg('比賽已經開始，請先觀戰。');
-        if (!n.take(c, m.slot)) msg('座位已有人，請換一個空位。');
+        if (n.managed && school.freeSeats <= school.waiting.size) return msg('已沒有空位，請等老師加開場地。');
+        if (!n.take(c, m.slot, { name })) msg('座位已有人，請換一個空位。');
         return;
       }
       case 'slot':
+        if (r?.assignment === 'random') return msg('老師已經隨機分隊，請留在原座位。');
         if (r && r.slots.includes(c) && Number.isInteger(m.slot)) r.take(c, m.slot);
         return;
+      case 'ready':
+        return r?.setReady(c, m.value);
       case 'watch':
         if (!rooms.get(m.id)?.watch(c)) msg('目前無法觀戰，請等比賽開始。');
         return;
@@ -178,23 +273,45 @@ export function createClassroom({
         }
         if (typeof m.uid === 'string') c.send({ t: 'left', uid: m.uid });
         return;
+      case 'classOpt':
+        if (boss && !school.setOptions(cleanOpt(m.opt, boss))) msg('請等所有場次結束再修改賽制。');
+        return;
       case 'opt':
         if (manage && target.state !== 'play') {
-          target.opt = cleanOpt(m.opt);
+          target.opt = cleanOpt(m.opt, boss);
           target.push();
         }
         return;
       case 'start':
+        if (m.demo === true && (!boss || school.playing || [...rooms.values()].some(room => room.slots.some(Boolean)))) {
+          return msg('已有人入座或比賽正在進行，這次 AI 示範已取消。');
+        }
+        if (manage && school.held) return msg('集合中，請等老師按繼續。');
         if (manage) target.start();
         return;
       case 'startall':
-        if (boss) for (const n of rooms.values()) if (n.slots.some(p => p && !p.off)) n.start();
+        if (boss && !school.startAll()) msg('請先解除集合並等各場比賽結束。');
         return;
       case 'stop':
-        if (manage) target.stop();
+        if (manage) {
+          target.stop();
+          if (!school.playing) school.hold(false);
+        }
+        return;
+      case 'stopall':
+        if (boss) school.stopAll();
+        return;
+      case 'hold':
+        if (boss) school.hold(m.value);
+        return;
+      case 'rotate':
+        if (boss && !school.rotate()) msg('請先等各場比賽結束，再輪換前鋒。');
+        return;
+      case 'resetClass':
+        if (boss && !school.reset()) msg('請先等各場比賽結束或停止比賽，再結束班級。');
         return;
       case 'close':
-        if (boss && target) closeRoom(target);
+        if (boss && target) school.close(target);
         return;
     }
   }
@@ -231,6 +348,8 @@ export function createClassroom({
     ws.on('close', () => {
       clearTimeout(deadline);
       clients.delete(c);
+      if (c.host) notifyAll = true;
+      school.cancelWait(c);
       // 首次入座但還沒收到房間資料就斷線，不要留下無人能復位的保留席。
       c.room?.detach(c, !!(c.confirmed || c.priorSeat));
       lobby();
@@ -253,16 +372,17 @@ export function createClassroom({
     if (!dirty) return;
     dirty = false;
     const msg = JSON.stringify({
-      t: 'rooms', l: Array.from(rooms.values(), r => r.info()),
+      t: 'rooms', ...school.lobby(), l: Array.from(rooms.values(), r => r.info()),
       n: [...clients].filter(c => c.hello && !c.host).length,
     });
-    for (const c of clients) if (c.hello && (!c.room || c.host)) c.send(msg);
+    for (const c of clients) if (c.hello && (notifyAll || !c.room || c.host)) c.send(msg);
+    notifyAll = false;
   });
   every(500, () => {
     const now = performance.now();
     for (const r of rooms.values()) {
       for (const c of r.slots) if (c?.off && now - c.off >= keepMs) r.detach(c, false, now);
-      if (!r.keep && r.idle != null && now - r.idle > idleMs) closeRoom(r);
+      if (!r.managed && r.idle != null && now - r.idle > idleMs) school.close(r);
     }
   });
   every(8000, () => {
@@ -294,10 +414,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const urls = host === '127.0.0.1' ? [host] : classroom.addresses;
     console.log('學生請用瀏覽器開啟');
     if (!urls.length) console.log('找不到區網位址，請檢查網路。');
-    for (const ip of urls) console.log('    http://' + ip + ':' + port);
+    for (const ip of urls) console.log('    http://' + ip + ':' + port + '/student');
     const teacher = 'http://localhost:' + port + '/host';
-    console.log('\n老師大螢幕　' + teacher + '\n本機老師控制碼　' + classroom.code);
-    console.log('控制碼請勿投影或交給學生。上課時請讓此視窗保持開啟，關閉即停止。\n');
+    console.log('\n教師研習教材　http://localhost:' + port + '/teacher');
+    console.log('投影記分板　http://localhost:' + port + '/scoreboard');
+    console.log('\n老師主控台　' + teacher + '\n本機老師控制碼　' + classroom.code);
+    console.log('請只投影記分板。不要投影老師主控台或此視窗，也不要將控制碼交給學生。');
+    console.log('上課時請讓此視窗保持開啟，關閉即停止。\n');
     if (process.argv.includes('--open') && process.platform === 'win32') execFile('explorer.exe', [teacher]);
   });
 }

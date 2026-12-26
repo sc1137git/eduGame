@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>比賽記分板｜穿環！無人機足球</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <div class="identity">
+      <svg viewBox="0 0 56 46" aria-hidden="true"><ellipse cx="33" cy="23" rx="17" ry="20" transform="rotate(28 33 23)" stroke="currentColor" stroke-width="5" fill="none"/><path d="M1 17h27l-2 4H0zm2 8h23l-2 4H1z" fill="currentColor"/><circle cx="32" cy="23" r="8" fill="#fff"/></svg>
+      <div><b>穿環！</b><span>無人機足球</span></div>
+    </div>
+    <nav aria-label="記分板畫面">
+      <button id="all" aria-pressed="true">場次總覽</button>
+      <button id="join" aria-pressed="false">投影加入</button>
+      <button id="past" aria-pressed="false">賽果</button>
+    </nav>
+    <aside><span id="connection" role="status">連線中</span><button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button></aside>
+  </header>
+  <div id="offline" role="alert" hidden>與老師電腦的連線中斷，畫面停在最後一次更新。正在重連…</div>
+  <div id="held" hidden>全班集合　<span>比賽暫停，放下手把，抬頭看老師。</span></div>
+  <main>
+    <section id="welcome" hidden>
+      <div class="intro">
+        <div class="category"><i></i> 3 對 3 班級賽</div>
+        <h1>一起上場<span>！</span></h1>
+        <p id="welcomeInfo"></p>
+        <ol>
+          <li><span>1</span>掃描 QR Code 或輸入網址</li>
+          <li><span>2</span>在「學生登入」選自己的座號或代號</li>
+          <li><span>3</span><strong id="lastStep">依老師指示報到分隊或選場</strong></li>
+        </ol>
+        <svg id="court" viewBox="0 0 520 188" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="red"><stop stop-color="#f95956" stop-opacity=".44"/><stop offset="1" stop-color="#f95956" stop-opacity=".12"/></linearGradient>
+            <linearGradient id="blue"><stop stop-color="#48a7ff" stop-opacity=".12"/><stop offset="1" stop-color="#48a7ff" stop-opacity=".48"/></linearGradient>
+            <g id="drone" stroke="currentColor" stroke-width="2"><circle r="21" fill="#0d2034"/><ellipse rx="12" ry="21"/><ellipse rx="21" ry="9"/><path d="m-15-15 30 30m0-30-30 30"/><circle r="6" fill="currentColor"/></g>
+          </defs>
+          <path d="M24 152 142 57h172l-105 95Z" fill="url(#red)"/>
+          <path d="M209 152 314 57h172l-99 95Z" fill="url(#blue)"/>
+          <g stroke="#9cc3cf" stroke-width="1.5" opacity=".7"><path d="m24 152 118-95h344l-99 95H24Zm185 0 105-95"/><ellipse cx="262" cy="103" rx="51" ry="21" transform="skewX(-15)" style="transform-origin:center"/></g>
+          <g stroke-width="7"><ellipse cx="114" cy="83" rx="19" ry="38" stroke="#ff6b63"/><ellipse cx="401" cy="53" rx="19" ry="38" stroke="#52abff"/></g>
+          <path d="M169 57Q270 -7 372 48" stroke="#ffd35a" stroke-width="3" stroke-dasharray="7 8"/>
+          <path d="m359 37 15 12-19 1" stroke="#ffd35a" stroke-width="4"/>
+          <use href="#drone" x="260" y="29" color="#ff7268"/><use href="#drone" x="348" y="84" color="#52abff"/>
+        </svg>
+      </div>
+      <div class="entry">
+        <h2>學生入口</h2>
+        <div id="boardQR" role="img" aria-label="學生加入網址的 QR Code"></div>
+        <div id="joinUrl"></div>
+        <select id="lan" aria-label="選擇老師電腦的區網位址" hidden></select>
+        <p id="joinNote">請連上老師指定的 Wi-Fi</p>
+      </div>
+    </section>
+    <section id="overview" hidden>
+      <div class="sectionHead"><h1>比賽記分板</h1><span id="summary"></span></div>
+      <div id="matches"></div>
+      <div class="paging" id="paging" hidden><button id="prev">上一頁</button><span id="pages"></span><button id="next">下一頁</button><button id="cycle" aria-pressed="true">停止輪播</button></div>
+    </section>
+    <section id="spotlight" hidden>
+      <div class="sectionHead"><button id="return">← 全部場次</button><h1 id="roomTitle"></h1><div class="paging"><button id="before" aria-label="上一場">←</button><button id="after" aria-label="下一場">→</button></div></div>
+      <div id="single"></div>
+    </section>
+    <section id="results" hidden>
+      <div class="sectionHead"><h1>已完成的比賽</h1><button id="export">下載賽果 CSV</button></div>
+      <p id="pastCount"></p>
+      <div id="games"></div>
+    </section>
+  </main>
+  <footer><span id="prompt"></span><span id="stamp"></span></footer>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

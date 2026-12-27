@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071622">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>校內學生入口｜穿環！無人機足球</title>
+  <style>*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;
+  min-height:100vh;
+  min-height:100svh;
+  display:grid;
+  place-items:center;
+  color:#f5faff;
+  background:radial-gradient(ellipse at 73% 45%,#164263 0%,#0b2335 40%,#071622 80%);
+  font:1.125rem/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC",system-ui,sans-serif
+}
+main{width:min(100%,1192px);padding:clamp(16px,3.4vmin,40px) clamp(20px,5vw,64px)}
+header,footer,li,.actions,.signal,a,button{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;gap:6px;border-bottom:1px solid #345268;padding:0 0 16px}
+header strong{font-size:clamp(1.15rem,2.4vw,1.56rem);letter-spacing:.03em;font-weight:900;font-style:italic}
+header strong::before{
+  content:"";display:inline-block;vertical-align:-.03em;width:1.18em;height:.82em;
+  background:repeating-linear-gradient(90deg,#68edd0 0 21%,transparent 21% 34%);
+  transform:skew(-21deg);margin:0 .4em 0 .17em
+}
+header span{color:#bcd7e6;font-weight:700;font-size:1rem}
+.welcome{display:grid;align-items:center;grid-template-columns:47% 53%;margin:clamp(28px,6vmin,68px) 0}
+.court{grid-column:2;grid-row:1;width:100%;max-height:49vh;min-height:200px}
+section{grid-column:1;grid-row:1}
+.signal{font-weight:800;letter-spacing:.05em;color:#68edd0}
+.signal svg,footer svg,button svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;width:1.25em;flex:none}
+:is([data-state=offline],[data-state=error],[data-state=blocked]) .signal{color:#ffda68}
+h1{font-size:clamp(2.5rem,5.5vw,4.35rem);line-height:1.28;letter-spacing:.015em;margin:10px 0 12px;text-wrap:balance}
+:is([data-state=blocked],[data-state=error],[data-state=offline]) h1{font-size:clamp(1.75rem,4vw,3.15rem)}
+p{margin:0;color:#d1e5ef;white-space:pre-line;font-size:clamp(1.05rem,1.84vw,1.3rem);line-height:1.75;text-wrap:pretty}
+.actions{margin:26px 0 0;flex-wrap:wrap}
+a,button{
+  text-decoration:none;cursor:pointer;font:inherit;font-weight:800;justify-content:center;
+  padding:10px 20px;min-height:50px;border-radius:12px;min-width:150px
+}
+button{color:#daf2ff;border:1px solid #527892;background:#163549}
+button:disabled{cursor:progress}
+a{background:#ffda68;color:#071622;box-shadow:0 4px 0 #b58b2a}
+a:hover,button:enabled:hover{filter:brightness(1.15)}
+:focus-visible{outline:4px solid #68edd0;outline-offset:5px}
+ol{margin:0;padding:24px 0;border-block:1px solid #345268;display:flex;justify-content:space-evenly;gap:14px;list-style:none}
+li{font-size:clamp(1rem,1.7vw,1.25rem);font-weight:750;color:#dfedf6}
+li b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:#164245;color:#7bf6d9;font:900 1em/1 system-ui}
+footer{justify-content:center;margin:22px auto 0;color:#a9c5d9;font-size:1rem;gap:6px}
+footer svg{width:1.1em;stroke-width:2;color:#ffda68}
+@media(prefers-reduced-motion:no-preference){
+  .pilot{animation:fly 3s ease-in-out infinite}
+  @keyframes fly{50%{transform:translate(4px,-10px)}}
+}
+@media(max-width:780px) and (min-height:551px),(max-width:479px){
+  body{background:radial-gradient(ellipse at 50% 24%,#164263,#0b2335 40%,#071622 85%)}
+  main{max-width:560px}
+  header{padding-bottom:12px}
+  header span{font-size:.9rem}
+  .welcome{display:block;margin:14px auto 24px}
+  .court{display:block;margin:auto;max-width:420px;max-height:30svh;min-height:135px}
+  section{text-align:center}
+  .signal,.actions{justify-content:center}
+  .signal{font-size:1rem}
+  h1{font-size:clamp(2rem,9.8vw,3.2rem);margin:6px 0 10px}
+  :is([data-state=blocked],[data-state=error],[data-state=offline]) h1{font-size:clamp(1.7rem,7.6vw,2.4rem)}
+  p{font-size:1.05rem;line-height:1.6}
+  .actions{margin-top:18px}
+  a,button{min-width:0;font-size:1rem;padding:9px 16px;min-height:46px}
+  ol{display:grid;justify-content:center;gap:9px;padding:16px 0}
+  footer{font-size:.9rem;margin-top:16px}
+}
+@media(max-width:370px){
+  main{padding:14px}
+  header strong{font-size:1rem}
+  header span,footer{font-size:.88rem}
+  .court{max-height:24svh}
+  .welcome{margin:8px auto 14px}
+  .actions{gap:8px;margin-top:12px}
+  p{font-size:1rem}
+  a,button{padding-inline:12px}
+  ol{padding:12px 0;gap:6px}
+}
+@media(max-width:479px) and (max-height:690px){
+  .court{min-height:100px;max-height:20svh}
+  footer{margin-top:10px}
+}
+@media(min-width:480px) and (max-height:550px){
+  main{padding:12px 4vw}
+  header{padding-bottom:8px}
+  .welcome{grid-template-columns:55% 45%;margin:14px 0}
+  .court{min-height:150px}
+  .signal,p,li{font-size:1rem}
+  h1{font-size:2.2rem;margin:4px 0}
+  p{line-height:1.45}
+  a,button{min-width:0;min-height:44px;font-size:1rem;padding:8px 16px}
+  .actions{margin-top:12px}
+  ol{padding:10px 0;gap:8px;flex-wrap:wrap}
+  li{gap:6px;font-size:clamp(.9rem,2.1vw,1rem)}
+  footer{margin-top:6px;font-size:.88rem}
+}
+@media(min-width:480px) and (max-height:352px){
+  main{padding:6px 3vw}
+  header{padding-bottom:5px}
+  .welcome{margin:8px 0}
+  .actions{margin-top:8px}
+  ol{padding:7px 0}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>穿環！無人機足球</strong>
+    <span>校內學生入口</span>
+  </header>
+
+  <div class="welcome">
+    <svg class="court" viewBox="0 0 560 390" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <radialGradient id="cage" cx=".3" cy=".22" r=".8">
+          <stop stop-color="#d75251"/><stop offset=".45" stop-color="#853646"/><stop offset="1" stop-color="#451e39"/>
+        </radialGradient>
+        <linearGradient id="wire" x2=".3" y2="1">
+          <stop stop-color="#ffb680"/><stop offset=".38" stop-color="#ff7463"/><stop offset="1" stop-color="#ed3e54"/>
+        </linearGradient>
+        <linearGradient id="hoop" x2=".4" y2="1">
+          <stop stop-color="#9de9ff"/><stop offset=".55" stop-color="#4caeff"/><stop offset="1" stop-color="#3366ed"/>
+        </linearGradient>
+        <linearGradient id="floor" x2="0" y2="1">
+          <stop stop-color="#113b55"/><stop offset="1" stop-color="#0e2537" stop-opacity=".2"/>
+        </linearGradient>
+        <g id="rotor">
+          <rect x="-8" y="-7" width="16" height="24" rx="5" fill="#4e7b98" stroke="#aad1eb" stroke-width="3"/>
+          <ellipse rx="31" ry="7" fill="#d5f6ff" fill-opacity=".35" stroke="#d5f6ff" stroke-width="2"/>
+          <path d="M-27-3 28 3" stroke="#f6fdff" stroke-width="5"/>
+        </g>
+        <path id="star" d="M0-13Q1-1 13 0Q1 1 0 13Q-1 1-13 0Q-1-1 0-13" fill="#ffda68" stroke="#ffda68" stroke-width="3"/>
+      </defs>
+
+      <path d="M106 274H542L454 376H4Z" fill="url(#floor)"/>
+      <g stroke="#285675" stroke-width="2">
+        <path d="M106 274H535M64 316H500M14 365H458M106 274L14 365H458L536 274M323 274L239 365"/>
+        <ellipse cx="285" cy="316" rx="88" ry="25" transform="rotate(-4 285 316)"/>
+      </g>
+      <ellipse cx="207" cy="323" rx="89" ry="13" fill="#061320" opacity=".7"/>
+      <ellipse cx="407" cy="301" rx="49" ry="8" fill="#071a2d"/>
+      <path d="M403 301V256" stroke="#14477b" stroke-width="14"/>
+      <path d="M407 300V256M388 300H424" stroke="#4687c5" stroke-width="8"/>
+      <g transform="translate(421 157) rotate(12)">
+        <ellipse cx="-12" rx="67" ry="117" stroke="#224984" stroke-width="22"/>
+        <ellipse rx="67" ry="117" stroke="url(#hoop)" stroke-width="18"/>
+        <ellipse rx="67" ry="117" stroke="#e2f6ff" stroke-width="18" pathLength="100" stroke-dasharray="1 11.5"/>
+        <path d="M-61-58Q-41-126-1-123" stroke="#ecfdff" stroke-width="4"/>
+      </g>
+      <path d="M33 196H61M17 218H97M56 240H79" stroke="#6af3d4" stroke-width="6"/>
+      <path d="M262 217Q347 95 426 144" stroke="#ffda68" stroke-width="5" stroke-dasharray="7 13"/>
+      <path d="m416 124 14 22-26 1" stroke="#ffda68" stroke-width="5"/>
+      <use href="#star" x="106" y="66"/>
+      <use href="#star" x="514" y="219"/>
+      <use href="#star" transform="translate(304 44) scale(.65)"/>
+
+      <g class="pilot"><g transform="translate(202 175) rotate(-11)">
+        <circle r="108" fill="#0a1c2e" stroke="#0a1c2e" stroke-width="8"/>
+        <circle r="102" fill="url(#cage)" stroke="url(#wire)" stroke-width="10"/>
+        <g stroke="url(#wire)" stroke-width="7">
+          <ellipse cx="5" rx="57" ry="102"/>
+          <path d="M-82-60Q0-28 82-60M-82 60Q0 28 82 60M-102 0Q0 21 102 0"/>
+        </g>
+        <path d="M-67-16V-4H68V-16M-48 43V4H49V43" stroke="#8cb3ce" stroke-width="12"/>
+        <use href="#rotor" x="-67" y="-24"/><use href="#rotor" x="68" y="-24"/>
+        <use href="#rotor" x="-49" y="34"/><use href="#rotor" x="49" y="34"/>
+        <rect x="-48" y="-35" width="115" height="69" rx="29" fill="#0b2135" stroke="#ffb6a2" stroke-width="5"/>
+        <path d="M-32-17Q-29-22-20-22" stroke="#4f798d" stroke-width="4"/>
+        <g stroke="#6df8da"><path d="M-18-5V4M42-5V4" stroke-width="10"/><path d="M2 11Q12 22 22 11" stroke-width="5"/></g>
+        <path d="M-76-71Q-49-99-19-101" stroke="#ffe0c0" stroke-width="6"/>
+        <path d="M-92 44Q-80 69-63 79" stroke="#ff998b" stroke-width="4"/>
+      </g></g>
+    </svg>
+
+    <section aria-labelledby="title">
+      <div class="signal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q12 0 22 8M6 12Q12 7 18 12M9 16Q12 13 15 16"/><circle cx="12" cy="20" r="1"/></svg>
+        <span id="signal">校內連線</span>
+      </div>
+      <div role="status" aria-atomic="true">
+        <h1 id="title">等老師上線</h1>
+        <p id="hint">請開啟瀏覽器的 JavaScript 功能，再重新整理。</p>
+      </div>
+      <div class="actions">
+        <a id="enter" rel="noreferrer" hidden>進入教室</a>
+        <button id="retry" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.5 8.5 0 1 0 0 5M20 3v7h-7"/></svg>
+          再找一次
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <ol aria-label="進入教室後">
+    <li><b>1</b><span>先聽老師說明</span></li>
+    <li><b>2</b><span>試飛按「新手任務」</span></li>
+    <li><b>3</b><span>比賽才選座號和入場</span></li>
+  </ol>
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4q0-2 2-2h10q2 0 2 2v17l-7-5-7 5z"/></svg>
+    <span>把這一頁加入書籤，下次從這裡進來。</span>
+  </footer>
+</main>
+<script>(()=>{var C="/student#campus",v="chuanhuan:campus-entry",k={first:["自動偵測中","正在找老師",`請留在這一頁。
+找到老師後，就會自動進入教室。`],waiting:["自動偵測中","等老師上線",`請留在這一頁。
+老師上線後，就會自動進入教室。`],offline:["連線中斷","請連上校內網路",`請選老師指定的 Wi-Fi，或檢查網路線。
+連上後，這一頁會自動再試。`],error:["正在重試","暫時連不到入口",`請確認已連上校內網路。
+如果大家都連不上，請告訴老師。`],entering:["連線成功","老師已上線！",`正在進入教室。
+先聽老師說明，開賽才選座號。`],manual:["找到教室了","老師已上線！",`請按「進入教室」。
+先聽老師說明，開賽才選座號。`]};function S(e){let u=e.document,f=t=>u.getElementById(t),d=f("retry"),i=f("enter"),s,a,m=!1,c=!1,h=()=>!m&&!u.hidden;if(e.location.pathname==="/student")try{e.history.replaceState(null,"","/")}catch{e.location.replace("/");return}try{let t=Number(e.sessionStorage.getItem(v));c=t>0&&Math.abs(Date.now()-t)<15e3}catch{c=!0}function E(){c=!0;try{return e.sessionStorage.setItem(v,String(Date.now())),!0}catch{return!1}}function g(t){u.body.dataset.state!==t&&(u.body.dataset.state=t,[f("signal").textContent,f("title").textContent,f("hint").textContent]=k[t]),i.hidden=t!=="entering"&&t!=="manual",i.hidden?i.removeAttribute("href"):i.href=C,d.hidden=t==="entering"}function y(){e.clearTimeout(s),a?.abort(),a=null,d.disabled=!1}function T(){y(),g("first")}function n(t){y(),h()&&(g(t),s=e.setTimeout(o,2400))}function L(){if(y(),!!h()){if(!E())return n("manual");try{e.location.replace(C)}catch{return n("manual")}s=e.setTimeout(()=>n("manual"),3e3)}}async function o(t=!1){if(a||!h())return;e.clearTimeout(s);let p=a=new AbortController;d.disabled=!0;let l=()=>{p===a&&n(e.navigator.onLine===!1?"offline":"error")};s=e.setTimeout(l,2600);try{if(e.location.protocol!=="http:"&&e.location.protocol!=="https:")return l();let b=await e.fetch("/api/status",{signal:p.signal,cache:"no-store",mode:"same-origin",redirect:"error",credentials:"omit"});if(p!==a)return;if(b.status!==200||!/^application\/json(?:;|$)/i.test(b.headers.get("Content-Type")))return l();let r=await b.json();if(p!==a)return;if(!r||typeof r!="object"||Array.isArray(r)||Object.keys(r).length!==2)return l();if(r.online===!1&&r.url===null){c=!1;try{e.sessionStorage.removeItem(v)}catch{}return n("waiting")}if(r.online!==!0||r.url!=="/student")return l();if(c)return n("manual");if(t)return L();y(),g("entering"),s=e.setTimeout(()=>o(!0),650)}catch{l()}}i.onclick=()=>{i.hidden||(E(),n("manual"))},d.onclick=()=>{c=!1,o()},e.addEventListener("offline",()=>n("offline")),e.addEventListener("online",()=>o()),e.addEventListener("pagehide",()=>{m=!0,T()}),e.addEventListener("pageshow",()=>{m&&(m=!1,o())}),u.addEventListener("visibilitychange",()=>h()?o():T()),g("first"),o()}typeof window<"u"&&S(window);})();
+</script>
+</body>
+</html>

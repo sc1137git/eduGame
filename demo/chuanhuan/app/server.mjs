@@ -2359,12 +2359,12 @@ var require_websocket = __commonJS({
   "node_modules/ws/lib/websocket.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
-    var https = __require("https");
-    var http2 = __require("http");
+    var https2 = __require("https");
+    var http3 = __require("http");
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes: randomBytes3, createHash } = __require("crypto");
+    var { randomBytes: randomBytes4, createHash } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2918,8 +2918,8 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes3(16).toString("base64");
-      const request = isSecure ? https.request : http2.request;
+      const key = randomBytes4(16).toString("base64");
+      const request = isSecure ? https2.request : http3.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
       opts.createConnection = opts.createConnection || (isSecure ? tlsConnect : netConnect);
@@ -3454,7 +3454,7 @@ var require_websocket_server = __commonJS({
   "node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
-    var http2 = __require("http");
+    var http3 = __require("http");
     var { Duplex } = __require("stream");
     var { createHash } = __require("crypto");
     var extension2 = require_extension();
@@ -3538,8 +3538,8 @@ var require_websocket_server = __commonJS({
           );
         }
         if (options.port != null) {
-          this._server = http2.createServer((req, res) => {
-            const body = http2.STATUS_CODES[426];
+          this._server = http3.createServer((req, res) => {
+            const body = http3.STATUS_CODES[426];
             res.writeHead(426, {
               Connection: "Upgrade",
               "Content-Length": body.length,
@@ -3832,7 +3832,7 @@ var require_websocket_server = __commonJS({
       this.destroy();
     }
     function abortHandshake(socket, code, message, headers) {
-      message = message || http2.STATUS_CODES[code];
+      message = message || http3.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
@@ -3841,7 +3841,7 @@ var require_websocket_server = __commonJS({
       };
       socket.once("finish", socket.destroy);
       socket.end(
-        `HTTP/1.1 ${code} ${http2.STATUS_CODES[code]}\r
+        `HTTP/1.1 ${code} ${http3.STATUS_CODES[code]}\r
 ` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message
       );
     }
@@ -3858,12 +3858,12 @@ var require_websocket_server = __commonJS({
 });
 
 // src/server.mjs
-import http from "node:http";
-import fs from "node:fs";
+import http2 from "node:http";
+import fs2 from "node:fs";
 import os from "node:os";
-import path from "node:path";
+import path2 from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes as randomBytes2 } from "node:crypto";
+import { randomBytes as randomBytes3 } from "node:crypto";
 import { execFile } from "node:child_process";
 
 // node_modules/ws/wrapper.mjs
@@ -3883,6 +3883,8 @@ var G = 9.81;
 var ARENA = { hx: 3.5, h: 5, hz: 7 };
 var BALL_R = 0.2;
 var RING = { y: 3, z: 5.5, tube: 0.1 };
+var SMALL_ARENA = Object.freeze({ hx: 2.5, h: 3.5, hz: 4.5 });
+var SMALL_RING = Object.freeze({ y: 2, z: 3.2, tube: RING.tube });
 var RING_INNER = { easy: 0.55, std: 0.3 };
 var PEN_LIMIT = 5;
 var SHOOTOUT_LIMIT = 16;
@@ -3903,6 +3905,7 @@ var wrap = (a) => {
   return a;
 };
 var attackDir = (team) => team === 0 ? -1 : 1;
+var hasGoal = (cfg, team) => cfg.goals?.[team] !== false;
 var emptyInput = () => ({ t: 0, y: 0, p: 0, r: 0, b: 0, g: 1 });
 function cleanInput(i) {
   const n = (v) => Number.isFinite(v) ? clamp(v, -1, 1) : 0;
@@ -4033,11 +4036,14 @@ function collideArena(d, cfg, ev) {
     }
     return;
   }
-  const tube = RING.tube, maj = cfg.inner + tube;
-  for (const gz of [RING.z, -RING.z]) {
+  const ring = cfg.ring || RING;
+  const tube = ring.tube, maj = cfg.inner + tube;
+  for (const team of [0, 1]) {
+    if (!hasGoal(cfg, team)) continue;
+    const gz = -attackDir(team) * ring.z;
     const dz = d.z - gz;
     if (Math.abs(dz) > R + tube) continue;
-    const dy = d.y - RING.y, rad = Math.hypot(d.x, dy);
+    const dy = d.y - ring.y, rad = Math.hypot(d.x, dy);
     if (rad < 1e-4) continue;
     const ux = d.x / rad, uy = dy / rad, dr = rad - maj;
     const dist = Math.hypot(dr, dz), min = R + tube;
@@ -4053,7 +4059,14 @@ function collideArena(d, cfg, ev) {
 }
 function simConfig(opt) {
   const inner = RING_INNER[opt.goal] || RING_INNER.easy;
-  return { inner, boost: opt.mode !== "standard" };
+  const small = opt.court === "small";
+  return {
+    A: small ? SMALL_ARENA : ARENA,
+    ring: small ? SMALL_RING : RING,
+    small,
+    inner: small && opt.goal === "easy" ? 0.7 : inner,
+    boost: opt.mode !== "standard"
+  };
 }
 var Sim = class {
   constructor(opt = {}) {
@@ -4095,7 +4108,7 @@ var Sim = class {
       Object.assign(d, {
         x: [0, -1.1, 1.1][d.role] * own,
         y: BALL_R,
-        z: own * 6.3,
+        z: own * (this.cfg.A.hz - (this.cfg.small ? 0.5 : 0.7)),
         vx: 0,
         vy: 0,
         vz: 0,
@@ -4249,10 +4262,10 @@ var Sim = class {
         }
       }
       if (a.team !== b.team && rel > 1.4) for (const [p, q] of [[a, b], [b, a]]) {
-        const dir = attackDir(q.team), gz = dir * RING.z;
+        const dir = attackDir(q.team), gz = dir * this.cfg.ring.z;
         if ((q === a ? az : bz) * dir <= 0 || (q.z - p.z) * dir > 1e-9) continue;
-        if (q.z * dir >= RING.z + BALL_R - 1e-9) continue;
-        if (this.eligible(q) && Math.hypot(q.x, q.y - RING.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
+        if (q.z * dir >= this.cfg.ring.z + BALL_R - 1e-9) continue;
+        if (this.eligible(q) && Math.hypot(q.x, q.y - this.cfg.ring.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
           p.saveT = this.tick;
           this.stats[p.id].s++;
           this.ev("save", { id: p.id });
@@ -4282,18 +4295,19 @@ var Sim = class {
       if (to < 0 && (!d.armed || from >= 0)) {
         crossings.push({ d, back: true, at: from <= 0 ? 0 : from / (from - to) });
       }
-      if (from >= RING.z + BALL_R) this.front[d.id] = false;
-      if (Math.min(from, to) <= RING.z - BALL_R) this.front[d.id] = true;
-      if (from < RING.z && to >= RING.z) {
-        this.thru[d.id] = this.front[d.id] && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      if (!hasGoal(this.cfg, 1 - d.team)) continue;
+      if (from >= this.cfg.ring.z + BALL_R) this.front[d.id] = false;
+      if (Math.min(from, to) <= this.cfg.ring.z - BALL_R) this.front[d.id] = true;
+      if (from < this.cfg.ring.z && to >= this.cfg.ring.z) {
+        this.thru[d.id] = this.front[d.id] && Math.hypot(d.x, d.y - this.cfg.ring.y) < this.cfg.inner;
       }
-      if (to < RING.z) this.thru[d.id] = false;
-      if (to >= RING.z + BALL_R) {
+      if (to < this.cfg.ring.z) this.thru[d.id] = false;
+      if (to >= this.cfg.ring.z + BALL_R) {
         this.front[d.id] = false;
         if (!this.thru[d.id]) continue;
         this.thru[d.id] = false;
         if (this.pen) return this.finishPenalty(true);
-        crossings.push({ d, back: false, at: (RING.z + BALL_R - from) / (to - from) });
+        crossings.push({ d, back: false, at: (this.cfg.ring.z + BALL_R - from) / (to - from) });
       }
     }
     crossings.sort((a, b) => a.at - b.at);
@@ -4346,8 +4360,8 @@ var Sim = class {
   checkRingFoul(dt) {
     for (const d of this.drones) {
       if (d.role === 0 || d.off || d.bench) continue;
-      const gz = -attackDir(d.team) * RING.z;
-      const inRing = Math.abs(d.z - gz) < 0.22 && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      const gz = -attackDir(d.team) * this.cfg.ring.z;
+      const inRing = Math.abs(d.z - gz) < 0.22 && Math.hypot(d.x, d.y - this.cfg.ring.y) < this.cfg.inner;
       if (d.ringT < 0) {
         d.ringT = -countDown(-d.ringT, dt) || 0;
         continue;
@@ -4418,8 +4432,8 @@ var Sim = class {
       const own = -attackDir(d.team);
       d.off = parked(this.pen, d.id);
       if (d.id === this.pen.sid) Object.assign(d, { x: 0, y: 1.8, z: 0 });
-      else if (d.id === this.pen.did) Object.assign(d, { x: 0, y: RING.y, z: own * (RING.z - 1.1) });
-      else Object.assign(d, { x: d.role === 2 ? 3 : -3, z: own * (d.team === q.team ? 3 : 0.9) });
+      else if (d.id === this.pen.did) Object.assign(d, { x: 0, y: this.cfg.ring.y, z: own * (this.cfg.ring.z - 1.1) });
+      else Object.assign(d, { x: (d.role === 2 ? 1 : -1) * (this.cfg.A.hx - 0.5), z: own * (d.team === q.team ? 3 : 0.9) });
       this.prev[d.id] = d.z;
     }
     this.ev("penalty", { team: q.team, so: q.so ? 1 : 0 });
@@ -4513,6 +4527,12 @@ function think(sim, d, b, dt) {
     b.t = sk.react * (0.7 + Math.random() * 0.6);
     decide(sim, d, b, sk);
   }
+  if (sim.cfg.small) {
+    const { hx, h, hz } = sim.cfg.A;
+    b.tx = clamp(b.tx, -hx + BALL_R, hx - BALL_R);
+    b.ty = clamp(b.ty, BALL_R, h - BALL_R);
+    b.tz = clamp(b.tz, -hz + BALL_R, hz - BALL_R);
+  }
   const ex = b.tx - d.x, ey = b.ty - d.y, ez = b.tz - d.z;
   const face = b.face == null ? d.team === 0 ? 0 : Math.PI : b.face;
   const dy = wrap(face - d.yaw);
@@ -4529,7 +4549,7 @@ function think(sim, d, b, dt) {
   return inp;
 }
 function decide(sim, d, b, sk) {
-  const dir = attackDir(d.team), gz = dir * RING.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench && !q.off);
+  const dir = attackDir(d.team), gz = dir * sim.cfg.ring.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench && !q.off);
   const err = () => (Math.random() - 0.5) * 2 * sk.err;
   b.fast = false;
   b.ram = false;
@@ -4538,7 +4558,7 @@ function decide(sim, d, b, sk) {
   const std = sim.opt.mode === "standard", pen = sim.phase === "pen";
   if (!d.armed) b.was = false;
   const teamArmed = std ? sim.drones.every((q) => q.team !== d.team || q.armed) : d.armed;
-  if (std && !pen && !teamArmed && d.z * dir > -0.3) return goHome(d, b, dir);
+  if (std && !pen && !teamArmed && d.z * dir > -0.3) return goHome(sim, d, b, dir);
   if (std && d.role !== 0) return defend(sim, d, b, dir, foes, err);
   if (std && !pen && teamArmed && d.z * dir < 1) {
     if (!b.set) {
@@ -4547,15 +4567,15 @@ function decide(sim, d, b, sk) {
     }
     if (b.wait > 0) {
       b.tx = b.side * 1.3 + Math.sin(b.ph) * 0.6;
-      b.ty = 2.6;
+      b.ty = sim.cfg.ring.y - 0.4;
       b.tz = -dir * 0.9;
       return;
     }
-  } else if (d.z * dir > 4) b.set = false;
+  } else if (d.z * dir > sim.cfg.ring.z - 1.5) b.set = false;
   if (!teamArmed && !pen) {
-    if (d.z * dir > -0.4) return goHome(d, b, dir);
+    if (d.z * dir > -0.4) return goHome(sim, d, b, dir);
     b.tx = b.side * 1.2;
-    b.ty = RING.y;
+    b.ty = sim.cfg.ring.y;
     b.tz = -dir * 0.8;
     return;
   }
@@ -4580,17 +4600,17 @@ function decide(sim, d, b, sk) {
     const threat = foes.find((q) => q.armed && q.z * dir < -2.2);
     if ((threat || b.wait > 0) && d.z * dir < 2.5) return defend(sim, d, b, dir, foes, err);
   }
-  const z = (d.z - gz) * dir, off = Math.hypot(d.x, d.y - RING.y);
+  const z = (d.z - gz) * dir, off = Math.hypot(d.x, d.y - sim.cfg.ring.y);
   if (z > -0.15) {
     if (off < sim.cfg.inner && z < 0.5) {
       b.tx = 0;
-      b.ty = RING.y;
+      b.ty = sim.cfg.ring.y;
       b.tz = gz + dir * 0.9;
       b.fast = true;
       return;
     }
     b.tx = b.side * 2.2;
-    b.ty = RING.y - 0.9;
+    b.ty = sim.cfg.ring.y - 0.9;
     b.tz = gz - dir * 1.9;
     return;
   }
@@ -4609,14 +4629,14 @@ function decide(sim, d, b, sk) {
     if (b.shot > 0) {
       const lined = off < tol * 1.3;
       b.tx = 0;
-      b.ty = RING.y;
+      b.ty = sim.cfg.ring.y;
       b.tz = lined ? gz + dir : gz - dir * 0.75;
       b.fast = true;
       return;
     }
     if (b.fake > 0) {
       b.tx = b.side * 1.5;
-      b.ty = RING.y + b.fy;
+      b.ty = sim.cfg.ring.y + b.fy;
       b.tz = gz - dir * 1;
       b.fast = true;
       return;
@@ -4624,7 +4644,7 @@ function decide(sim, d, b, sk) {
   }
   if (z > -2.4 && off < tol) {
     b.tx = err() * 0.35;
-    b.ty = RING.y + err() * 0.35;
+    b.ty = sim.cfg.ring.y + err() * 0.35;
     b.tz = gz + dir * 1;
     b.fast = true;
     if (sim.cfg.boost && blocker && Math.random() < sk.boost) {
@@ -4635,46 +4655,46 @@ function decide(sim, d, b, sk) {
   }
   if (z > (std ? -0.55 : -1)) {
     b.tx = err();
-    b.ty = RING.y + err();
+    b.ty = sim.cfg.ring.y + err();
     b.tz = gz - dir * (std ? 1.2 : 1.9);
     return;
   }
   if (blocker) {
     b.side = blocker.x > d.x ? -1 : 1;
     b.tx = d.x + b.side * 1.3;
-    b.ty = clamp(d.y + (d.id % 2 ? 0.7 : -0.7), 0.8, 4.4);
+    b.ty = clamp(d.y + (d.id % 2 ? 0.7 : -0.7), 0.8, sim.cfg.A.h - 0.6);
     b.tz = d.z + dir * 1.6;
     return;
   }
   if (z < -3.2) {
     b.tx = b.side * 0.9 + Math.sin(b.ph) * 0.5;
-    b.ty = RING.y + Math.sin(b.ph * 1.3) * 0.5;
+    b.ty = sim.cfg.ring.y + Math.sin(b.ph * 1.3) * 0.5;
     b.tz = gz - dir * 2;
     b.fast = true;
     return;
   }
   b.tx = err() * 0.5;
-  b.ty = RING.y + err() * 0.5;
+  b.ty = sim.cfg.ring.y + err() * 0.5;
   b.tz = gz - dir * 1.6;
 }
-function goHome(d, b, dir) {
-  const past = d.z * dir > RING.z - 0.5;
+function goHome(sim, d, b, dir) {
+  const past = d.z * dir > sim.cfg.ring.z - 0.5;
   b.tx = b.side * (past || d.z * dir > 3.5 ? 2.1 : 1.2);
   b.ty = 2.1;
   b.tz = past && Math.abs(d.x) < 1.3 ? d.z : -dir * 1.1;
   b.fast = Math.abs(d.x) > 1.2 || !past;
 }
 function defend(sim, d, b, dir, foes, err) {
-  const own = -dir * RING.z;
+  const own = -dir * sim.cfg.ring.z;
   b.guard = true;
   const cand = foes.filter((q) => sim.canScore(q)).sort((p, q) => Math.abs(p.z - own) - Math.abs(q.z - own))[0];
   if (!cand) return;
-  const near = Math.hypot(cand.x, cand.y - RING.y, cand.z - own);
+  const near = Math.hypot(cand.x, cand.y - sim.cfg.ring.y, cand.z - own);
   const lead = sim.opt.ai * 0.12, px = cand.x + cand.vx * lead, py = cand.y + cand.vy * lead, pz = cand.z + cand.vz * lead;
   if (d.role === 1 || near < 1.6 + sim.opt.ai * 0.4) {
     const gap = (SKILL[sim.opt.ai] || SKILL[1]).gap, k = clamp(gap / (near || 1), 0.15, 0.75);
     b.tx = px * k + err() * 0.6;
-    b.ty = RING.y + (py - RING.y) * k + err() * 0.6;
+    b.ty = sim.cfg.ring.y + (py - sim.cfg.ring.y) * k + err() * 0.6;
     b.tz = own + dir * Math.max(gap * 0.72, Math.abs(pz - own) * k * 0.8);
     if (d.role === 2) {
       b.tx = px;
@@ -4686,7 +4706,7 @@ function defend(sim, d, b, dir, foes, err) {
   } else {
     b.tx = px;
     b.ty = py;
-    b.tz = clamp(pz * dir, -4.5, 0.5) * dir;
+    b.tz = clamp(pz * dir, 1 - sim.cfg.ring.z, 0.5) * dir;
     b.fast = near < 5;
     if (sim.cfg.boost && Math.hypot(px - d.x, py - d.y, pz - d.z) < 2 && Math.random() < sim.opt.ai * 0.3) {
       b.ram = true;
@@ -4707,8 +4727,8 @@ function actionScope(rooms, action, id) {
     const key = [r.uid, r.game, r.state];
     if (action === "start" || action === "close") key.push(r.slots.some(Boolean));
     if (action === "classOpt") {
-      const { mode, goal, minutes, sets, ai, timed } = r.opt;
-      key.push(mode, goal, minutes, sets, ai, !!timed);
+      const { mode, goal, minutes, sets, ai, timed, court } = r.opt;
+      key.push(mode, goal, minutes, sets, ai, !!timed, court === "small");
     }
     return key;
   }));
@@ -4728,13 +4748,14 @@ function neutral(c) {
   c.lastAt = -Infinity;
 }
 var Room = class {
-  constructor(id, name, opt, managed, onChange, onEnd, assignment = "manual") {
+  constructor(id, name, opt, managed, onChange, onEnd, assignment = "manual", match) {
     this.id = id;
     this.uid = token();
     this.name = name;
     this.opt = opt;
     this.managed = !!managed;
     this.assignment = assignment;
+    this.match = match;
     this.held = false;
     this.onChange = onChange;
     this.onEnd = onEnd;
@@ -4753,14 +4774,15 @@ var Room = class {
   // 主控、教室大廳及記分板一律採用比賽當時的設定與決勝結果。
   result() {
     const s = this.sim;
-    const { mode, minutes, sets, goal, ai } = s?.opt ?? this.opt;
+    const { mode, minutes, sets, goal, ai, court } = s?.opt ?? this.opt;
     return {
       id: this.id,
-      opt: { mode, minutes, sets, goal, ai, ...isTimedMatch(s?.opt ?? this.opt) ? { timed: true } : {} },
+      opt: { mode, minutes, sets, goal, ai, ...court === "small" ? { court } : {}, ...isTimedMatch(s?.opt ?? this.opt) ? { timed: true } : {} },
       sc: s ? [...s.score] : [0, 0],
       st: s ? [...s.sets] : [0, 0],
       so: s?.so ? [...s.so.g] : 0,
-      w: s?.winner ?? -1
+      w: s?.winner ?? -1,
+      ...this.match && { match: this.match }
     };
   }
   info() {
@@ -4774,6 +4796,7 @@ var Room = class {
       managed: this.managed,
       held: this.held,
       assignment: this.assignment,
+      ...this.match && { match: this.match },
       names: this.state === "play" ? this.driverNames() : this.slots.map((c, i) => c?.name || BOTS[i]),
       slots: this.slots.map((c) => c ? { n: c.name, off: c.off ? 1 : 0, ready: !!c.ready } : 0),
       result: this.state === "end" ? this.result() : void 0,
@@ -4797,7 +4820,7 @@ var Room = class {
   take(c, slot, { name = c.name, prefer = 0 } = {}) {
     if (this.state === "play" || c.room && c.room !== this || c.host) return false;
     const old = this.slots.indexOf(c);
-    if (old >= 0 && this.assignment === "random") return false;
+    if (old >= 0 && (this.assignment === "random" || this.match)) return false;
     if (slot == null) {
       if (old >= 0) return false;
       const count = (t) => this.slots.slice(t * 3, t * 3 + 3).filter(Boolean).length;
@@ -4811,6 +4834,7 @@ var Room = class {
       c.name = name;
       c.confirmed = false;
       c.priorSeat = null;
+      c.previousRooms = null;
       c.joined = ++this.order;
       c.tok = token();
       this.attach(c);
@@ -4827,7 +4851,7 @@ var Room = class {
     this.push();
   }
   rotate() {
-    if (!this.managed || this.state === "play") return;
+    if (!this.managed || this.match || this.state === "play") return;
     for (const base of [0, 3]) {
       const team = this.slots.slice(base, base + 3);
       if (!team.some(Boolean)) continue;
@@ -4873,6 +4897,7 @@ var Room = class {
     if (!old?.off || c.room || c.host) return false;
     c.name = old.name;
     c.joined = old.joined;
+    c.previousRooms = old.previousRooms;
     c.ready = false;
     c.tok = token();
     this.slots[i] = c;
@@ -4881,6 +4906,19 @@ var Room = class {
     this.push();
     if (this.state === "play" || this.state === "end" && this.participants[i] === c.joined) this.enterGame(c);
     return true;
+  }
+  ticketSeat({ id, uid, seat }) {
+    const current = this.id === id && this.uid === uid;
+    return this.slots.findIndex((c) => c && (c.tok === seat || c.priorSeat === seat) && (current || this.match && Number.isInteger(id) && c.previousRooms?.get(uid) === id));
+  }
+  // 只在全輪完賽時由教室搬移。沿用憑證與斷線時刻，避免延長保留期或重連誤認。
+  transfer(c, slot, from) {
+    (c.previousRooms ??= /* @__PURE__ */ new Map()).set(from.uid, from.id);
+    c.joined = ++this.order;
+    c.ready = false;
+    this.slots[slot] = c;
+    this.idle = null;
+    if (!c.off) this.attach(c);
   }
   // 比賽中禁止新玩家補位，同一席最多兩筆紀錄（原玩家與代打電腦）。
   // 交接時只歸入這一段的增量，球機統計仍由 Sim 負責。
@@ -4906,7 +4944,7 @@ var Room = class {
     this.sim.inputs[i] = emptyInput();
   }
   start() {
-    if (this.held || this.state === "play") return;
+    if (this.held || this.state === "play" || this.match && this.state === "end") return;
     this.state = "play";
     this.game = token();
     this.final = null;
@@ -5005,6 +5043,93 @@ var Room = class {
   }
 };
 
+// src/round-robin-model.js
+function roundRobin(count, courts) {
+  if (!Number.isInteger(count) || count < 2 || count > 24 || !Number.isInteger(courts) || courts < 1 || courts > 12) throw RangeError("請選 2 到 24 隊、1 到 12 個場地。");
+  const teams = Array.from({ length: count }, (_, i) => String.fromCharCode(65 + i));
+  const size = count + count % 2;
+  const ring = Array(size);
+  for (let i = 0; i < size / 2; ++i) {
+    ring[i] = 2 * i;
+    ring[size - 1 - i] = 2 * i + 1;
+  }
+  const rounds = [];
+  for (let r = 0; r < size - 1; ++r) {
+    const games = [];
+    let bye = null;
+    for (let i = 0; i < size / 2; ++i) {
+      const a = Math.min(ring[i], ring[size - 1 - i]), b = Math.max(ring[i], ring[size - 1 - i]);
+      if (b === count) {
+        bye = teams[a];
+        continue;
+      }
+      const left = b - a < count / 2 || b - a === count / 2 && a % 2 === 0;
+      games.push({ id: teams[a] + teams[b], red: teams[left ? a : b], blue: teams[left ? b : a] });
+    }
+    games.push(...games.splice(0, r % games.length));
+    games.forEach((g, i) => {
+      g.court = i % courts + 1;
+      g.batch = Math.floor(i / courts) + 1;
+    });
+    rounds.push({ games, bye });
+    ring.splice(1, 0, ring.pop());
+  }
+  return {
+    teams,
+    courts,
+    rounds,
+    total: count * (count - 1) / 2,
+    batches: Math.ceil(Math.floor(count / 2) / courts)
+  };
+}
+
+// src/league.mjs
+var League = class {
+  constructor(courts, roster) {
+    this.schedule = roundRobin(courts * 2, courts);
+    this.roster = roster;
+    this.round = 1;
+    this.scores = {};
+  }
+  get matches() {
+    return this.schedule.rounds[this.round - 1].games.map(({ court, red, blue, id }) => ({ round: this.round, court, red, blue, id }));
+  }
+  get finished() {
+    return this.matches.every((g) => Object.hasOwn(this.scores, g.id));
+  }
+  get complete() {
+    return this.finished && this.round === this.schedule.rounds.length;
+  }
+  summary(withScores = false) {
+    const { rounds, teams, total } = this.schedule;
+    return {
+      round: this.round,
+      rounds: rounds.length,
+      teams: teams.length,
+      total,
+      done: Object.keys(this.scores).length,
+      finished: this.finished,
+      complete: this.complete,
+      ...withScores && { scores: { ...this.scores } }
+    };
+  }
+  // 每輪由下一位同學當前鋒。即使有人缺席，其餘隊員的位置也不會因報到順序而改變。
+  place(name) {
+    const index = this.roster.indexOf(name);
+    if (index < 0) return null;
+    const team = this.schedule.teams[Math.floor(index / 3)];
+    const match = this.matches.find((g) => g.red === team || g.blue === team);
+    const position = (index % 3 - (this.round - 1) % 3 + 3) % 3;
+    return { court: match.court, slot: position + (team === match.red ? 0 : 3) };
+  }
+  record(room) {
+    const { round, id } = room.match;
+    if (round !== this.round || room.state !== "end" || Object.hasOwn(this.scores, id)) return false;
+    this.scores[id] = [...room.sim.score];
+    return true;
+  }
+};
+
 // src/classroom.mjs
 var MAX_ROOMS = 12;
 var MAX_ROSTER = MAX_ROOMS * 6;
@@ -5046,7 +5171,10 @@ var Classroom = class {
     this.nextId = 1;
     this.classroom = false;
     this.classId = "";
+    this.intro = "";
+    this.introRev = 0;
     this.assignment = "manual";
+    this.league = null;
     this.roster = [];
     this.waiting = /* @__PURE__ */ new Set();
     this.held = false;
@@ -5063,23 +5191,42 @@ var Classroom = class {
   }
   // 名單只送給遊戲連線。投影端只知道等候人數。
   lobby() {
-    return { ...this.flags(), classId: this.classId, roster: this.roster, waiting: Array.from(this.waiting, (c) => c.name) };
+    return {
+      ...this.flags(),
+      classId: this.classId,
+      roster: this.roster,
+      waiting: Array.from(this.waiting, (c) => c.name),
+      intro: this.intro,
+      introRev: this.introRev,
+      ...this.league && { league: this.league.summary() }
+    };
+  }
+  // 第一堂課不建立房間或名單。即使兩個主控先後切回相同狀態，也不重放舊指令。
+  setIntro(value, from, rev) {
+    if (this.rooms.size || !["", "listen", "practice"].includes(value) || value && !this.hasTeacher() || from !== this.intro || rev !== this.introRev || value === from) return false;
+    this.intro = value;
+    this.introRev++;
+    this.onChange();
+    return true;
   }
   scoreboard(urls) {
     return {
       ...this.flags(),
       waitingCount: this.waiting.size,
       urls,
+      ...this.intro && { intro: this.intro },
       rooms: Array.from(this.rooms.values(), boardRoom),
-      history: [...this.history]
+      history: [...this.history],
+      ...this.league && { league: this.league.summary(true) }
     };
   }
   record(r) {
+    if (r.match && (this.rooms.get(r.id) !== r || !this.league?.record(r))) return;
     this.history.push({ ...r.result(), round: ++this.round });
     if (this.history.length > HISTORY_LIMIT) this.history.shift();
   }
   create(name, opt, managed) {
-    if (this.rooms.size >= MAX_ROOMS || this.classroom && !managed) return null;
+    if (this.intro || this.league || this.rooms.size >= MAX_ROOMS || this.classroom && !managed) return null;
     const id = this.nextId++;
     const r = new Room(
       id,
@@ -5096,12 +5243,58 @@ var Classroom = class {
     return r;
   }
   prepare(count, opt, roster = [], assignment = "manual") {
-    if (this.rooms.size || !Number.isInteger(count) || count < 1 || count > MAX_ROOMS) return false;
+    if (this.intro || this.rooms.size || !Number.isInteger(count) || count < 1 || count > MAX_ROOMS) return false;
+    if (assignment === "league" && (!Array.isArray(roster) || roster.length < 4 || count !== Math.ceil(roster.length / 6) || new Set(roster).size !== roster.length)) return false;
     this.classroom = true;
     this.classId = randomUUID();
     this.roster = roster;
     this.assignment = assignment;
+    if (assignment === "league") {
+      this.league = new League(count, roster);
+      this.#leagueRooms({ ...opt, sets: 1, timed: true, minutes: [1, 3, 5].includes(opt.minutes) ? opt.minutes : 1 });
+      this.onChange();
+      return true;
+    }
     for (let i = 0; i < count; i++) this.create("", { ...opt }, true);
+    return true;
+  }
+  #leagueRooms(opt) {
+    for (const match of this.league.matches) {
+      const id = match.court;
+      const name = "第 " + id + " 場 · " + match.red + " 對 " + match.blue;
+      this.rooms.set(id, new Room(
+        id,
+        name,
+        { ...opt },
+        true,
+        this.onChange,
+        (room) => this.record(room),
+        "league",
+        match
+      ));
+      this.nextId = Math.max(this.nextId, id + 1);
+    }
+  }
+  leagueNext(round) {
+    const league = this.league;
+    if (!league || league.round !== round || !league.finished || league.complete || this.held || this.playing) return false;
+    const old = [...this.rooms.values()];
+    this.rooms.clear();
+    league.round++;
+    this.#leagueRooms(old[0].opt);
+    for (const r of old) {
+      for (const c of r.members) if (!r.slots.includes(c)) {
+        c.room = null;
+        c.send({ t: "watchEnd", uid: r.uid });
+      }
+      for (const c of r.slots) if (c) {
+        const { court, slot } = league.place(c.name);
+        this.rooms.get(court).transfer(c, slot, r);
+      }
+      r.members.clear();
+      r.slots.fill(null);
+    }
+    for (const r of this.rooms.values()) r.push();
     return true;
   }
   used(name) {
@@ -5110,7 +5303,7 @@ var Classroom = class {
     return false;
   }
   addNames(names) {
-    if (!this.classroom || !this.roster.length || !names.length || this.roster.length + names.length > MAX_ROSTER || names.some((name) => this.roster.includes(name) || this.used(name))) return false;
+    if (this.league || !this.classroom || !this.roster.length || !names.length || this.roster.length + names.length > MAX_ROSTER || names.some((name) => this.roster.includes(name) || this.used(name))) return false;
     this.roster = [...this.roster, ...names];
     this.onChange();
     return true;
@@ -5129,6 +5322,7 @@ var Classroom = class {
     return total;
   }
   wait(c, name) {
+    if (this.league) return "單循環賽請選自己的座號，按「加入固定隊」。";
     if (c.host || c.room) return "請先離開目前的場地再排隊。";
     if (this.waiting.has(c)) return c.name === name ? "" : "請先取消排隊再更換姓名。";
     if (!this.hasTeacher()) return "老師尚未上線，請稍後再排隊。";
@@ -5158,10 +5352,15 @@ var Classroom = class {
   }
   quickJoin(c, name = c.name) {
     if (c.host || c.room || this.assignment === "random" || this.waiting.has(c) || this.freeSeats <= this.waiting.size || this.nameError(name)) return false;
+    if (this.league) {
+      if (this.league.complete) return false;
+      const { court, slot } = this.league.place(name);
+      return this.rooms.get(court).take(c, slot, { name });
+    }
     return this.openRoom()?.take(c, void 0, { name }) ?? false;
   }
   shuffle() {
-    if (this.playing || this.held) return false;
+    if (this.league || this.playing || this.held) return false;
     const list = [...this.waiting];
     for (let i = list.length - 1; i > 0; i--) {
       const j = randomInt(i + 1);
@@ -5187,6 +5386,12 @@ var Classroom = class {
   }
   startAll() {
     if (this.held || this.playing) return false;
+    if (this.league) {
+      const pending = [...this.rooms.values()].filter((r) => r.state === "lobby");
+      if (!pending.some((r) => r.slots.some((c) => c && !c.off))) return false;
+      for (const r of pending) r.start();
+      return true;
+    }
     for (const r of this.rooms.values()) if (r.slots.some((c) => c && !c.off)) r.start();
     return true;
   }
@@ -5205,7 +5410,7 @@ var Classroom = class {
     }
   }
   setOptions(opt) {
-    if (this.playing || this.held) return false;
+    if (this.league || this.playing || this.held) return false;
     for (const r of this.rooms.values()) if (r.managed) {
       r.opt = { ...opt };
       for (const c of r.slots) if (c) c.ready = false;
@@ -5215,15 +5420,17 @@ var Classroom = class {
     return true;
   }
   rotate() {
-    if (this.playing) return false;
+    if (this.league || this.playing) return false;
     for (const r of this.rooms.values()) r.rotate();
     return true;
   }
   close(r) {
+    if (this.league) return;
     this.rooms.delete(r.id);
     for (const c of r.members) {
       c.room = null;
       c.tok = c.priorSeat = null;
+      c.previousRooms = null;
       c.confirmed = c.ready = false;
       c.send({ t: "closed", uid: r.uid });
     }
@@ -5237,12 +5444,15 @@ var Classroom = class {
       this.cancelWait(c);
       c.send({ t: "waiting", name: "" });
     }
-    if (!this.rooms.size) this.classroom = this.held = false;
-    else if (!this.playing) this.hold(false);
+    if (!this.rooms.size) {
+      this.classroom = this.held = false;
+      this.introRev++;
+    } else if (!this.playing) this.hold(false);
     this.onChange();
   }
   reset() {
-    if (this.playing) return false;
+    if (this.intro || this.playing) return false;
+    this.league = null;
     for (const r of this.rooms.values()) if (r.managed) this.close(r);
     this.classroom = false;
     this.hold(false);
@@ -5301,14 +5511,364 @@ async function serveTutorial(req, res, file = tutorial) {
   }
 }
 
+// src/campus-client.mjs
+import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import path from "node:path";
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIPv4 as isIPv42 } from "node:net";
+
+// src/campus-network.mjs
+import { BlockList, isIPv4 } from "node:net";
+var PRIVATE = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16";
+var loopback = (ip) => ip === "127.0.0.1" || ip === "::1";
+var ipv4 = (ip) => ip?.replace(/^::ffff:/i, "");
+function campusNetworks(networks = PRIVATE) {
+  const ranges = new BlockList();
+  for (const value of Array.isArray(networks) ? networks : networks.split(",")) {
+    const m = value.trim().match(/^([.\d]+)\/(\d{1,2})$/);
+    if (!m || !isIPv4(m[1]) || !+m[2] || +m[2] > 32) {
+      throw Error("CAMPUS_NETWORKS 請填校內 IPv4 網段，用逗號分隔。例如 192.168.1.0/24,10.10.0.0/16");
+    }
+    ranges.addSubnet(m[1], +m[2]);
+  }
+  return (ip) => loopback(ip) || isIPv4(ip) && ranges.check(ip);
+}
+function campusHost(origin) {
+  if (!origin) return "";
+  const match = /^https?:\/\/([a-z\d.-]+)(?::([1-9]\d{0,4}))?\/?$/i.exec(origin);
+  if (match && (!match[2] || +match[2] <= 65535) && match[1].split(".").every(
+    (label) => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(label)
+  )) {
+    const u = URL.canParse(origin) && new URL(origin);
+    if (u && u.hostname === match[1].toLowerCase()) return u.host;
+  }
+  throw Error("CAMPUS_ORIGIN 請填校內入口的 HTTP 或 HTTPS 網址，不加路徑。例如 http://fly.school.edu.tw:8090");
+}
+
+// src/campus-protocol.mjs
+import { createHmac, randomInt as randomInt2, timingSafeEqual } from "node:crypto";
+function normalizePairKey(raw) {
+  const s = typeof raw === "string" ? raw.replace(/[\s-]/g, "").toUpperCase() : "";
+  return /^[A-HJ-NP-Z2-9]{20}$/.test(s) ? s : "";
+}
+function mac(key, m) {
+  const body = JSON.stringify(["chuanhuan-campus/v1", m.session, m.seq, m.at, m.url, m.online]);
+  return createHmac("sha256", key).update(body).digest();
+}
+function signPulse(key, { session, seq, at, url, online }) {
+  const k = normalizePairKey(key);
+  if (!k) throw new Error("配對碼格式有誤。");
+  const m = { session, seq, at, url, online };
+  return { ...m, signature: mac(k, m).toString("hex") };
+}
+function classroomProof(key, session, nonce) {
+  if (typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce)) return "";
+  return createHmac("sha256", key).update(JSON.stringify(["chuanhuan-relay/v1", session, nonce])).digest("hex");
+}
+
+// src/campus-client.mjs
+var notices = {
+  unpaired: "尚未設定校內入口。下方可做一次配對。",
+  pending: "正在確認校內入口…",
+  ready: "校內入口已連線，學生可用固定書籤。",
+  idle: "已配對，登入主控後自動上線。",
+  invalid: "請填校內入口的完整網址和 20 字配對碼。",
+  denied: "入口或本機不在允許的校內網段，請洽網管。",
+  offline: "暫時連不到校內入口，請確認網址、網路和入口主機。",
+  cert: "無法驗證校內憑證。請網管核對網域、憑證和信任設定。",
+  file: "無法讀寫配對設定，請檢查使用者目錄的檔案權限。",
+  401: "配對未通過。請核對配對碼及兩台電腦的時間。",
+  403: "入口拒絕連線。請網管確認校內網址、網段和網卡。",
+  409: "另一台老師電腦正在使用這個入口，請等它下線。",
+  429: "入口忙碌中，請稍候再試。"
+};
+function normalize(origin, raw) {
+  const key = normalizePairKey(raw);
+  if (typeof origin !== "string" || origin.length > 280 || !key) return null;
+  const s = origin.trim().replace(/\/student\/?$/, "");
+  try {
+    if (!campusHost(s)) return null;
+    return { origin: new URL(s).origin, key };
+  } catch {
+    return null;
+  }
+}
+function load(file) {
+  if (!file || !fs.existsSync(file)) return null;
+  const info = fs.lstatSync(file);
+  if (!info.isFile() || info.size > 1024 || process.platform !== "win32" && info.mode & 63) throw Error();
+  const { origin, key } = JSON.parse(fs.readFileSync(file, "utf8"));
+  const pair = normalize(origin, key);
+  if (!pair) throw Error();
+  return pair;
+}
+function save(file, pair) {
+  if (!file) return;
+  if (!pair) {
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    return;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 448 });
+  const tmp = file + "." + randomBytes2(8).toString("hex");
+  fs.writeFileSync(tmp, JSON.stringify(pair) + "\n", { flag: "wx", mode: 384 });
+  try {
+    fs.renameSync(tmp, file);
+  } finally {
+    if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+  }
+}
+async function post(pair, payload, allowed, local2, port, signal) {
+  const hub = new URL(pair.origin);
+  const address = isIPv42(hub.hostname) ? hub.hostname : (await lookup(hub.hostname, { family: 4 })).address;
+  signal.throwIfAborted();
+  if (!allowed(address) || local2 !== loopback(address)) return { status: "denied" };
+  const secure = hub.protocol === "https:";
+  if (loopback(address) && +(hub.port || (secure ? 443 : 80)) === port) return { status: "invalid" };
+  return new Promise((resolve) => {
+    const req = (secure ? https : http).request(pair.origin + "/api/pulse", {
+      method: "POST",
+      signal,
+      agent: false,
+      family: 4,
+      lookup(host, opts, cb) {
+        cb(null, address, 4);
+      },
+      headers: { "Content-Type": "application/json" }
+    });
+    const finish = (status, url) => {
+      clearTimeout(limit);
+      resolve({ status, url, address });
+    };
+    const limit = setTimeout(() => req.destroy(), 3e3);
+    req.on("error", (error) => finish(/CERT|ISSUER|SELF_SIGNED|TLS|UNABLE_TO_VERIFY_LEAF_SIGNATURE/.test(error.code || "") ? "cert" : "offline"));
+    req.on("socket", (socket) => {
+      const send = () => {
+        const it = socket.localAddress;
+        if (!allowed(it) || !isIPv42(it)) {
+          finish("denied");
+          req.destroy();
+          return;
+        }
+        const url = "http://" + it + (port === 80 ? "" : ":" + port) + "/student";
+        const signed = signPulse(pair.key, { ...payload, at: Date.now(), url });
+        req.on("response", (res) => {
+          let response = "";
+          res.setEncoding("utf8");
+          res.on("error", () => finish("offline"));
+          res.on("data", (piece) => {
+            response += piece;
+            if (response.length > 1024) {
+              finish("offline");
+              req.destroy();
+            }
+          });
+          res.on("end", () => {
+            if (res.statusCode !== 200) return finish(notices[res.statusCode] ? String(res.statusCode) : "offline");
+            try {
+              if (JSON.parse(response).ok === true) return finish("ready", url);
+            } catch {
+            }
+            finish("offline");
+          });
+        });
+        req.end(JSON.stringify(signed));
+      };
+      socket.once(secure ? "secureConnect" : "connect", send);
+    });
+  });
+}
+function createCampusClient({ file, networks, details, notify, everyMs = 4e3, transport = post }) {
+  const allowed = campusNetworks(networks);
+  let pair, candidate, state = "unpaired", online = false, closed = false;
+  let error = "", busy = false, reply = null, refresh = false, seq = 0, job, badge;
+  const session = randomBytes2(16).toString("hex");
+  try {
+    pair = load(file);
+    if (pair) state = "idle";
+  } catch {
+    state = "file";
+  }
+  function info() {
+    return {
+      origin: pair ? pair.origin + "/" : "",
+      ready: state === "ready" && online,
+      persistent: !!file,
+      state,
+      note: notices[state],
+      error: notices[error] || "",
+      busy
+    };
+  }
+  function publish() {
+    const next = JSON.stringify(info());
+    if (badge !== next) {
+      badge = next;
+      notify();
+    }
+  }
+  async function pulse(p, active) {
+    const { local: local2, port } = details();
+    if (!port) return { status: "offline" };
+    const controller = new AbortController();
+    let limit;
+    try {
+      return await Promise.race([
+        transport(p, { session, seq: ++seq, online: active }, allowed, local2, port, controller.signal),
+        new Promise((resolve) => {
+          limit = setTimeout(() => {
+            controller.abort();
+            resolve({ status: "offline" });
+          }, 3800);
+        })
+      ]);
+    } catch {
+      return { status: "offline" };
+    } finally {
+      clearTimeout(limit);
+    }
+  }
+  function update() {
+    if (closed || !pair) return;
+    if (job) {
+      refresh = true;
+      return;
+    }
+    if (state === "idle" && !online) return;
+    const was = online;
+    if (was && state === "idle") {
+      state = "pending";
+      publish();
+    }
+    job = pulse(pair, was).then((result) => {
+      if (closed || busy) return;
+      if (!online && was) {
+        refresh = true;
+        return;
+      }
+      if (!online) {
+        state = "idle";
+        reply = null;
+      } else if (was) {
+        state = result.status;
+        if (state === "ready") reply = result;
+      }
+      publish();
+    }).finally(() => {
+      job = null;
+      if (refresh && !busy) {
+        refresh = false;
+        update();
+      }
+    });
+  }
+  const tick = setInterval(() => {
+    if (!busy && online) update();
+  }, everyMs);
+  tick.unref();
+  async function configure(origin, key, remove = false) {
+    if (busy || closed) return;
+    const next = remove ? null : normalize(origin, key);
+    if (!remove && !next) {
+      error = "invalid";
+      publish();
+      return;
+    }
+    busy = true;
+    error = "";
+    publish();
+    try {
+      await job;
+      if (!online || closed) return;
+      candidate = next;
+      const validation = next ? await pulse(next, true) : null;
+      if (next && validation.status !== "ready") {
+        if (validation.status === "offline" && !pair && !closed) await pulse(next, false);
+        error = validation.status;
+        return;
+      }
+      if (closed || !online) {
+        if (next) await pulse(next, false);
+        return;
+      }
+      try {
+        save(file, next);
+      } catch {
+        if (next && next.origin !== pair?.origin) await pulse(next, false);
+        error = "file";
+        return;
+      }
+      const prior = pair;
+      pair = next;
+      reply = validation;
+      state = pair ? "ready" : "unpaired";
+      if (prior && prior.origin !== pair?.origin) {
+        await pulse(prior, false);
+        if (pair) refresh = true;
+      }
+    } finally {
+      candidate = null;
+      busy = false;
+      publish();
+      if (refresh || !online) {
+        refresh = false;
+        update();
+      }
+    }
+  }
+  return {
+    info,
+    configure,
+    active(value) {
+      if (online === value || closed) return;
+      online = value;
+      if (busy) refresh = true;
+      else update();
+    },
+    refresh() {
+      if (!busy && online) update();
+    },
+    proof(nonce, peer) {
+      return online && !closed && pair && reply?.address === peer ? classroomProof(pair.key, session, nonce) : "";
+    },
+    async close() {
+      closed = true;
+      clearInterval(tick);
+      const stop = [];
+      if (pair && state !== "idle") stop.push(pulse(pair, false));
+      if (candidate && (candidate.origin !== pair?.origin || candidate.key !== pair?.key)) stop.push(pulse(candidate, false));
+      await Promise.all(stop);
+    }
+  };
+}
+
 // src/server.mjs
 var MAX_CLIENTS = 160;
 var INPUT_LIMIT = 150;
 var CONTROL_LIMIT = 12;
-var ips = () => {
+var LEAGUE_LOCKED = /* @__PURE__ */ new Set([
+  "create",
+  "addNames",
+  "wait",
+  "join",
+  "shuffle",
+  "opt",
+  "classOpt",
+  "slot",
+  "rotate",
+  "close",
+  "start",
+  "stop",
+  "demo"
+]);
+var LEAGUE_ACTIONS = /* @__PURE__ */ new Set(["leagueNext", "startall", "stopall", "hold", "resetClass"]);
+var INTRO_ALLOWED = /* @__PURE__ */ new Set(["campusPair", "campusForget", "name", "leave", "cancelWait", "i", "neutral", "confirmSeat"]);
+var ips = (interfaces, allowed) => {
   const out = [];
-  for (const [name, list] of Object.entries(os.networkInterfaces())) for (const addr of list || []) {
-    if (addr.family === "IPv4" && !addr.internal && !addr.address.startsWith("169.254.")) {
+  for (const [name, list] of Object.entries(interfaces())) for (const addr of list || []) {
+    if (addr.family === "IPv4" && !addr.internal && allowed(addr.address)) {
       const virtual = /vethernet|wsl|virtual|vmware|docker|tailscale|zerotier|vpn|tap|tun|loopback/i.test(name);
       out.push([Number(virtual), addr.address]);
     }
@@ -5331,6 +5891,7 @@ function cleanOpt(o, teacher = false) {
     minutes: pick(o?.minutes, [1, 2, 3, 5], DEFAULTS.minutes),
     sets,
     ...teacher && sets === 1 && o?.timed === true ? { timed: true } : {},
+    ...o?.court === "small" ? { court: "small" } : {},
     goal: pick(o?.goal, ["easy", "std"], "easy"),
     ai: pick(o?.ai, [0, 1, 2], 1)
   };
@@ -5340,23 +5901,33 @@ function createClassroom(options = {}) {
   function page(name, supplied) {
     if (supplied != null) return supplied;
     const file = new URL(name, import.meta.url);
-    if (options.html != null && !fs.existsSync(file)) return options.html;
-    return fs.readFileSync(file);
+    if (options.html != null && !fs2.existsSync(file)) return options.html;
+    return fs2.readFileSync(file);
   }
   const html = page("./game.html", options.html);
-  const studentMovie = options.studentFile ?? new URL("../學生操作.mp4", import.meta.url);
+  const movies = /* @__PURE__ */ new Map([
+    ["/tutorial.mp4", options.tutorialFile],
+    ["/first-flight.mp4", options.firstFlightFile ?? new URL("../第一堂試飛.mp4", import.meta.url)],
+    ["/student.mp4", options.studentFile ?? new URL("../學生操作.mp4", import.meta.url)],
+    ["/join.mp4", options.joinFile ?? new URL("../報到操作.mp4", import.meta.url)],
+    ["/intro.mp4", options.introFile ?? new URL("../第一堂主控.mp4", import.meta.url)],
+    ["/league.mp4", options.leagueFile ?? new URL("../班級單循環.mp4", import.meta.url)]
+  ]);
   const pages = /* @__PURE__ */ new Map([
     ["/", html],
     ["/student", html],
     ["/host", html],
     ["/teacher", page("./teacher.html", options.teacherHtml)],
+    ["/controls", page("./controls.html", options.controlsHtml)],
     ["/scoreboard", page("./scoreboard.html", options.boardHtml)]
   ]);
   const clients = /* @__PURE__ */ new Set();
-  const code = randomBytes2(5).toString("hex").toUpperCase();
-  const addresses = ips();
+  const code = randomBytes3(5).toString("hex").toUpperCase();
+  const interfaces = options.networkInterfaces ?? os.networkInterfaces;
+  const allowed = campusNetworks(options.networks);
+  let addresses = ips(interfaces, allowed);
   const hostname = os.hostname().toLowerCase();
-  const hosts = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", hostname, hostname + ".local", ...addresses]);
+  const hosts = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", hostname, hostname + ".local"]);
   let dirty = false, notifyAll = false;
   const lobby = () => {
     dirty = true;
@@ -5369,12 +5940,12 @@ function createClassroom(options = {}) {
   const urls = () => (srv.address().address === "127.0.0.1" ? ["127.0.0.1"] : addresses).map((ip) => "http://" + ip + suffix());
   const validHost = (req) => {
     const host = req.headers.host?.toLowerCase();
-    if (!host) return false;
+    if (!host || !allowed(ipv4(req.socket.remoteAddress))) return false;
     const name = host.split(":")[0];
-    if (!hosts.has(name) || host !== name + suffix()) return false;
+    if (!hosts.has(name) && !addresses.includes(name) || host !== name + suffix()) return false;
     return !["localhost", "127.0.0.1"].includes(name) || local(req);
   };
-  const srv = http.createServer((req, res) => {
+  const srv = http2.createServer((req, res) => {
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store");
@@ -5386,8 +5957,7 @@ function createClassroom(options = {}) {
     }
     if (req.method === "GET" || req.method === "HEAD") {
       if (pages.has(route)) return res.end(pages.get(route));
-      if (route === "/tutorial.mp4") return serveTutorial(req, res, options.tutorialFile);
-      if (route === "/student.mp4") return serveTutorial(req, res, studentMovie);
+      if (movies.has(route)) return serveTutorial(req, res, movies.get(route));
       if (route === "/teacher-online.svg") {
         if (!teacherOnline()) {
           res.writeHead(404);
@@ -5404,18 +5974,49 @@ function createClassroom(options = {}) {
         }
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-        return res.end(JSON.stringify(school.scoreboard(urls())));
+        const { origin: campusUrl, ready: campusReady } = campus.info();
+        return res.end(JSON.stringify({ ...school.scoreboard(urls()), ...campusUrl && { campusUrl, campusReady } }));
       }
     }
     res.writeHead(404);
     res.end();
   });
+  function publishCampus() {
+    const message = { t: "campus", urls: urls(), campus: campus.info() };
+    for (const c of clients) if (c.hello && c.host) c.send(message);
+  }
+  const campus = createCampusClient({
+    file: options.campusFile,
+    networks: options.networks,
+    everyMs: options.campusEveryMs,
+    details: () => ({ local: srv.address()?.address === "127.0.0.1", port: srv.address()?.port }),
+    notify: () => {
+      if (srv.listening) publishCampus();
+    }
+  });
+  function refreshNetworks() {
+    const current = ips(interfaces, allowed);
+    if (current.join() === addresses.join()) return;
+    addresses = current;
+    if (srv.listening) {
+      publishCampus();
+      campus.refresh();
+    }
+  }
   const wss = new import_websocket_server.default({
     server: srv,
-    path: "/",
     maxPayload: 4096,
     perMessageDeflate: false,
-    verifyClient: ({ req, origin }) => clients.size < MAX_CLIENTS && validHost(req) && origin === "http://" + req.headers.host.toLowerCase()
+    verifyClient: ({ req, origin }) => {
+      if (clients.size >= MAX_CLIENTS || !validHost(req) || origin !== "http://" + req.headers.host.toLowerCase()) return false;
+      if (req.url === "/") return true;
+      if (req.url !== "/campus") return false;
+      req.campusProof = campus.proof(req.headers["x-class-request"], ipv4(req.socket.remoteAddress));
+      return !!req.campusProof;
+    }
+  });
+  wss.on("headers", (headers, req) => {
+    if (req.campusProof) headers.push("X-Class-Proof: " + req.campusProof);
   });
   function hello(c, m) {
     if (m.host === true && (!c.local || m.code !== code)) {
@@ -5428,21 +6029,25 @@ function createClassroom(options = {}) {
     c.name = str(m.name, school.roster.length ? 11 : 10) || "飛手";
     c.hello = true;
     const resume = m.resume;
-    const r = rooms.get(resume?.id);
+    let r = rooms.get(resume?.id);
     let status = resume ? "lost" : "fresh", seat = -1;
-    if (r && r.uid === resume.uid) {
-      if (resume.watch === true) {
-        if (r.state !== "lobby" && !resume.leave) status = "watch";
-      } else if (!c.host && typeof resume.seat === "string") {
-        seat = r.slots.findIndex((x) => x && (x.tok === resume.seat || x.priorSeat === resume.seat));
-        const previous = r.slots[seat];
-        if (previous && !previous.off) status = "busy";
-        else if (previous && performance.now() - previous.off < keepMs) {
+    if (resume?.watch === true) {
+      if (r && r.uid === resume.uid && r.state !== "lobby" && !resume.leave) status = "watch";
+    } else if (!c.host && typeof resume?.seat === "string") {
+      const candidates = school.league ? rooms.values() : r ? [r] : [];
+      for (const room of candidates) {
+        seat = room.ticketSeat(resume);
+        if (seat < 0) continue;
+        r = room;
+        const previous = room.slots[seat];
+        if (!previous.off) status = "busy";
+        else if (performance.now() - previous.off < keepMs) {
           if (resume.leave) {
-            r.detach(previous);
+            room.detach(previous);
             status = "left";
           } else status = "seat";
         }
+        break;
       }
     }
     c.send({
@@ -5450,8 +6055,10 @@ function createClassroom(options = {}) {
       host: c.host,
       status,
       ...school.lobby(),
-      urls: c.host ? urls() : []
+      urls: c.host ? urls() : [],
+      campus: c.host ? campus.info() : void 0
     });
+    if (c.host) campus.active(true);
     if (status === "seat") {
       c.priorSeat = resume.seat;
       r.restore(c, seat);
@@ -5461,6 +6068,12 @@ function createClassroom(options = {}) {
   }
   function reportWaiting(c) {
     c.send({ t: "waiting", name: school.waiting.has(c) ? c.name : "" });
+  }
+  function changeIntro(value, from, rev) {
+    if (!school.setIntro(value, from, rev)) return false;
+    notifyAll = true;
+    broadcastRooms();
+    return true;
   }
   function handle(c, m) {
     if (!c.hello) return m.t === "hello" ? hello(c, m) : void 0;
@@ -5476,6 +6089,29 @@ function createClassroom(options = {}) {
     if (boss && m.scope !== void 0 && m.scope !== actionScope(rooms.values(), m.t, m.id)) {
       return msg("場次已經變動，這次操作已取消。請確認畫面後再試。");
     }
+    if (m.t === "intro") {
+      if (!boss) return msg("只有老師主控可以切換第一堂課。");
+      if (rooms.size) return msg("請先關閉所有場地，再使用第一堂課。");
+      if (!changeIntro(m.value, m.from, m.introRev)) return msg("第一堂課狀態已變動或指令無效，請確認畫面後再試。");
+      return;
+    }
+    if (school.intro && !INTRO_ALLOWED.has(m.t)) {
+      if (m.t === "wait") reportWaiting(c);
+      return msg(boss ? "請先結束第一堂課，再進行比賽操作。" : "第一堂課進行中，請跟著老師的指示。");
+    }
+    if ((m.t === "create" || m.t === "prepare") && m.introRev !== void 0 && m.introRev !== school.introRev) {
+      return msg("第一堂課狀態已變動，請確認畫面後再開場。");
+    }
+    if (school.league) {
+      if (boss && LEAGUE_ACTIONS.has(m.t) && (m.classId !== school.classId || m.round !== school.league.round)) {
+        return msg("班級或輪次已經變動，請確認目前的輪次再操作。");
+      }
+      if (LEAGUE_LOCKED.has(m.t) || m.t === "startall" && m.demo === true) {
+        if (m.t === "wait") reportWaiting(c);
+        return msg(boss ? "單循環賽使用固定賽程，請使用全班操作。" : "單循環賽請選自己的座號，按「加入固定隊」，不能自選場地或換位。");
+      }
+      if (m.t === "quickjoin" && m.classId !== school.classId) return msg("班級已經變動，請重新確認座號。");
+    }
     if (school.waiting.has(c) && ["join", "quickjoin", "create", "watch"].includes(m.t)) {
       return msg("請先取消排隊，再加入其他場地或觀戰。");
     }
@@ -5483,6 +6119,12 @@ function createClassroom(options = {}) {
       return msg("還有同學正在等候分隊，請先分配座位。");
     }
     switch (m.t) {
+      case "campusPair":
+        if (boss) void campus.configure(m.origin, m.key);
+        return;
+      case "campusForget":
+        if (boss) void campus.configure(null, null, true);
+        return;
       case "confirmSeat":
         if (r && c.tok && m.seat === c.tok) {
           c.confirmed = true;
@@ -5500,7 +6142,10 @@ function createClassroom(options = {}) {
         if (rooms.size) return msg("請先關閉現有房間，再建立班級。");
         const roster = cleanRoster(m.roster === void 0 ? [] : m.roster);
         if (!roster) return msg("名單最多 72 名，每個姓名限 1 至 10 字，不能重複。");
-        if (m.assignment !== void 0 && !["manual", "random"].includes(m.assignment)) return msg("請選擇手動或隨機分隊。");
+        if (m.assignment !== void 0 && !["manual", "random", "league"].includes(m.assignment)) return msg("請選擇手動、隨機分隊或單循環賽。");
+        if (m.assignment === "league" && (roster.length < 4 || m.count !== Math.ceil(roster.length / 6))) {
+          return msg("單循環賽需要 4 至 72 位同學，每 6 人開一場，不足 6 人也開一場。");
+        }
         if (!school.prepare(m.count, cleanOpt(m.opt, boss), roster, m.assignment)) return msg("請選擇 1 到 " + MAX_ROOMS + " 個場地。");
         return;
       }
@@ -5539,6 +6184,10 @@ function createClassroom(options = {}) {
         const error = school.nameError(name);
         if (error) return msg(error);
         if (m.t === "quickjoin") {
+          if (school.league?.complete) return msg("單循環賽已全部結束，請看積分表。");
+          if (school.league && rooms.get(school.league.place(name).court).state === "play") {
+            return msg("你的隊伍正在比賽，請先觀戰，等這一場結束再加入。");
+          }
           if (!school.quickJoin(c, name)) msg("目前沒有可加入的老師場地，請等老師開場或先觀戰。");
           return;
         }
@@ -5565,6 +6214,10 @@ function createClassroom(options = {}) {
           lobby();
         }
         if (typeof m.uid === "string") c.send({ t: "left", uid: m.uid });
+        if (r?.match && c.previousRooms?.has(m.uid) && r.slots.includes(c)) {
+          r.notify(c);
+          if (r.state !== "lobby") r.enterGame(c);
+        }
         return;
       case "classOpt":
         if (boss && !school.setOptions(cleanOpt(m.opt, boss))) msg("請等所有場次結束再修改賽制。");
@@ -5583,7 +6236,15 @@ function createClassroom(options = {}) {
         if (manage) target.start();
         return;
       case "startall":
-        if (boss && !school.startAll()) msg("請先解除集合並等各場比賽結束。");
+        if (boss && !school.startAll()) {
+          if (school.league?.finished) return msg("這一輪已完賽，不能重複計分。");
+          if (school.league && !school.playing && !school.held) return msg("請先讓至少一位同學加入還沒完賽的場地。");
+          msg("請先解除集合並等各場比賽結束。");
+        }
+        return;
+      case "leagueNext":
+        if (boss && !school.leagueNext(m.round)) return msg(school.league?.complete ? "單循環賽已全部結束。" : "請等本輪所有場地完賽再換到下一輪。");
+        if (boss) notifyAll = true;
         return;
       case "stop":
         if (manage) {
@@ -5613,7 +6274,7 @@ function createClassroom(options = {}) {
       ws,
       name: "飛手",
       room: null,
-      local: local(req),
+      local: !req.campusProof && local(req),
       alive: true,
       since: performance.now(),
       inputs: 0,
@@ -5661,7 +6322,12 @@ function createClassroom(options = {}) {
     ws.on("close", () => {
       clearTimeout(deadline);
       clients.delete(c);
-      if (c.host) notifyAll = true;
+      if (c.host) {
+        notifyAll = true;
+        const online = teacherOnline();
+        if (!online && school.intro) changeIntro("", school.intro, school.introRev);
+        campus.active(online);
+      }
       school.cancelWait(c);
       c.room?.detach(c, !!(c.confirmed || c.priorSeat));
       lobby();
@@ -5679,7 +6345,7 @@ function createClassroom(options = {}) {
       for (const r of rooms.values()) r.step(now);
     }
   });
-  every(200, () => {
+  function broadcastRooms() {
     if (!dirty) return;
     dirty = false;
     const msg = JSON.stringify({
@@ -5690,7 +6356,8 @@ function createClassroom(options = {}) {
     });
     for (const c of clients) if (c.hello && (notifyAll || !c.room || c.host)) c.send(msg);
     notifyAll = false;
-  });
+  }
+  every(200, broadcastRooms);
   every(500, () => {
     const now = performance.now();
     for (const r of rooms.values()) {
@@ -5698,6 +6365,7 @@ function createClassroom(options = {}) {
       if (!r.managed && r.idle != null && now - r.idle > idleMs) school.close(r);
     }
   });
+  every(options.networkEveryMs || 2e3, refreshNetworks);
   every(8e3, () => {
     for (const c of clients) {
       if (!c.alive) c.ws.terminate();
@@ -5707,19 +6375,28 @@ function createClassroom(options = {}) {
       }
     }
   });
-  function close() {
+  async function close() {
     for (const timer of timers) clearInterval(timer);
+    const stopping = campus.close();
     for (const c of clients) c.ws.terminate();
     wss.close();
-    return new Promise((resolve) => srv.close(resolve));
+    await Promise.all([stopping, new Promise((resolve) => srv.close(resolve))]);
   }
-  return { srv, close, code, addresses };
+  return { srv, close, code, get addresses() {
+    return [...addresses];
+  } };
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && path2.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 8080);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("PORT 必須是 1 到 65535 的整數");
-  const classroom = createClassroom();
   const host = process.argv.includes("--local") ? "127.0.0.1" : "0.0.0.0";
+  const campusFile = process.env.CAMPUS_PAIR_FILE || (host === "127.0.0.1" ? null : path2.join(os.homedir(), ".chuanhuan", "teacher-campus.json"));
+  const classroom = createClassroom({ campusFile, networks: process.env.CAMPUS_NETWORKS });
+  const shut = () => {
+    void classroom.close();
+  };
+  process.once("SIGINT", shut);
+  process.once("SIGTERM", shut);
   classroom.srv.on("error", (e) => {
     console.error(e.code === "EADDRINUSE" ? "連接埠 " + port + " 已經被占用，請先關掉另一個伺服器。" : e.message);
     process.exit(1);
@@ -5727,7 +6404,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   classroom.srv.listen(port, host, () => {
     console.log("\n穿環！無人機足球　教室伺服器已啟動\n");
     const urls = host === "127.0.0.1" ? [host] : classroom.addresses;
-    console.log("學生請用瀏覽器開啟");
+    console.log("固定入口已配對時，學生照常開啟校內書籤。以下為備用直連網址");
     if (!urls.length) console.log("找不到區網位址，請檢查網路。");
     for (const ip of urls) console.log("    http://" + ip + ":" + port + "/student");
     const teacher = "http://localhost:" + port + "/host";

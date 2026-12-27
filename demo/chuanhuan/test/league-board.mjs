@@ -83,6 +83,40 @@ try {
   await p.setViewportSize({ width: 1024, height: 768 });
   await p.waitForFunction(() => document.querySelectorAll('#matches .live').length === 5 && document.querySelector('#paging').hidden);
   await verifySize();
+  const tile = p.locator('#matches .match:first-child .bottomline');
+  for (const [angle, pending, message] of [[180, 2, '180° 進球'], [90, 1, '90° 待回 1 台'], [0, 0, '0° 可進攻']]) {
+    const current = sample(10, 1, 'play');
+    for (const room of current.rooms) room.flags = [{ angle, pending }, { angle: 0, pending: 0 }];
+    await refresh(current);
+    await tile.getByText('紅 ' + message).waitFor();
+    assert.match(await tile.innerText(), /藍 0° 可進攻/);
+    await verifySize();
+  }
+  const extended = sample(10, 1, 'play');
+  for (const room of extended.rooms) Object.assign(room, {
+    opt: { ...room.opt, sets: 3, timed: false }, sn: 3, st: [1, 1], pe: [3, 4],
+    flags: [{ angle: 90, pending: 3 }, { angle: 90, pending: 2 }],
+  });
+  await refresh(extended);
+  const court = p.locator('#matches .match:first-child');
+  await court.getByText('罰球 3：4').waitFor();
+  assert.match(await court.innerText(), /局數 1：1/);
+  await verifySize();
+  const penalty = structuredClone(extended);
+  for (const room of penalty.rooms) Object.assign(room, {
+    p: 'pen', pn: { team: 0, ok: 1, t: 1.8, live: 0, done: 1 },
+    flags: [{ angle: 180, pending: 0 }, { angle: 0, pending: 0 }],
+  });
+  await refresh(penalty);
+  await tile.getByText('藍 0° 等待').waitFor();
+  assert.match(await tile.innerText(), /紅 180° 進球/);
+  await verifySize();
+  await p.setViewportSize({ width: 1920, height: 1080 });
+  await refresh({ ...snapshot, held: true });
+  await p.waitForSelector('#held');
+  await verifySize();
+  await refresh(sample(10, 1, 'play'));
+  await p.waitForSelector('#held', { state: 'hidden' });
   await p.click('#join');
   assert.match(await p.innerText('#secondStep'), /觀戰.*賽後.*加入固定隊/);
   await p.click('#all');

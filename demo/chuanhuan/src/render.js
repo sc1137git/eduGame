@@ -265,6 +265,18 @@ export class View {
       const spot = this.dir === 1 ? [side * 4.4, 3.8, f.z * 0.5 + 1.5] : this.dir === 2 ? [side * 3.65, 2.2, f.z * 0.85] : [side * 5.2, 3.4, Math.sin(this.clock * 0.12) * 2.4], k = 1 - Math.exp(-dt * 1.3); cam.position.lerp(new T.Vector3(...spot), k); this.look.lerp(new T.Vector3(f.x * 0.4, 0.8 + f.y * 0.4, f.z * 0.65), 1 - Math.exp(-dt * 2)); cam.lookAt(this.look); fov = 60; }
     this.shake = Math.max(0, this.shake - dt * 2.6); if (this.shake > 0 && this.set.shake) { const a = this.shake * this.shake * 0.05; cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.rotation.z += (Math.random() - 0.5) * a; }
     this.fov = lerp(this.fov, fov, 1 - Math.exp(-dt * 8)); if (Math.abs(cam.fov - this.fov) > 0.05) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    if (S.learn && me && (S.opt.lv <= 1 || S.opt.lv === 3 && S.meta.lesson.stage)) {
+      // 飛過頭或剛切到回場俯視時，讓整顆球留在提示卡下方。
+      // 先用未偏移的鏡頭計算，避免沿用上一幀的補償量而來回跳動。
+      if (this.vo) cam.clearViewOffset();
+      cam.updateMatrixWorld();
+      const h = this.el.clientHeight;
+      const point = new T.Vector3(me.x, me.y, me.z).applyMatrix4(cam.matrixWorldInverse);
+      const radius = Math.max(16, h * BALL_R / (-2 * point.z * Math.tan(cam.fov * Math.PI / 360)) + 5);
+      const top = h * (1 - point.applyMatrix4(cam.projectionMatrix).y) / 2 - radius;
+      const reserved = document.getElementById('missionCoach').getBoundingClientRect().bottom + 5;
+      vo = Math.min(0, (top - reserved) / h);
+    }
     if (vo || this.vo) { const w = this.el.clientWidth, h = this.el.clientHeight; vo ? cam.setViewOffset(w, h, 0, h * vo, w, h) : cam.clearViewOffset(); this.vo = vo; }
     this.r.render(this.s, cam);
   }

@@ -47,7 +47,7 @@ export class Input {
     let pads = []; try { pads = [...navigator.getGamepads()].filter((p) => p && p.connected); } catch { /* 瀏覽器不開放手把 */ }
     // 誰在動就用誰；沒有人動就維持原本那支
     const act = (p) => p.buttons.some((b) => b.pressed) || p.axes.slice(0, 4).some((a, i) =>
-      Math.abs(a) > (this.set.manual && i === 1 ? 0.075 : 0.35));
+      Math.abs(a) > (this.set.manual && i === 1 ? 0.075 : this.set.learn ? 0.15 : 0.35));
     let p = pads.find((q) => q.index === this.idx);
     const mover = pads.find(act);
     if (!p || (mover && mover !== p && !act(p))) p = mover || p || pads[0];

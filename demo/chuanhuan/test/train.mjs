@@ -6,12 +6,12 @@ const clamp = (v, a) => Math.max(-a, Math.min(a, v));
 function attack(d, g, v, run) {
   const q = local(d, g), a = Math.sin(g.yaw), b = Math.cos(g.yaw);
   if (run.g !== g || run.time > 5) {
-    Object.assign(run, { g, side: Math.sign(q.n) || 1, commit: false, time: 0, x: g.x, y: g.y, z: g.z });
+    Object.assign(run, { g, commit: false, time: 0, x: g.x, y: g.y, z: g.z });
   }
-  const dist = q.n * run.side;
+  const dist = q.n;
   if (!run.commit && dist > 0.50 && dist < 2.6 && q.o < (g.inner - BALL_R) * 0.9) run.commit = true;
   if (run.commit || dist < 0.8) run.time += DT;
-  const normal = clamp(((run.commit ? -0.65 : 0.94) * run.side - q.n) * 2, v);
+  const normal = clamp(((run.commit ? -0.65 : 0.94) - q.n) * 2, v);
   const drift = ((g.x - run.x) * b - (g.z - run.z) * a) / DT;
   const lateral = clamp(-q.l * 3 + drift, v);
   const up = clamp((g.y - d.y) * 3 + (g.y - run.y) / DT, v);

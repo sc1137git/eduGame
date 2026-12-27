@@ -20,7 +20,7 @@ function penalties(s) {
 }
 
 function boardRoom(r) {
-  const s = r.sim, pen = s?.pen;
+  const s = r.sim, pen = s?.pen, flags = r.flags();
   const online = r.slots.filter(c => c && !c.off);
   const timer = !s ? r.opt.minutes * 60 : s.phase === 'count' || s.phase === 'pause' ? s.timer : s.time;
   return {
@@ -29,7 +29,7 @@ function boardRoom(r) {
     offline: r.slots.filter(c => c?.off).length,
     p: s?.phase ?? 'lobby', tm: seconds(timer), sn: s?.setNo ?? 1,
     pe: penalties(s), ov: s?.over ? 1 : 0,
-    ...(s?.phase === 'play' && s.opt.mode === 'standard' && { flags: s.signals() }),
+    ...(flags && { flags }),
     pn: pen ? { team: pen.team, so: pen.so ? 1 : 0, live: pen.live ? 1 : 0, t: seconds(pen.t), ...(pen.done ? { done: 1, ok: pen.ok ? 1 : 0 } : {}) } : 0,
   };
 }

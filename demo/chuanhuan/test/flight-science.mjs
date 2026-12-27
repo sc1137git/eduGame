@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { trial } from '../src/downwash.js';
+import { Sim, DT } from '../src/sim.js';
 import assert from 'node:assert/strict';
 import { forceModel, heightMarks, mountScience } from '../src/flight-science.js';
 
@@ -130,4 +132,26 @@ test('轉向先只揭示甲，對角成對。氣流與推力可分開看，手�
   assert.match(l.game(), /左搖桿控制升降/);
   l.step[3].onclick();
   assert.match(l.game(), /右搖桿往前推/);
+});
+
+test('下洗投影比較｜換位置重跑相同一秒，與實戰每一幀的高度相同', () => {
+  for (const [x, drop] of [[0, 37], [10, 25], [30, 0]]) {
+    const heights = trial(x);
+    assert.equal(heights.length, Math.round(1 / DT) + 1);
+    assert.equal(Math.round((heights[0] - heights.at(-1)) * 100), drop);
+    const game = new Sim({ mode: 'standard', court: 'small' });
+    game.start();
+    game.human.fill(true);
+    game.phase = 'play';
+    const red = game.drones[0], blue = game.drones[3];
+    for (const d of game.drones) d.bench = d !== red && d !== blue;
+    Object.assign(red, { x: 0, y: 1.95, z: 0 });
+    Object.assign(blue, { x: x / 100, y: 1.5, z: 0 });
+    game.wash();
+    for (const height of heights.slice(1)) {
+      game.step();
+      assert.equal(blue.y, height);
+      assert.equal(red.y, 1.95);
+    }
+  }
 });

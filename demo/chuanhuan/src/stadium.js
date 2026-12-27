@@ -12,7 +12,7 @@ export function makeStadium(board) {
   oval(21, 13); g.fillStyle = '#c9583f'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; for (let i = 0; i < 5; i++) { oval(21 - i * 1.5, 13); g.stroke(); }
   oval(15, 13); g.fillStyle = '#4c9a45'; g.fill(); g.save(); g.clip(); for (let z = -30; z < 30; z += 6) { g.fillStyle = '#57a84f'; g.fillRect(0, X(z), 1024, 3 * k); } g.restore();
   g.fillStyle = '#2f69a6'; g.fillRect(X(-F.hx), X(-F.hz), F.hx * 2 * k, F.hz * k); g.fillStyle = '#b5473c'; g.fillRect(X(-F.hx), 512, F.hx * 2 * k, F.hz * k);
-  g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.strokeRect(X(-F.hx), X(-F.hz), F.hx * 2 * k, F.hz * 2 * k); g.beginPath(); g.moveTo(X(-F.hx), 512); g.lineTo(X(F.hx), 512); g.stroke(); g.beginPath(); g.arc(512, 512, 3 * k, 0, 7); g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.strokeRect(X(-F.hx), X(-F.hz), F.hx * 2 * k, F.hz * 2 * k); g.beginPath(); g.moveTo(X(-F.hx), 512); g.lineTo(X(F.hx), 512); g.stroke(); g.beginPath(); g.arc(512, 512, F.hx * 0.30 * k, 0, 7); g.stroke();
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const fl = mesh(new T.PlaneGeometry(84, 84), new T.MeshLambertMaterial({ map: t }), 0, 0, 0, s); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true;
   // 看台：操場形狀的階梯
   const path = (r, n = 64) => { const o = []; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); o.push([ca * r, sa * r + (sa >= 0 ? 13 : -13)]); } return o; };

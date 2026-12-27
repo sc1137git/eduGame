@@ -1,4 +1,6 @@
 // 投影頁與離線 teacher.html 共用，不連線、不取得學生名單。
+import { drawPad } from './flight-pad.js';
+
 const page = (title, content) => `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
   <title>穿環！無人機足球　${title}</title><style>
   @page{size:A4 portrait;margin:13mm 15mm}
@@ -63,6 +65,56 @@ export function worksheet() {
     <footer>聽到「集合」就放下手把，抬頭看老師。今天只在螢幕上飛。</footer>`);
 }
 
+// 用同一位裁判的三個動作示範校內旗號。角度從垂直向下開始量。
+function signals() {
+  const judge = (x, angle, pole, cloth) => `<g transform="translate(${x} 50)">
+    <path d="M-38 47H68" stroke="#617f8e" stroke-width="2"/>
+    <circle cx="-9" cy="-7" r="7.5" fill="#163c55"/>
+    <path d="M-9 5V23M-9 21L-17 44M-9 21L-1 44M-9 6L-24 21M-9 6L10 6" fill="none" stroke="#163c55" stroke-width="6" stroke-linecap="round"/>
+    <path d="${pole}" stroke="#132f43" stroke-width="3.5"/>
+    <path d="${cloth}" fill="#bf4537" stroke="#762f27" stroke-width="1.5"/>
+    <text x="0" y="66" font-size="16" text-anchor="middle" font-weight="700" fill="#163c55">${angle}°</text>
+  </g>`;
+  return `<svg viewBox="0 0 480 120" style="width:88%;margin:auto" role="img" aria-label="同一支旗，依次指向上方、半場和地面">
+    ${judge(80, 180, 'M10 8V-43', 'M11-43H41L33-34L41-25H11Z')}
+    ${judge(240, 90, 'M10 6H64', 'M40 7V30L51 24L63 30V7Z')}
+    ${judge(400, 0, 'M10 5V40', 'M11 22H41L33 31L41 40H11Z')}
+  </svg>`;
+}
+
+export function advancedSheet() {
+  return page('進階練習　油門和裁判旗號', `
+    <style>section{padding:2.8mm 0}footer{padding-top:2.5mm}</style>
+    <section>${title(1, '同樣是左桿回中，球機會怎麼動？')}
+    <div>${drawPad([0, -0.10, 0, 0], 'advanced')}<div>
+      <p>兩人一組。一個人操作美國手，一個人看高度。</p>
+      <p>先在第一關升到 1.5 公尺，左桿回中。等一下，球機會<br>□ 保持高度　□ 一直下降</p>
+      <p>換「進階油門」。左桿微推，水平停穩時讀出約 ${blank} %。再回中到 50%，高度會　□ 上升　□ 下降</p>
+    </div></div>
+    <p class="note">鍵盤 W 加油門，S 減油門，放開會保留油門。用 S 調到 50% 再觀察。實機平衡點依機型而異。</p></section>
+    <section>${title(2, '當一次裁判，拿一支旗子做三個動作')}
+    ${signals()}
+    <p style="display:flex;justify-content:space-around;width:88%;margin:auto">${Array(3).fill('<span>口令　<span class="line" style="width:30mm"></span></span>').join('')}</p>
+    <p>從「退回半場、可以進攻、進球」選出口令，填在圖下。換人比一次給隊友看。</p>
+    <p>紅隊剛得分，前鋒回來了，還有一台防守沒回來。紅隊現在能再進攻嗎？</p>
+    <p>□ 能　□ 不能　　我要提醒隊友　<span class="line" style="width:103mm"></span></p></section>
+    <section>${title(3, '門有多大？算一算兩邊的空隙')}
+    <div><svg viewBox="0 0 240 216" role="img" aria-label="正面同心，外徑五十、內徑三十、球直徑二十公分">
+      <circle cx="118" cy="108" r="80" fill="none" stroke="#30677c" stroke-width="40"/>
+      <circle cx="118" cy="108" r="40" fill="#d5e9ed" stroke="#19394b" stroke-width="2"/>
+      <path d="M78 108H158M78 102V114M158 102V114" stroke="#183b50" stroke-width="2"/>
+      <text x="118" y="99" font-size="17" font-weight="700" text-anchor="middle" fill="#163c55">20</text>
+      <path d="M58 108H78M158 108H178" stroke="#ac3f31" stroke-width="4" stroke-dasharray="4 2"/>
+    </svg><div><p>20 公分組的環，外徑 50 公分，內徑 30 公分。球的直徑是 20 公分。圖上有兩段空隙。</p>
+      <p>球對準正中央。每一邊剩幾公分？</p>
+      <p>（30 − 20）÷ 2 ＝ ${blank} 公分</p>
+      <p>比賽門固定。球穿過一半又退回，算得分嗎？ ${blank}</p></div></div></section>
+    <section>${title(4, '我在下面，為什麼被往下壓？')}
+    <p>兩台球機上下靠近，上方的螺旋槳把空氣往 ${blank} 推。下方的球機可以先往 ${blank} 移開。</p>
+    <p>和同學交換位置，再說出你看到的現象　<span class="line" style="width:87mm"></span></p></section>
+    <footer>本頁使用校內三對三模擬規則。只在螢幕上試飛。聽到「集合」就放下手把、看老師。</footer>`);
+}
+
 export function teamCards() {
   const card = name => `<div class="card"><svg viewBox="0 0 230 204" aria-label="${name} 隊">
     <path d="M80 8Q115 58 150 8L174 14 222 48 194 99 171 86V193H59V86L36 99 8 48 56 14Z" fill="none" stroke="#123f53" stroke-width="5" stroke-linejoin="round"/>
@@ -83,7 +135,7 @@ export function printSheet(make) {
   document.getElementById('handoutPrint')?.remove();
   const frame = document.createElement('iframe');
   frame.id = 'handoutPrint';
-  frame.title = '列印第一堂教材';
+  frame.title = '列印無人機足球教材';
   frame.style.cssText = 'width:0;height:0;position:fixed;inset:0;border:0';
   frame.tabIndex = -1;
   frame.onload = () => {

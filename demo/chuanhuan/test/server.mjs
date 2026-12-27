@@ -332,3 +332,23 @@ test('格式錯誤訊息與頻率限制不會干擾其他連線', async t => {
   assert.equal(r.opt.mode, 'attack');
   assert.equal(r.name, '<b>房間</b>&');
 });
+
+test('防守員斷線後才確認阻擋，保留原操作者的播報與統計', () => {
+  const r = new Room(1, '交接', { ...DEFAULTS, mode: 'standard' }, false, () => {});
+  const keeper = fake('守門員'), shooter = fake('前鋒');
+  r.take(keeper, 4);
+  r.take(shooter, 0);
+  r.start();
+  const s = r.sim;
+  Object.assign(s, { phase: 'play', tick: 31 });
+  s.blocks[0] = { by: 4, player: true, tick: 1 };
+  r.detach(keeper, true);
+  r.step();
+  const saved = shooter.messages.at(-1).e.find(e => e.k === 'save');
+  assert.equal(saved.name, '守門員');
+  assert.equal('player' in saved, false);
+  assert.equal(s.stats[4].s, 1);
+  r.restore(fake('守門員'), 4);
+  assert.equal(r.rows[8].s, 1);
+  assert.equal(r.rows[9].s, 0);
+});

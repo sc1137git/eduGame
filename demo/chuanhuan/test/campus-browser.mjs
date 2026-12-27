@@ -228,6 +228,9 @@ try {
   await screen.waitForSelector('#matches .live');
   await host.waitForFunction(() => document.querySelector('#hr').textContent.includes('2 人 · 4 台電腦'));
   assert.match(await screen.innerText('#summary'), /2 人入座/);
+  await host.waitForSelector('#hr .roomSignals');
+  assert.match(await host.innerText('#hr .roomSignals'), /紅 0° 可進攻.*藍 0° 可進攻/);
+  assert.match(await host.innerText('#hr .roomNote'), /2 人 · 4 台電腦/);
   for (const [i, p] of [first, second].entries()) {
     await p.waitForFunction(() => window.__game.S?.meta?.p === 'play');
     assert.deepEqual(await p.evaluate(() => {

@@ -1,4 +1,4 @@
-import { studentUrls, localStudentUrl, drawQR, formatClock, modeName, stageName, scoreLine, joinAdvice, downloadResults } from './class-kit.js';
+import { studentUrls, localStudentUrl, drawQR, formatClock, modeName, flagLabel, stageName, scoreLine, joinAdvice, downloadResults } from './class-kit.js';
 import { roundRobin, standings, rankTable, recorded, leagueCSV, leaguePrint } from './round-robin-model.js';
 
 const $ = id => document.getElementById(id);
@@ -153,13 +153,12 @@ function fill(el, r, single = false) {
   const extra = r.so ? '點球 ' + r.so.join('：') : r.opt.mode === 'standard' && !r.opt.timed ? '罰球 ' + r.pe.join('：') : '';
   const sets = r.opt.sets > 1 ? final ? '末局 ' + r.sc.join('：') : '局數 ' + r.st.join('：') : '';
   // 公開投影只列隊伍與待回場數，不顯示姓名。兩隊可同時得分。
-  if (live && r.flags?.some(f => f.pending)) {
-    const status = (i, name) => {
-      const { angle, pending } = r.flags[i];
-      return name + (angle === 180 ? ' 180° 進球' : pending ? ' 90° 待回 ' + pending + ' 台' : ' 0° 可進攻');
-    };
-    text(foot.firstChild, status(0, '紅'));
-    text(foot.lastChild, status(1, '藍'));
+  if (live && r.flags) {
+    // 兩隊都回來後仍顯示 0°。隊名留在比分上方，罰球或局數留在中央。
+    if (extra) text(teams.children[1], extra);
+    if (sets) text(head.lastChild, (data.held ? '暫停中' : stageName(r)) + '　' + sets);
+    text(foot.firstChild, flagLabel(r.flags[0], 0, !!r.pn));
+    text(foot.lastChild, flagLabel(r.flags[1], 1, !!r.pn));
     return;
   }
   text(foot.firstChild, waiting ? teamsReady : game ? `紅方 ${game.red}　藍方 ${game.blue}` : sets || modeName(r.opt));

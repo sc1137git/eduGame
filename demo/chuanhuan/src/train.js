@@ -1,5 +1,5 @@
 // 練習關卡：體育場裡，球門從地上升起。對外介面和 Sim 相同，所以畫面、手把回饋可以共用。
-import { DT, countDown, ARENA, RING, RING_INNER, BALL_R, makeDrone, stepDrone, collideArena, separateDrones, emptyInput, steer, Sim, wrap } from './sim.js';
+import { DT, countDown, ARENA, RING, RING_INNER, BALL_R, makeDrone, stepDrone, separateDrones, settleContacts, emptyInput, steer, updateDownwash, wrap } from './sim.js';
 export const FIELD = ARENA;
 export const LEVELS = {
   atk: [
@@ -59,7 +59,7 @@ export class Train {
     for (const g of this.cfg.rings) { g.t += dt; g.up = g.down ? Math.max(0, g.up - dt / 0.7) : Math.min(1, g.up + dt / RISE); if (this.L.move && !g.down) { const q = Math.sin((g.t - RISE) * 0.75) * 0.45 * clamp(g.t - RISE, 0, 1); g.x = g.bx + Math.cos(g.yaw) * q; g.z = g.bz - Math.sin(g.yaw) * q; g.y = g.by + Math.sin(g.t * 1.7) * 0.14; } }
     this.cfg.rings = this.cfg.rings.filter((g) => !(g.down && g.up <= 0));
     for (const d of this.drones) { if (d.bench) continue; let i = d.id === 0 ? this.inputs[0] : this.think(d, dt); if (!live) i = { ...i, t: 0, y: 0, p: 0, r: 0, b: 0 }; stepDrone(d, i, this.cfg, dt, this.events); }
-    this.hits(true); Sim.prototype.wash.call(this); if (!live) return;
+    this.hits(true); updateDownwash(this.drones); if (!live) return;
     if (this.kind === 'atk') this.stepAtk(p); else this.stepDef(p, dt);
   }
   hits(swept = false) {
@@ -78,7 +78,7 @@ export class Train {
         b.stun = 1.6; m.blocked = true;
       }
     }
-    if (touched) for (const d of D) if (touched & (1 << d.id)) collideArena(d, this.cfg, this.events);
+    settleContacts(D, touched, this.cfg, this.events);
   }
   through(d, g) {
     if (g.up < 0.98 || g.down) return false;
@@ -93,7 +93,8 @@ export class Train {
     const crossed = path.origin === -side && path.inside;
     path.origin = side;
     path.inside = false;
-    return crossed;
+    // 藍環正面面向發球點，紅環正面則面向來球。由背後返回只能重新準備。
+    return crossed && side === (this.kind === 'atk' ? -1 : 1);
   }
   stepAtk(p) {
     const g = this.cfg.rings.find((r) => !r.down); if (this.home > 0 && (this.home -= DT) <= 0) { this.put(p, 0, 1.4, 3.35, 0); this.ev('home'); this.nextRing(); return; }

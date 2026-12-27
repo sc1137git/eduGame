@@ -7,6 +7,7 @@ export const countDown = (seconds, dt = DT) => dt === DT
   ? Math.max(0, Math.round(seconds / DT) - 1) * DT
   : Math.max(0, seconds - dt);
 export const G = 9.81;
+const BASE_DRAG = 0.85;
 // 尺度採 FIDA Class 20（https://fidasystem.com/rules.html）；玩法另採校內三對三。
 // 公尺，hx、hz 為半寬和半長。球半徑 10 cm，球門內徑 30、外徑 50、厚度 10 cm。
 export const BALL_R = 0.10;
@@ -101,7 +102,7 @@ export function stepDrone(d, inp, cfg, dt, ev) {
   if (boosting) { ax += fx * 13; az += fz * 13; }
   // 空氣阻力：低速線性、高速平方
   const sp = Math.hypot(d.vx, d.vz);
-  const drag = 0.85 + 0.09 * sp;
+  const drag = BASE_DRAG + 0.09 * sp;
   d.vx += (ax - d.vx * drag) * dt;
   d.vz += (az - d.vz * drag) * dt;
 
@@ -249,6 +250,55 @@ export function separateDrones(a, b, swept) {
   return { nx, ny, nz };
 }
 
+// 擠牆時，環與邊界的修正可能重新把相鄰球機擠在一起。
+// 只迭代校正位置，不重算撞擊事件、失控或阻擋。正常接觸第一輪就結束。
+export function settleContacts(drones, touched, cfg, events) {
+  if (!touched) return;
+  for (const d of drones) if (touched & (1 << d.id)) collideArena(d, cfg, events);
+  const limit = (2 * BALL_R - 0.00001) ** 2;
+  for (let pass = 0; pass < 64; pass++) {
+    let moved = 0;
+    for (let i = 0; i < drones.length; i++) {
+      const a = drones[i];
+      if (a.bench || a.off) continue;
+      for (let j = i + 1; j < drones.length; j++) {
+        const b = drones[j];
+        if (b.bench || b.off) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= limit) continue;
+        // 窄環內兩台剛好同平面時，純橫向分離會被門框反覆推回。
+        // 沿門軸微調 1 mm 打破對稱，優先保留原來前後順序，後續仍用相同碰撞約束。
+        if (pass === 2 && !cfg.rings && cfg.inner < 2 * BALL_R &&
+            Math.abs(dz) < 1e-8 && Math.abs(Math.abs(a.z) - cfg.ring.z) < 1e-8 &&
+            Math.hypot(a.x, a.y - cfg.ring.y) < cfg.inner && Math.hypot(b.x, b.y - cfg.ring.y) < cfg.inner) {
+          const sign = Math.sign(a.z0 - b.z0) || Math.sign(b.vz - a.vz) || -attackDir(a.team);
+          a.z += sign * 0.001;
+          b.z -= sign * 0.001;
+        }
+        separateDrones(a, b, false);
+        moved |= (1 << a.id) | (1 << b.id);
+      }
+    }
+    if (!moved) return;
+    for (const d of drones) if (moved & (1 << d.id)) collideArena(d, cfg);
+  }
+}
+
+export function updateDownwash(drones) {
+  for (const d of drones) d.wash = 0;
+  for (const lo of drones) for (const hi of drones) {
+    if (lo === hi || lo.bench || hi.bench || lo.off || hi.off) continue;
+    // 教學用下洗近似：距離以球徑計算，上方球機只壓低下方球機，不製造側向推力。
+    const dy = hi.y - lo.y, span = 9 * BALL_R, width = 2.25 * BALL_R;
+    if (dy <= 0 || dy >= span) continue;
+    const h = Math.hypot(hi.x - lo.x, hi.z - lo.z);
+    if (h >= width) continue;
+    const vertical = Math.min(1, dy / (2 * BALL_R), (span - dy) / (span - 2 * BALL_R));
+    lo.wash = Math.max(lo.wash, (1 - h / width) * vertical);
+  }
+}
+
 export class Sim {
   constructor(opt = {}) {
     this.opt = { ...DEFAULTS, ...opt };
@@ -271,6 +321,7 @@ export class Sim {
 
   place() {
     this.goalTick = [-Infinity, -Infinity];
+    this.blocks = this.drones.map(() => null);
     for (const d of this.drones) {
       if (d.bench) { d.x = 0; d.y = -50; d.z = 0; continue; }
       const own = -attackDir(d.team);
@@ -328,6 +379,7 @@ export class Sim {
     this.collideDrones(true);
     this.wash();
     this.checkGoals();
+    this.confirmBlocks();
     if (this.opt.mode === 'standard' && (this.phase === 'play' || this.pen?.live)) this.checkRingFoul(dt);
     if (this.phase === 'play' && this.opt.mode !== 'free') this.referee();
     for (const d of this.drones) this.prev[d.id] = d.z;
@@ -380,28 +432,38 @@ export class Sim {
         // 只記從正面或側面攔下的進攻，不能從後方把前鋒推進門還加分。
         if ((q === a ? az : bz) * dir <= 0 || (q.z - p.z) * dir > 1e-9) continue;
         if (q.z * dir >= this.cfg.ring.z + BALL_R - 1e-9) continue;
-        if (this.eligible(q) && Math.hypot(q.x, q.y - this.cfg.ring.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
-          p.saveT = this.tick; this.stats[p.id].s++; this.ev('save', { id: p.id });
+        if (this.eligible(q) && Math.hypot(q.x, q.y - this.cfg.ring.y, q.z - gz) < 2) {
+          // 等待這次來球的結果。換人後也保留碰球當時的操作者。
+          this.blocks[q.id] = { by: p.id, player: this.human[p.id], tick: this.tick };
         }
       }
     }
     // 分離重疊的球機後，不能把靠牆的一台擠出場外。
-    if (touched) for (const d of D) if (touched & (1 << d.id)) collideArena(d, this.cfg, this.events);
+    settleContacts(D, touched, this.cfg, this.events);
   }
 
-  wash() {
-    for (const d of this.drones) d.wash = 0;
-    for (const lo of this.drones) for (const hi of this.drones) {
-      if (lo === hi || lo.bench || hi.bench || lo.off || hi.off) continue;
-      // 教學用下洗近似：距離以球徑計算，上方球機只壓低下方球機，不製造側向推力。
-      const dy = hi.y - lo.y, span = 9 * BALL_R, width = 2.25 * BALL_R;
-      if (dy <= 0 || dy >= span) continue;
-      const h = Math.hypot(hi.x - lo.x, hi.z - lo.z);
-      if (h >= width) continue;
-      const vertical = Math.min(1, dy / (2 * BALL_R), (span - dy) / (span - 2 * BALL_R));
-      lo.wash = Math.max(lo.wash, (1 - h / width) * vertical);
+  confirmBlocks() {
+    if (this.phase !== 'play' && !this.pen?.live) return;
+    for (const q of this.drones) {
+      const hit = this.blocks[q.id];
+      if (!hit) continue;
+      const dir = attackDir(q.team), age = (this.tick - hit.tick) * DT;
+      const past = q.z * dir >= this.cfg.ring.z + BALL_R;
+      // 碰完還向門心飛時，不搶先宣布守門成功。只認列明顯退回、停下或偏出門框的來球。
+      if (age < 0.5) continue;
+      const stopped = q.vz * dir <= 0 || (!past && q.vz * dir < 0.15 &&
+        q.z * dir + q.vz * dir / BASE_DRAG < this.cfg.ring.z + BALL_R);
+      if (!stopped && !past && age < 2.5) continue;
+      this.blocks[q.id] = null;
+      const p = this.drones[hit.by];
+      if ((!stopped && !past) || !this.eligible(q) || p.saveT && this.tick - p.saveT <= 240) continue;
+      p.saveT = this.tick;
+      this.stats[p.id].s++;
+      this.ev('save', { id: p.id, player: hit.player });
     }
   }
+
+  wash() { updateDownwash(this.drones); }
 
   checkGoals() {
     // 一幀內的回場、整顆穿環依跨線時刻結算，不能由座位順序決定勝負。
@@ -451,6 +513,7 @@ export class Sim {
   }
 
   goalBy(d, at = 1) {
+    this.blocks[d.id] = null;
     if (!this.canScore(d)) { this.ev('nogoal', { id: d.id, why: 'role' }); return; }
     const std = this.opt.mode === 'standard';
     if (!this.eligible(d)) {
@@ -555,6 +618,7 @@ export class Sim {
     if (p.t <= 0) this.finishPenalty(false);
   }
   finishPenalty(ok) {
+    this.blocks[this.pen.sid] = null;
     const p = this.pen; p.live = false; p.done = true; p.t = 1.8; p.ok = ok;
     if (ok) { this.goalTick[p.team] = this.tick; this.stats[p.sid].g++; if (p.so) this.so.g[p.team]++; else this.score[p.team]++; }
     this.ev('penend', { team: p.team, ok: ok ? 1 : 0 });

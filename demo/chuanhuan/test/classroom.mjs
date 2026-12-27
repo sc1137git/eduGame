@@ -794,3 +794,44 @@ test('舊主控未確認的停賽、結束課堂不能套用到下一輪或新�
   assert.match((await teacher.next('msg')).m, /場次已經變動/);
   assert.equal((await board()).rooms.length, 1);
 });
+
+test('主控與投影同步舉旗、分批回場、放下旗子和罰球進球', () => {
+  let changes = 0;
+  const school = new Classroom(() => { changes++; });
+  const r = school.create('', { ...DEFAULTS, mode: 'standard' }, true);
+  const board = () => school.scoreboard([]).rooms[0];
+  r.start();
+  const s = r.sim;
+  s.phase = 'play';
+  s.human.fill(true);
+  const locate = (id, z) => {
+    Object.assign(s.drones[id], { z, vx: 0, vy: 0, vz: 0 });
+    s.prev[id] = z;
+  };
+  locate(0, -1); locate(1, -1);
+  s.goalBy(s.drones[0]);
+  const check = (angle, pending) => {
+    assert.deepEqual(r.info().flags[0], { angle, pending });
+    assert.deepEqual(board().flags, r.info().flags);
+    assert.ok(!('names' in board()));
+  };
+  changes = 0;
+  r.step();
+  check(180, 2);
+  for (let n = 0; n < 44; n++) r.step();
+  check(90, 2);
+  locate(1, 0.4); r.step();
+  check(90, 1);
+  locate(0, 0.4); r.step();
+  check(0, 0);
+  r.step();
+  assert.equal(changes, 4);
+  s.startPenalty({ team: 0, so: false });
+  assert.equal(board().flags, undefined);
+  s.finishPenalty(true); r.step();
+  check(180, 0);
+  assert.ok(r.info().penalty);
+  assert.equal(board().pn.ok, 1);
+  for (let n = 0; n < 44; n++) r.step();
+  check(0, 0);
+});

@@ -1,4 +1,6 @@
 // 只處理紙上情境，課堂無須連網。官方連結供老師課前自行核對。
+import { quadSide } from './flight-science.js';
+
 const situations = [
   {
     name: '校慶操場', scene: '人群上空', title: '校慶人很多，能飛到大家頭上拍照嗎？',
@@ -8,7 +10,7 @@ const situations = [
     takeaway: '場地有人，先別飛。', mark: 'noCrowd',
   },
   {
-    name: '迷你空拍機', scene: '學校的 200 公克真機', title: '學校的無人機很輕，拿到操場就能自己飛嗎？',
+    name: '迷你空拍機', scene: '學校的 200 公克空拍機', title: '學校的空拍機很輕，拿到操場就能自己飛嗎？',
     hint: '想一想，機器屬於誰？操作的人合格嗎？',
     choices: ['請學校先確認資格和許可', '不到 250 公克就能飛'], correct: 0,
     explain: '學校的真機即使很輕，戶外開放空間飛行仍要註冊、標明號碼，並確認操作證。學校要先向民航局申請核准。',
@@ -53,8 +55,12 @@ function drawing(q) {
     <circle cx="120" cy="121" r="12" fill="white"/><path d="M120 113V121L126 125" stroke="#163853" stroke-width="3" fill="none"/>
     ${people}
     <g transform="translate(${ground ? '351 245' : '288 95'}) rotate(${ground ? '26' : '-7'})">
-      <use href="#ball" color="#ff7567" x="-55" y="-55" width="110" height="110"/>
-      ${ground ? '' : '<path d="M-20 62L-24 81M0 62V90M20 62L24 81" stroke="#7ddaf4" stroke-width="4" stroke-linecap="round"/>'}
+      ${q.mark === 'school' ? `<g transform="scale(.68)">${quadSide(0, 0)}
+        <rect x="-8" y="14" width="44" height="32" rx="8" fill="#112f47" stroke="#c5e0ee" stroke-width="3"/>
+        <circle cx="19" cy="30" r="10" fill="#4fc2db" stroke="#fff" stroke-width="2"/>
+        <path d="M-95 4L-99 46M-77 4V34M78 4V34M96 4L99 46" stroke="#7ddaf4" stroke-width="5" stroke-linecap="round"/>
+      </g>` : '<use href="#ball" color="#ff7567" x="-55" y="-55" width="110" height="110"/>'}
+      ${ground || q.mark === 'school' ? '' : '<path d="M-20 62L-24 81M0 62V90M20 62L24 81" stroke="#7ddaf4" stroke-width="4" stroke-linecap="round"/>'}
     </g>
     ${crowd ? '<path d="M260 153V193" stroke="#ffd15a" stroke-width="4" stroke-dasharray="6 5"/><path d="m248 184 12 13 12-13" stroke="#ffd15a" stroke-width="4" fill="none"/>' : ''}
     ${q.mark === 'school' ? '<rect x="341" y="104" width="118" height="41" rx="10" fill="#f9db79"/><text x="400" y="132" fill="#112f47" text-anchor="middle" font-size="21" font-weight="800">200 公克</text>' : ''}

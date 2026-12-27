@@ -120,7 +120,23 @@ async function science(p) {
     }
     assert.equal(images.size, 3);
     if (i === 0) assert.match(await p.innerText('#sciExplain'), /對角同向.*相鄰反向/);
-    if (i === 1) assert.match(await p.innerText('#sciExplain'), /向下.*向上/);
+    assert.equal(await p.isVisible('#sciWash'), i === 1);
+    if (i === 1) {
+      assert.match(await p.innerText('#sciExplain'), /向下.*向上/);
+      await p.click('#sciWash');
+      await p.click('#washPlay');
+      await p.waitForFunction(() => document.getElementById('washTime').value === '60');
+      assert.equal(await p.textContent('#washDrop'), '下降 37 公分');
+      for (const [x, expected] of [[10, '1.25 公尺'], [30, '1.50 公尺']]) {
+        await p.click('[data-cm="' + x + '"]');
+        assert.equal(await p.inputValue('#washTime'), '0');
+        await p.press('#washTime', 'End');
+        assert.equal(await p.textContent('#washHeight'), expected);
+      }
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#washLab', { state: 'hidden' });
+      assert.equal(await p.getAttribute('[data-step][aria-pressed=true]', 'data-step'), '1');
+    }
     if (i === 2) assert.match(await p.innerText('#sciExplain'), /等速上升/);
     if (i === 3) assert.match(await p.innerText('#sciExplain'), /重力.*保持高度/);
   }
@@ -187,6 +203,12 @@ async function judging(p) {
   }
 }
 async function practice(p) {
+  const advanced = p.locator('#try details:has(#printAdvanced) > summary');
+  await advanced.click();
+  await p.click('#printAdvanced');
+  await p.waitForFunction(() => document.body.dataset.sheet === '進階練習　油門和裁判旗號');
+  assert.equal(await p.locator('#handoutPrint').count(), 0);
+  await advanced.click();
   assert.equal(await p.locator('#lessons button').count(), 5);
   for (const [i, expected] of [[/左搖桿/, /W/, /左側圓盤/], [/右搖桿/, /↑/, /右側圓盤/]].entries()) {
     await p.locator('#lessons button').nth(i).click();

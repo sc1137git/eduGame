@@ -22,6 +22,7 @@ const controls = {
       S && (!S.local || S.fromEntry || S.learn || S.train || S.cfg.manual) ? 'us' : set.layout;
   },
   get manual() { return !!S?.cfg.manual; },
+  get learn() { return !!S?.learn; },
 };
 const inp = new Input(controls), rum = new Rumble(set), snd = new Sound({ get volume() { return intro ? 0 : set.volume; } });
 let queueIntent = null, className = '';
@@ -187,7 +188,7 @@ inp.on('nav', (k) => {
   if (!L.length) return; if (i < 0) return focusPrimary(L); const r = a.getBoundingClientRect(), c = [r.left + r.width / 2, r.top + r.height / 2]; let best = null, bd = 1e9;
   for (const e of L) { if (e === a) continue; const q = e.getBoundingClientRect(), x = q.left + q.width / 2 - c[0], y = q.top + q.height / 2 - c[1]; const [f, s] = k === 'up' ? [-y, x] : k === 'down' ? [y, x] : k === 'left' ? [-x, y] : [x, y]; if (f < 6) continue; const d = f + Math.abs(s) * 2; if (d < bd) { bd = d; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); snd.blip(900); }
 });
-inp.on('menu', () => { if ($('confirmAction').open || S?.held) return; if (playing && !screen) { inp.reset(); back = []; $('pi').textContent = S.learn ? '任務已暫停，可以繼續或從頭練習。' : S.local ? '比賽已暫停。' : '連線比賽不會暫停，你的球機會停在原地。'; show('pause'); } else if (screen === 'pause') resume(); });
+inp.on('menu', () => { if ($('confirmAction').open || S?.held) return; if (playing && !screen) { inp.reset(); back = []; $('pi').textContent = S.learn ? '任務已暫停，可以繼續或從頭練習。' : S.cfg.manual ? '練習已暫停。鍵盤油門已歸零，繼續後用 W 慢慢加油門。手把請先確認左桿位置。' : S.local ? '比賽已暫停。' : '連線比賽不會暫停，你的球機會停在原地。'; show('pause'); } else if (screen === 'pause') resume(); });
 const resume = () => { back = []; show(''); if (!background && !S?.held && !S?.stale?.()) snd.crowd(0.05); };
 // 視角：畫面右上角按鈕、選單、手把 Y、鍵盤 V 都能換
 const VIEWS = { chase: ['跟隨球機', '跟在球機後面'], pilot: ['定點：球門後', '站在自家球門後方'], side: ['定點：場邊', '站在球場側邊'], fpv: ['第一人稱', '坐在球機裡'] };
@@ -196,7 +197,10 @@ const viewSeg = () => seg($('pv'), Object.entries(VIEWS).map(([k, v]) => [k, v[0
 const nextView = () => { if (!playing || screen || S?.learn || S?.held) return; const m = Object.keys(VIEWS); setView(m[(m.indexOf(view.mode) + 1) % m.length]); snd.blip(1000); };
 inp.on('view', nextView); $('vbtn').onclick = () => { $('vbtn').blur(); nextView(); };
 let turn = null; inp.on('turn', () => { const m = playing && !screen && !S.learn && !S.held && S.me(); if (m) { turn = wrap(m.yaw + Math.PI); snd.blip(880); } });
-function pilot() { const o = inp.read(); if (turn != null) { const m = S.me(), d = wrap(turn - m.yaw); if (Math.abs(d) < 0.12 || Math.abs(o.y) > 0.3) turn = null; else o.y = Math.max(-1, Math.min(1, -d * 2.2)); } return o; }
+function pilot() {
+  // 手動鍵盤油門會保留。倒數時不累加看不見的油門，開飛後才讀取第一筆輸入。
+  if (S?.cfg.manual && S.sim.phase === 'count') return { t: -1, y: 0, p: 0, r: 0, b: 0, g: inp.gear };
+  const o = inp.read(); if (turn != null) { const m = S.me(), d = wrap(turn - m.yaw); if (Math.abs(d) < 0.12 || Math.abs(o.y) > 0.3) turn = null; else o.y = Math.max(-1, Math.min(1, -d * 2.2)); } return o; }
 inp.on('gear', () => { if (S?.learn || S?.held) return; snd.blip(700 + inp.gear * 250); rum.pulse(40, 0, 0.4, { shape: 'flat' }); });
 inp.on('pad', () => { toast('手把已連接'); rum.pulse(120, 0.3, 0.5); hint(); }); inp.on('neutral', () => { turn = null; rum.clear(); S?.neutralize?.(); });
 inp.on('padoff', () => { toast('手把斷線了'); hint(); if (playing && !screen && S.local) inp.fire('menu'); });
@@ -697,7 +701,7 @@ function status() {
     $('learnNext').textContent = net.up ? '前往教室比賽' : '挑戰自己比賽';
   }
 }
-function roomRow(r, buttons, caption = '') {
+function roomRow(r, buttons, caption = '', signals = '') {
   const state = r.state === 'lobby' ? '等待中' : r.state === 'play' && r.held ? '集合中'
     : r.result ? stageName({ ...r.result, state: 'end' }) + '　' + scoreLine(r.result) : '比賽中 ' + r.score.join('：');
   const offline = r.slots.filter(c => c?.off).length;
@@ -705,7 +709,8 @@ function roomRow(r, buttons, caption = '') {
   const title = r.managed ? r.name : '第 ' + r.id + ' 場 · ' + r.name;
   return `<div class="room"><div><b>${esc(title)}</b><small>${optText(r.opt)}</small>
     <small>${online} 人／6${offline ? '（' + offline + ' 席重連中）' : ''}　${state}</small>
-    ${caption ? '<small class="roomNote">' + esc(caption) + '</small>' : ''}</div>
+    ${caption ? '<small class="roomNote">' + esc(caption) + '</small>' : ''}
+    ${signals ? '<small class="roomSignals">' + esc(signals) + '</small>' : ''}</div>
     <div class="act" data-id="${r.id}">${buttons}</div></div>`;
 }
 // 只替換有變動的資料或操作列。其他場學生報到時，不中斷正在按住的按鈕。
@@ -829,13 +834,13 @@ function event(e) {
       const mine = e.id === my;
       if (S.meta.d?.[e.id]?.[14] || (me && (e.id < 3 ? 0 : 1) !== mt)) break;
       if (!mine && rt > 0 && recallId === my) break;
-      referee('warn', 0, mine ? `${actor}，請退回己方半場！` : `${actor} 還沒回場`, {
+      referee('warn', 0, mine ? `${actor}，請回半場！` : `${actor} 還沒回場`, {
         recall: e.id, urgent: mine, say: mine || S.meta.h?.[e.id] || !me ? `${actor}，請退回己方半場` : false,
       });
       if (mine) { snd.whistle(); RECIPES.warn.play(rum); rum.touch([80, 50, 80]); }
       break; }
     case 'armed': if (e.id === my || (e.team === mt && S.opt.mode === 'standard')) { rum.pulse(60, 0, 0.6, { shape: 'flat' }); snd.blip(1568); } break;
-    case 'nogoal': if (e.id === my) { if (e.why !== 'role') referee('warn', 0, '沒回中線，不算分！', { urgent: true }); rum.pulse(260, 0.5, 0, { shape: 'flat' }); snd.tone('square', 180, 140, 0.3, 0.1); toast(e.why === 'role' ? '你是防守，穿環不算分。' : S.opt.mode === 'standard' ? '隊友還沒全部退回中線，這球不算。' : '要先退回中線，這球不算。'); } break;
+    case 'nogoal': if (e.id === my) { if (e.why !== 'role') referee('warn', 0, '還沒回到己方半場，不算分！', { urgent: true }); rum.pulse(260, 0.5, 0, { shape: 'flat' }); snd.tone('square', 180, 140, 0.3, 0.1); toast(e.why === 'role' ? '你是防守，穿環不算分。' : S.opt.mode === 'standard' ? '本隊還有球機沒回場，這球不算。' : '要先回到己方半場，這球不算。'); } break;
     case 'warn': if (e.id === my) { RECIPES.warn.play(rum); snd.beep(0); toast('不要停在自家球門裡，快出來！'); } break;
     case 'foul': {
       const outcome = isTimedMatch(S.opt) ? '本場只記錄犯規' : e.awarded ? TEAM_NAME[e.to] + '得到罰球' : TEAM_NAME[e.to] + '已達罰球上限';
@@ -843,7 +848,7 @@ function event(e) {
       feed(`${who(e.id, actor)} 犯規，${outcome}`); snd.whistle();
       if (e.id === my) {
         rum.pulse(300, 0.8, 0.4, { shape: 'flat' });
-        big('犯規！', e.why === 'ring' ? '停在自家球門裡太久' : '隊友還沒退回中線');
+        big('犯規！', e.why === 'ring' ? '停在自家球門裡太久' : '本隊還沒全部回過半場');
       }
       break;
     }
@@ -920,7 +925,7 @@ function hud(dt) {
       (f.pending ? (f.angle === 180 ? ' 進球，' : ' ') + f.pending + ' 台未回場' : ' 可進攻');
     status = me ? notice(flag, me.team) : m.flags.map(notice).join('　');
   }
-  if (S.cfg.manual && me) {
+  if (S.cfg.manual && me && m.p === 'play') {
     const percent = inp.source === 'kb' ? inp.keyThrottle : throttle(S.inp.t);
     status = '手動油門 ' + Math.round(percent * 100) + '%　水平平衡約 ' + Math.round(HOVER_THROTTLE * 100) + '%';
   } else if (me?.wash > 0.08 && m.p === 'play' && !flag?.pending) {
@@ -930,7 +935,7 @@ function hud(dt) {
   if (status) txt('flightStatus', status);
   for (const i of ['alt', 'arw', 'bot', 'msg', 'tr1']) $(i).hidden = !me; drawMap(me); if (!me) return;
   const std = S.opt.mode === 'standard', sc = !std || me.role === 0, tr = std ? !flag?.pending : me.armed, dir = attackDir(me.team); let t = '', c = '';
-  if (m.p === 'play') { if (me.ringT > 0.3) { t = '離開自家球門！'; c = 'bad'; } else if (!(m.d?.[me.id]?.[14] ?? me.armed)) { t = '退回自己的半場，才能再得分'; c = 'no'; } else if (std && !tr) { t = '等隊友回到自己的半場'; c = 'no'; } else if (sc) { t = free ? '穿過藍色球門環' : `可以進攻，穿過${me.team ? '紅' : '藍'}色球門`; c = 'go'; } else { t = `擋住對方前鋒 ${S.names[(1 - me.team) * 3]}`; c = 'go'; } } else if (m.p === 'pen') { t = me.id === m.pn.sid ? '你來罰球！10 秒內穿環' : me.id === m.pn.did ? '你來守門！' : '看隊友表現'; c = 'no'; } else if (m.p === 'pause') t = `下一局 ${Math.ceil(m.tm)} 秒後開始`;
+  if (m.p === 'play') { if (me.ringT > 0.3) { t = '離開自家球門！'; c = 'bad'; } else if (!(m.d?.[me.id]?.[14] ?? me.armed)) { t = '先退回自己的半場'; c = 'no'; } else if (std && !tr) { t = '等隊友回到己方半場'; c = 'no'; } else if (sc) { t = free ? '穿過藍色球門環' : `可以進攻，穿過${me.team ? '紅' : '藍'}色球門`; c = 'go'; } else { t = `擋住對方前鋒 ${S.names[(1 - me.team) * 3]}`; c = 'go'; } } else if (m.p === 'pen') { t = me.id === m.pn.sid ? '你來罰球！10 秒內穿環' : me.id === m.pn.did ? '你來守門！' : '看隊友表現'; c = 'no'; } else if (m.p === 'pause') t = `下一局 ${Math.ceil(m.tm)} 秒後開始`;
   if (m.p === 'play' && S.cfg.manual) {
     t = inp.source === 'kb' ? 'W 加油門，S 減油門，放開維持油門' : '左桿微推，回中不會定高';
     c = 'no';
@@ -951,10 +956,10 @@ function hudTrain(dt, m, me) {
   const g = S.cfg.rings.find((r) => !r.down), H = $('alt'), pc = (y) => (y / S.cfg.A.h) * 100 + '%'; let msg = '', c = 'go';
   if (g) { const inn = g.inner - BALL_R; H.children[0].style.bottom = pc(g.y - inn); H.children[0].style.height = pc(inn * 2); H.children[1].style.background = Math.abs(me.y - g.y) < inn ? 'var(--ok)' : 'var(--y)'; } H.children[1].style.bottom = H.children[2].style.bottom = pc(me.y); txtEl(H.children[2], me.y.toFixed(1) + ' m');
   let foe = null; if (!atk) for (const d of S.view) if (d.id > 2 && !d.bench && !S.sim.ai[d.id]?.done && !(d.stun > 0) && g && d.z < g.z + 0.3 && (!foe || d.z > foe.z)) foe = d;
-  if (m.p === 'play') { if (me.ringT > 0.3) { msg = '離開球門，站到前面擋'; c = 'bad'; } else if (atk) msg = !g ? '回到起點' : g.up < 0.98 ? '球門升起來了' : '穿過藍色球門'; else msg = foe ? `距離球門 ${Math.max(0, g.z - foe.z).toFixed(0)} 公尺，撞開它！` : '準備下一球'; } if (msg + c !== lm) { lm = msg + c; $('msg').textContent = msg; $('msg').className = c; } $('msg').hidden = !msg;
+  if (m.p === 'play') { if (me.ringT > 0.3) { msg = '離開球門，站到前面擋'; c = 'bad'; } else if (atk) msg = !g ? '回到起點' : g.up < 0.98 ? '球門升起來了' : local(me, g).n < -BALL_R ? '回到正面，再穿過藍環' : '從正面穿過藍環'; else msg = foe ? `距離球門 ${Math.max(0, g.z - foe.z).toFixed(0)} 公尺，撞開它！` : '準備下一球'; } if (msg + c !== lm) { lm = msg + c; $('msg').textContent = msg; $('msg').className = c; } $('msg').hidden = !msg;
   $('gr').textContent = '速度：' + GEARS[inp.gear].name; document.querySelectorAll('.bw').forEach((e) => { e.hidden = false; }); $('tb').hidden = false; $('bo').className = 'bw' + (me.boost >= 0.999 ? ' full' : ''); $('bo').firstChild.style.transform = `scaleX(${me.boost})`;
   const q = atk ? g : foe; let off = false; if (q) { const p = view.project(q.x, q.y, q.z); off = p.behind || Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.85; if (off) { const l = Math.hypot(p.x, p.y) || 1, x = p.x / l, y = -p.y / l, R = Math.min(innerWidth, innerHeight) * 0.3, el = $('arw').firstChild; el.style.left = x * R * 1.3 + 'px'; el.style.top = y * R * 0.8 + 'px'; el.innerHTML = `<span style="position:static;display:inline-block;transform:rotate(${Math.atan2(y, x)}rad)">➤</span><small>${atk ? '球門' : '來球'}</small>`; } } $('arw').hidden = !off;
-  if (!background && atk && g && set.aim && g.up > 0.98 && m.p === 'play' && !screen) { const a = local(me, g), s = Math.sin(g.yaw), co = Math.cos(g.yaw), v = -(me.vx * s + me.vz * co) * Math.sign(a.n), n = Math.abs(a.n); if (v > 0.2 && n < 5) { const k = n / v, f = local({ x: me.x + me.vx * k, y: me.y + me.vy * k, z: me.z + me.vz * k }, g); aimT -= dt; if (f.o < g.inner - BALL_R && aimT <= 0) { rum.pulse(45, 0, 0.45, { shape: 'flat' }); aimT = 0.09 + n * 0.08; } } else aimT = 0; }
+  if (!background && atk && g && set.aim && g.up > 0.98 && m.p === 'play' && !screen) { const a = local(me, g), s = Math.sin(g.yaw), co = Math.cos(g.yaw), v = -(me.vx * s + me.vz * co), n = a.n; if (v > 0.2 && n > 0 && n < 5) { const k = n / v, f = local({ x: me.x + me.vx * k, y: me.y + me.vy * k, z: me.z + me.vz * k }, g); aimT -= dt; if (f.o < g.inner - BALL_R && aimT <= 0) { rum.pulse(45, 0, 0.45, { shape: 'flat' }); aimT = 0.09 + n * 0.08; } } else aimT = 0; }
   const c2 = mc, W = 208, Hh = 416, k = Math.min(96 / S.cfg.A.hx, 196 / S.cfg.A.hz), X = (x) => W / 2 + x * k, Y = (z) => Hh / 2 + z * k; c2.clearRect(0, 0, W, Hh); c2.fillStyle = 'rgba(9,20,27,.72)'; c2.beginPath(); c2.roundRect(2, 2, W - 4, Hh - 4, 16); c2.fill(); for (const r of S.cfg.rings) { if (r.down) continue; const a = Math.cos(r.yaw) * (r.inner + 0.5) * k, b = -Math.sin(r.yaw) * (r.inner + 0.5) * k; c2.strokeStyle = r.team ? '#4bb0ff' : '#ff6d5d'; c2.lineWidth = 9; c2.beginPath(); c2.moveTo(X(r.x) - a, Y(r.z) - b); c2.lineTo(X(r.x) + a, Y(r.z) + b); c2.stroke(); }
   for (const d of S.view) { if (d.bench) continue; if (d.id) { c2.fillStyle = '#4bb0ff'; c2.fillRect(X(d.x) - 9, Y(d.z) - 9, 18, 18); } else { c2.save(); c2.translate(X(d.x), Y(d.z)); c2.rotate(-d.yaw); c2.fillStyle = '#ffd23e'; c2.beginPath(); c2.moveTo(0, -20); c2.lineTo(13, 13); c2.lineTo(-13, 13); c2.fill(); c2.restore(); } }
 }

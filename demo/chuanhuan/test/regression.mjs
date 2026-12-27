@@ -340,7 +340,7 @@ test('阻擋｜全隊尚未回場的前鋒沒有得分資格，被撞不算阻�
     place(g, 1, { z: -2, armed: returned })
     place(g, 0, { x: 0, y: RING.y, z: -RING.z + 0.65, vz: -4 })
     place(g, 4, { x: 0, y: RING.y, z: -RING.z + 0.45 })
-    g.step()
+    advance(g, 140)
     assert.equal(g.stats[4].s, Number(returned))
   }
 })
@@ -498,5 +498,58 @@ test('守門練習｜重用球機編號時，新來球從出生點開始，不�
     }
     assert.equal(shots, s.L.n)
     assert.equal(s.phase, 'end')
+  }
+})
+
+test('守門碰到後仍進球，只算進球，不重複報一次成功阻擋', () => {
+  for (const court of ['full', 'small']) for (const goal of ['std', 'easy']) for (const team of [0, 1]) {
+    const g = match('standard', { court, goal })
+    const { ring } = g.cfg
+    const dir = attackDir(team), goalkeeper = (1 - team) * 3 + 1
+    place(g, team * 3, { x: 0, y: ring.y, z: (ring.z - 0.4) * dir, vz: 3.5 * dir })
+    place(g, goalkeeper, { x: 0, y: ring.y, z: (ring.z - 0.16) * dir, vz: 1.2 * dir })
+    advance(g, 42)
+    assert.equal(g.score[team], 1)
+    assert.equal(g.stats[goalkeeper].s, 0)
+    assert.ok(!g.events.some(e => e.k === 'save'))
+  }
+})
+
+test('20 公分球被擠向牆或窄環，球機仍分開，不計假進球', () => {
+  const g = match('attack', { court: 'small' })
+  for (const d of g.drones) {
+    place(g, d.id, { x: 1.4 - 2 * BALL_R * d.id, y: 1, z: 0, yaw: 0 })
+    Object.assign(g.inputs[d.id], { r: 1, g: 2 })
+  }
+  advance(g, 200)
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) >= 2 * BALL_R - 0.0001
+  for (const a of g.drones) {
+    assert.ok(a.x <= g.cfg.A.hx - BALL_R)
+    for (const b of g.drones) if (a !== b) assert.ok(apart(a, b))
+  }
+  for (const court of ['small', 'full']) {
+    const s = match('standard', { court, goal: 'std' })
+    const { inner, ring } = s.cfg
+    const a = place(s, 0, { x: inner - BALL_R, y: ring.y, z: -ring.z })
+    const b = place(s, 4, { x: inner - 3 * BALL_R, y: ring.y, z: -ring.z, vx: 6 })
+    advance(s, 1)
+    assert.ok(apart(a, b))
+    assert.deepEqual(s.score, [0, 0])
+  }
+})
+
+test('十個攻守專項均要由正面整球穿過，球心恰好停在環面仍能繼續', () => {
+  for (const mode of ['atk', 'def']) for (let lv = 0; lv < 5; lv++) {
+    const t = new Train({ mode, lv })
+    t.start()
+    const g = t.cfg.rings[0], d = t.drones[mode === 'atk' ? 0 : 3]
+    g.up = 1
+    const pass = n => {
+      const depth = n * (mode === 'atk' ? -1 : 1)
+      Object.assign(d, { y: g.y, x: g.x + Math.sin(g.yaw) * depth, z: g.z + Math.cos(g.yaw) * depth })
+      return t.through(d, g)
+    }
+    assert.deepEqual([0.13, 0, -0.13, -0.06, 0, 0.04, 0.099, 0.10, 0.12].map(pass),
+      [false, false, false, false, false, false, false, true, false])
   }
 })

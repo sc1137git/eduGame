@@ -31,6 +31,14 @@ export function formatClock(seconds) {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
 export const modeName = opt => (opt.mode === 'standard' ? '標準攻守' : '全攻擊球') + (opt.court === 'small' ? ' · 小場' : '') + (opt.timed ? ' · 到點收場' : '');
+// 主控與記分板共用。罰球結束垂旗時不提示其他球員發動進攻。
+export function flagLabel(f, team, penalty = false) {
+  const side = team ? '藍' : '紅';
+  if (f.angle === 180) return side + ' 180° 進球';
+  if (penalty) return side + ' 0° 等待';
+  if (f.pending) return side + ' 90° 待回 ' + f.pending + ' 台';
+  return side + ' 0° 可進攻';
+}
 export const stageName = r => {
   if (r.state === 'lobby') return '等待開賽';
   if (r.state === 'end') return r.w === 0 ? '紅隊獲勝' : r.w === 1 ? '藍隊獲勝' : '平手';

@@ -118,6 +118,7 @@ kbd{display:inline-block;text-align:center;font-size:18px;line-height:1.25;font-
 #rn:empty{display:none}
 #ro,.room b{overflow-wrap:anywhere}
 .room .roomNote{color:var(--ok)}
+.room .roomSignals{color:var(--y);font-weight:700;text-wrap:balance}
 #confirmAction{color:var(--tx);width:min(92%,460px);padding:24px;border-radius:16px;border:1px solid var(--line);background:var(--pan)}
 #confirmAction::backdrop{background:#030d17d9}
 #confirmAction p{font-size:18px;color:#ccdfeb;margin:10px 0 24px}
@@ -488,8 +489,15 @@ kbd{display:inline-block;text-align:center;font-size:18px;line-height:1.25;font-
   #hud:has(#flightStatus:not([hidden])) #refc span{font-size:15px}
 }
 @media(min-width:480px) and (max-height:500px) {
-  #hud:has(#flightStatus:not([hidden])) #refc{top:65px;max-width:calc(50vw - 62px);font-size:13px}
-  #flightStatus{top:112px;max-width:64vw;font-size:13px;bottom:auto;padding:4px 8px}
+  /* 長姓名仍保留在右欄。左欄的兩行指引與回場台數、油門上下分開。 */
+  #hud:has(#flightStatus:not([hidden])) #refc{top:64px;right:8px;max-width:calc(50vw - 12px);padding:5px 9px;font-size:13px;overflow-wrap:anywhere}
+  #hud:has(#flightStatus:not([hidden])) #refc span{font-size:14px}
+  #msg{top:64px;max-width:calc(50vw - 12px);font-size:14px;line-height:16px;padding:2px 7px}
+  #flightStatus{top:104px;left:8px;transform:none;max-width:calc(50vw - 12px);font-size:13px;bottom:auto;padding:4px 6px}
+  #big{top:48%;font-size:clamp(30px,6vw,46px)}
+}
+@media(max-width:475px) {
+  #hud.learning.tc #lessonTarget.goHome #targetName{top:auto;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%)}
 }
 @media(max-width:479px) {
   #flightStatus{max-width:94vw;font-size:13px;padding:5px 8px}

@@ -10,7 +10,7 @@ const lessons = [
       ['看槳葉', '每支螺旋槳都有槳葉。圖中一支槳有兩片槳葉，兩片一起轉。'],
       ['看轉向', '右下角的丁和甲同向。圖中對角同向，相鄰反向。穩定懸停時，兩對槳扭轉機身的作用互相抵消。'],
     ],
-    game: '今天只用模擬器。遊戲裡球形的保護籠，包住了馬達和螺旋槳。',
+    game: '今天只用模擬器。球形保護籠直徑 20 公分，包住馬達和螺旋槳。',
   },
   {
     name: '看氣流', prompt: '槳把空氣往下推。空氣會把球機往哪裡推？',
@@ -107,7 +107,7 @@ function top(scene, seen) {
 }
 
 // 側面簡圖，遠近兩組槳在投影中重疊。黃色尖端為機頭。
-function side(x, y, angle = 0) {
+export function quadSide(x, y, angle = 0) {
   return `<g transform="translate(${x} ${y}) rotate(${angle * 180 / Math.PI})">
     <path d="M-32 0-47 28H-57M35 0 50 28H60" stroke="#b9d7e7" stroke-width="6"/>
     <path d="M-88-19 -80-1H80L88-19" stroke="#487897" stroke-width="13"/>
@@ -127,7 +127,7 @@ function side(x, y, angle = 0) {
 
 function flow(scene) {
   const air = scene !== 1, push = scene !== 0;
-  return `${side(294, 147)}
+  return `${quadSide(294, 147)}
     ${push ? arrow(294, 147, 294, 25, mint) + txt(325, 65, '總推力', mint, 24, 'start') : ''}
     ${air ? [-1, 1].map(sign => `<g transform="translate(${294 + sign * 99} 0)">
       <path class="sci-air" d="M-22 164V224M0 164V244M22 164V224" stroke="${blue}" stroke-width="5" stroke-dasharray="10 11"/>
@@ -161,7 +161,7 @@ function balance({ up, gravity }) {
 function forces(tilt, scene, seen) {
   const m = forceModel(tilt, scene), x = seen ? 200 : 294, y = 158, scale = 94;
   const tipX = x + m.forward * scale, tipY = y - m.up * scale;
-  return `${side(x, y, m.angle)}
+  return `${quadSide(x, y, m.angle)}
     ${m.angle ? `<path d="M${x} ${y}V${tipY}H${tipX}" stroke="${mint}" stroke-width="3" stroke-dasharray="6 6"/>
       ${txt(x - 9, tipY - 14, '向上', mint, 23, 'end')}${txt((x + tipX) / 2, tipY - 14, '向前', mint, 23)}` : ''}
     ${arrow(x, y, tipX, tipY, mint)}
@@ -209,7 +209,23 @@ export function mountScience(root) {
         </div>
       </div>
     </div>
-    <p id="sciGame"></p>`;
+    <div class="sci-footer"><p id="sciGame"></p><button class="btn outline" type="button" id="sciWash" hidden>比較下洗</button></div>
+    <dialog id="washLab" aria-labelledby="washHeading">
+      <div class="washHead"><h2 id="washHeading">移到旁邊，還會下降嗎？</h2><button id="washClose" type="button">關閉</button></div>
+      <div class="experiment">
+        <div id="washScene"></div>
+        <div>
+          <p class="washQuestion">藍球從哪裡開始？</p>
+          <div role="group" aria-label="與紅球相隔的水平距離">
+            <button type="button" data-cm="0">正下方</button><button type="button" data-cm="10">偏 10 公分</button><button type="button" data-cm="30">偏 30 公分</button>
+          </div>
+          <p id="washResult" aria-live="polite"></p>
+          <div class="washScrub"><input id="washTime" type="range" min="0" value="0" aria-label="觀察時間"><output id="washElapsed" for="washTime"></output></div>
+          <button type="button" id="washPlay">觀察 1 秒</button>
+        </div>
+      </div>
+      <footer>紅球的槳向下吹出氣流，這叫「下洗」。遊戲數字不能當成真機安全距離。</footer>
+    </dialog>`;
   const get = id => root.querySelector('#' + id);
   const steps = [...root.querySelectorAll('[data-step]')], guesses = [...root.querySelectorAll('[data-guess]')];
   const reveal = get('sciReveal'), next = get('sciNext'), scenes = get('sciScenes');
@@ -238,6 +254,7 @@ export function mountScience(root) {
     reveal.textContent = '直接看結果';
     next.textContent = i === lessons.length - 1 ? '回第一段' : '下一題';
     scenes.textContent = '請全班先舉手，再選一個答案。';
+    get('sciWash').hidden = i !== 1;
     get('sciGame').innerHTML = `<strong>模擬器小提醒</strong>${item.game}`;
     show(item.initial);
     if (event?.detail === 0) guesses[0].focus();

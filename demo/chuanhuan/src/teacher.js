@@ -1,4 +1,5 @@
-import { printSheet, worksheet, teamCards } from './lesson-print.js';
+import { printSheet, worksheet, teamCards, advancedSheet } from './lesson-print.js';
+import { mountDownwash } from './downwash.js';
 import { mountScience } from './flight-science.js';
 import { mountSafety } from './flight-safety.js';
 import { mountLeague } from './round-robin.js';
@@ -26,6 +27,7 @@ else $('scoreboard').removeAttribute('href');
 $('print').onclick = () => window.print();
 $('printMission').onclick = () => printSheet(worksheet);
 $('printTeams').onclick = () => printSheet(teamCards);
+$('printAdvanced').onclick = () => printSheet(advancedSheet);
 
 const movie = $('movie');
 // 前兩關用獨立短片，讓快轉、重播與全螢幕播放都停在第一堂的範圍。
@@ -60,6 +62,7 @@ movie.onerror = () => { $('movieError').hidden = false; };
 
 // 研習計時只影響這一頁。投影和教案共享同一段與倒數。
 mountScience($('science'));
+mountDownwash($('science'));
 mountSafety($('safety'));
 mountLeague($('league'));
 const tabs = [...document.querySelectorAll('.tabs [role=tab]')];

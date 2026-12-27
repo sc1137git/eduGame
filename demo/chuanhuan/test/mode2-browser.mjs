@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'],
 });
 const errors = [];
-const sizes = [[1152, 648], [360, 740], [740, 360], [1024, 600], [640, 480], [320, 568], [1366, 768]];
+const sizes = [[1152, 648], [360, 740], [740, 360], [1024, 600], [640, 480], [375, 560], [480, 320], [560, 320], [640, 360], [320, 568], [1366, 768]];
 
 async function hud(p, items) {
   for (const [width, height] of sizes) {
@@ -62,6 +62,12 @@ try {
   assert.equal(await p.getAttribute('#manualFilm', 'href'), '/advanced.mp4');
   assert.match(await p.getAttribute('#manualPad svg', 'aria-label'), /左搖桿 ↑，右搖桿 回中/);
   await p.click('#manualLaunch');
+  await p.waitForFunction(() => window.__game.S?.meta.p === 'count');
+  await p.keyboard.down('w');
+  await p.waitForFunction(() => window.__game.S.meta.tm <= 1.3);
+  assert.equal(await p.evaluate(() => window.__game.inp.keyThrottle), 0);
+  assert.equal(await p.isVisible('#flightStatus'), false);
+  await p.keyboard.up('w');
   await p.waitForFunction(() => window.__game.S?.meta.p === 'play');
   assert.deepEqual(await p.evaluate(() => {
     const { S, view, inp } = window.__game;
@@ -106,6 +112,30 @@ try {
   assert.equal(await p.evaluate(() => window.__game.inp.set.manual), false);
   console.log('進階油門、無網無門、模擬手把、鍵盤、觸控微調和離開保護通過。');
 
+  await p.tap('#entryLearn');
+  for (const [lv, key] of ['w', 'ArrowUp'].entries()) {
+    await p.click('#learnList [data-level="' + lv + '"]');
+    await p.click('#learnStart');
+    await p.waitForSelector('#missionCoach');
+    if (!lv) {
+      await p.evaluate(() => { navigator.getGamepads()[0].axes[1] = -0.3; });
+      await p.waitForFunction(() => window.__game.inp.source === 'pad' && window.__game.S.me().y > 0.15);
+      await p.evaluate(() => { navigator.getGamepads()[0].axes[1] = 0; });
+    }
+    await p.keyboard.down(key);
+    await p.waitForFunction(lv => lv ? window.__game.S.me().z < -1.7 : window.__game.S.me().y > 2.33, lv);
+    await p.keyboard.up(key);
+    await p.waitForFunction(() => {
+      const { view, S } = window.__game, d = S.me();
+      const y = (1 - view.project(d.x, d.y, d.z).y) * innerHeight / 2;
+      return y >= document.getElementById('missionCoach').getBoundingClientRect().bottom + 14 && y < innerHeight;
+    });
+    await p.click('#mbtn');
+    await p.click('#bQt');
+    await p.waitForSelector('#learnStart');
+  }
+  await p.goto(url + '/student');
+  await p.waitForSelector('#entryAI');
   await p.click('#entryAI');
   await p.waitForFunction(() => window.__game.S?.meta.p === 'play');
   assert.deepEqual(await p.evaluate(() => {
@@ -115,6 +145,7 @@ try {
   await p.evaluate(() => {
     const { sim } = window.__game.S;
     sim.human.fill(true);
+    window.__game.S.names[1] = '一二三四五六七八九十';
     for (const d of sim.drones) {
       Object.assign(d, { y: 1.1, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, x: (d.id % 3 - 1) * 0.6,
         z: [-1, -1, 1, -2.6, -2.6, -2.6][d.id] });
@@ -131,12 +162,22 @@ try {
   await hud(p, ['sc', 'flightStatus', 'msg', 'vbtn', 'mbtn']);
   await p.waitForFunction(() => document.getElementById('refc').classList.contains('on') &&
     document.getElementById('rft').textContent.includes('還沒回場'));
-  await p.evaluate(() => { window.__game.S.sim.drones[1].z = 0.6; });
+  await p.evaluate(() => {
+    const ref = document.getElementById('refc');
+    ref.style.transition = 'none';
+    ref.style.translate = '0 0';
+    window.__game.S.paused = true;
+  });
+  await hud(p, ['sc', 'flightStatus', 'msg', 'vbtn', 'mbtn', 'refc']);
+  await p.evaluate(() => {
+    window.__game.S.paused = false;
+    window.__game.S.sim.drones[1].z = 0.6;
+  });
   await notice(0, '可進攻');
   assert.equal(await p.evaluate(() => document.getElementById('refc').classList.contains('on')), false);
   await stop(p);
   assert.deepEqual(errors, []);
-  console.log('學生入口 3 對 3 練習，隊友未回場、個別警告、三種旗號與七種視窗尺寸通過。');
+  console.log('學生入口 3 對 3 練習，隊友未回場、個別警告、三種旗號與十一種視窗尺寸通過。');
 } finally {
   await browser.close();
   await server.close();

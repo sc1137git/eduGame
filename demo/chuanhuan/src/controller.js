@@ -1,7 +1,7 @@
 // 老師主控只發命令，座位、權限、比分和計時以伺服器為準。
 import { actionScope } from './class-actions.js';
 import { leagueCSV, roundRobin } from './round-robin-model.js';
-import { drawQR, studentUrls, localStudentUrl, downloadResults } from './class-kit.js';
+import { drawQR, flagLabel, studentUrls, localStudentUrl, downloadResults } from './class-kit.js';
 
 const $ = id => document.getElementById(id);
 const seated = r => r.slots.filter(c => c && !c.off);
@@ -381,18 +381,19 @@ export function installController({ net, watch, toast, optForm, optText, roomRow
     updateList($('hr'), rooms.map(r => {
       const playing = r.state === 'play';
       const empty = !seated(r).length;
+      const activeNote = playing && `${seated(r).length} 人 · ${6 - seated(r).length} 台電腦`;
+      const signals = playing && r.flags?.map((f, i) => flagLabel(f, i, r.penalty)).join('　');
       const demo = !held && !live && !online && !lost && !waiting.length && !r.slots.some(Boolean);
       const primary = playing ? '<button data-a="stop">停賽</button>'
         : demo ? '<button data-a="demo">AI 示範</button>'
         : `<button data-a="start" ${held || waiting.length || empty ? 'disabled' : ''}>${r.state === 'end' ? '重賽' : '開始'}</button>`;
       if (league) return roomRow(r,
         '<button data-a="watch" ' + (r.state === 'lobby' ? 'disabled' : '') + '>觀戰</button>',
-        r.state === 'end' ? '已記分' : empty ? '全場電腦代打' : '已準備 ' + ready(r) + '／' + seated(r).length + ' 人');
+        activeNote || (r.state === 'end' ? '已記分' : empty ? '全場電腦代打' : '已準備 ' + ready(r) + '／' + seated(r).length + ' 人'), signals);
       const actions = primary +
         `<button data-a="watch" ${r.state === 'lobby' ? 'disabled' : ''}>觀戰</button><button class="txt" data-a="close">${closing === actionScope([r], 'close', r.id) ? '再按一次關閉' : '關閉'}</button>`;
-      const caption = playing ? `${seated(r).length} 人 · ${6 - seated(r).length} 台電腦`
-        : `${r.managed ? '老師管理' : '學生自建'}${seated(r).length && r.managed ? ' · 已準備 ' + ready(r) + ' / ' + seated(r).length : ''}`;
-      return roomRow(r, actions, caption);
+      const caption = activeNote || `${r.managed ? '老師管理' : '學生自建'}${seated(r).length && r.managed ? ' · 已準備 ' + ready(r) + ' / ' + seated(r).length : ''}`;
+      return roomRow(r, actions, caption, signals);
     }).join(''));
   }
   $('hPlayers').oninput = $('hNames').oninput = estimate;

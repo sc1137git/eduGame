@@ -50,10 +50,19 @@ export class Room {
     };
   }
 
+  // 比賽旗號直接取自模擬，不另設倒數。罰球只在進球後短暫舉旗、放下。
+  flags() {
+    const s = this.sim;
+    if (s?.opt.mode !== 'standard') return;
+    if (s.phase === 'play' || s.phase === 'pen' && s.pen?.ok) return s.signals();
+  }
+
   info() {
+    const flags = this.flags();
     return {
       id: this.id, uid: this.uid, name: this.name, opt: this.opt, state: this.state, game: this.game,
       managed: this.managed, held: this.held, assignment: this.assignment,
+      ...(flags && { flags, penalty: this.sim.phase === 'pen' }),
       ...(this.match && { match: this.match }),
       names: this.state === 'play' ? this.driverNames() : this.slots.map((c, i) => c?.name || BOTS[i]),
       slots: this.slots.map(c => c ? { n: c.name, off: c.off ? 1 : 0, ready: !!c.ready } : 0),
@@ -229,6 +238,7 @@ export class Room {
     this.participants = [];
     this.drivers = [];
     this.ev = [];
+    this.lastFlags = undefined;
     this.sim = new Sim(this.opt);
     this.sim.start();
     this.slots.forEach((c, i) => {
@@ -301,11 +311,26 @@ export class Room {
     });
     const [red, blue] = s.score;
     s.step();
-    if (red !== s.score[0] || blue !== s.score[1]) this.onChange();
+    // 只在角度或待回台數變動時通知大廳，包含最後一台回場的 0°。
+    const flags = this.flags();
+    if (red !== s.score[0] || blue !== s.score[1] || !!flags !== !!this.lastFlags ||
+        flags?.some((f, i) => f.angle !== this.lastFlags[i].angle || f.pending !== this.lastFlags[i].pending)) {
+      this.onChange();
+    }
+    this.lastFlags = flags;
     // 同一快照可能合併兩幀，交接前的播報仍屬於當時的操控者。
     for (const e of s.events) {
       if (['goal', 'save', 'foul', 'stun', 'recall'].includes(e.k)) {
-        e.name = this.drivers[e.id].row.n;
+        const driver = this.drivers[e.id];
+        const original = e.k === 'save' && typeof e.player === 'boolean' && e.player !== s.human[e.id]
+          ? this.rows[2 * e.id + (e.player ? 0 : 1)] : null;
+        if (original) {
+          // 阻擋要等來球停下才確認。代打期間收到的這一分歸還碰球者。
+          original.s++;
+          driver.at.s++;
+        }
+        delete e.player;
+        e.name = (original || driver.row).n;
         if (e.k === 'stun') e.byName = this.drivers[e.by].row.n;
       }
       this.ev.push(e);

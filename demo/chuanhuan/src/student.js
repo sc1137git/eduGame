@@ -158,6 +158,7 @@ export function studentGuide({ store, name, classAlias = () => false, start, con
       target.style.top = (1 - pos.y) * 50 + '%';
       target.classList.toggle('labelLeft', i !== 4 && pos.x > 0.16);
       target.classList.toggle('labelBelow', i === 4);
+      target.classList.toggle('goHome', i === 3 && !!g.stage);
       setText('targetName', g.label);
     }
     const marker = $('lessonMe');

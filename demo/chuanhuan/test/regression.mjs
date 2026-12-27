@@ -37,7 +37,7 @@ test('正常對照｜兩模式、兩門徑、雙方各檢查完整穿越、折�
             z: dir * (RING.z + (path === 'reverse' ? 0.35 : -0.05)),
             vz: dir * (path === 'reverse' ? -4 : 4)
           })
-          advance(game, 3)
+          advance(game, 2)
           assert.equal(game.score[team], 0)
           if (path === 'partial') d.vz = -dir * 4
           advance(game, 18)
@@ -50,12 +50,12 @@ test('正常對照｜兩模式、兩門徑、雙方各檢查完整穿越、折�
 
 test('正常對照｜標準模式防守穿環不算分，未回場的前鋒搶攻會判罰', () => {
   const game = match()
-  place(game, 1, { x: 0, y: 3, z: -5.45, vz: -3 })
+  place(game, 1, { x: 0, y: RING.y, z: -RING.z + 0.15, vz: -3 })
   advance(game, 7)
   assert.deepEqual(game.score, [0, 0])
   assert.ok(game.events.some(e => e.k === 'nogoal' && e.why === 'role'))
   const next = match()
-  place(next, 0, { x: 0, y: 3, z: -5.45, vz: -3, armed: false })
+  place(next, 0, { x: 0, y: RING.y, z: -RING.z + 0.15, vz: -3, armed: false })
   advance(next, 7)
   assert.deepEqual(next.pens, [0, 1])
   assert.deepEqual(next.score, [0, 0])
@@ -75,7 +75,7 @@ test('罰球｜四台未獲指定的球機要留在地面', () => {
 
 test('回場｜同幀中先回中線、後整顆穿過球門，應得分而無犯規', () => {
   const game = match()
-  const f = place(game, 0, { y: 3, z: -5.45, vz: -3 })
+  const f = place(game, 0, { y: RING.y, z: -RING.z + 0.15, vz: -3 })
   const m = place(game, 1, { x: 1, y: 2, z: -0.24, vz: 3, armed: false })
   advance(game, 5)
   const f0 = f.z, m0 = m.z
@@ -91,7 +91,7 @@ test('堵門｜離開十秒後重新堵門，應按相同門檻再判罰', () =>
   const d = place(game, 1, { x: 0, y: RING.y, z: RING.z })
   advance(game, 90)
   assert.equal(game.stats[1].f, 1)
-  d.z = 4
+  d.z = RING.z - 0.7
   advance(game, 600)
   d.z = RING.z
   advance(game, 90)
@@ -102,8 +102,8 @@ test('終場｜哨響後的碰撞不可再增加阻擋次數', () => {
   const game = match('attack')
   game.score = [1, 0]
   game.time = DT
-  place(game, 0, { y: 3, z: -4.05, vz: -4 })
-  place(game, 4, { x: 0, y: 3, z: -4.54 })
+  place(game, 0, { y: RING.y, z: -RING.z + 0.65, vz: -4 })
+  place(game, 4, { x: 0, y: RING.y, z: -RING.z + 0.44 })
   game.step()
   assert.equal(game.phase, 'end')
   const finalSaves = game.snapshot().s[4].s
@@ -156,7 +156,7 @@ test('黃金球｜同幀內較早完整通過者應獲勝，交換隊色後結�
       const dir = attackDir(team)
       place(game, team * 3, {
         y: RING.y,
-        z: dir * (team === first ? 5.46 : 5.45),
+        z: dir * (RING.z - (team === first ? 0.14 : 0.15)),
         vz: dir * 3
       })
     }
@@ -174,7 +174,7 @@ test('黃金球｜完全同時進球各得一分，保持平手繼續', () => {
   game.endRegular()
   for (const team of [0, 1]) {
     const dir = attackDir(team)
-    place(game, team * 3, { y: 3, z: dir * 5.45, vz: dir * 3 })
+    place(game, team * 3, { y: RING.y, z: dir * (RING.z - 0.15), vz: dir * 3 })
   }
   advance(game, 6)
   assert.equal(game.phase, 'play')
@@ -183,7 +183,7 @@ test('黃金球｜完全同時進球各得一分，保持平手繼續', () => {
 
 test('回場｜同一幀若進球先、回場後，搶攻仍判犯規', () => {
   const game = match()
-  place(game, 0, { y: 3, z: -5.45, vz: -3 })
+  place(game, 0, { y: RING.y, z: -RING.z + 0.15, vz: -3 })
   place(game, 1, { x: 1, y: 2, z: -0.27, vz: 3, armed: false })
   advance(game, 6)
   assert.equal(game.drones[1].armed, true)
@@ -225,7 +225,7 @@ test('練習｜只進半顆就折返或碰到門面退回，都不計分', () =>
   const g = t.cfg.rings[0], p = t.drones[0]
   g.up = 1
   p.y = g.y
-  for (const n of [0.3, 0.1, 0, -0.1, 0, 0.1, 0.3, 0, 0, 0.3]) {
+  for (const n of [0.3, 0.05, 0, -0.05, 0, 0.05, 0.3, 0, 0, 0.3]) {
     p.z = g.z + n
     assert.equal(t.through(p, g), false)
   }
@@ -245,7 +245,7 @@ test('網路預測｜罰球旁觀者不送操作、背景不累積音效、結�
   frame(128, true)
   assert.equal(s.events.length, 0)
   s.update(0.1, () => ({ ...emptyInput(), t: 1 }))
-  assert.equal(s.me().y, 0.2)
+  assert.equal(s.me().y, BALL_R)
   assert.equal(sent.length, 0)
   s.snap({ game: 'B', k: 130 })
   assert.equal(s.meta.k, 128)
@@ -278,9 +278,9 @@ test('進球｜從門後退出半顆就折返不算，先整顆退回才可再�
         game.drones[game.pen.did].x = 2
       }
       const id = team * 3, dir = attackDir(team)
-      const d = place(game, id, { x: 0, z: 6.2 * dir, y: 3 })
+      const d = place(game, id, { x: 0, z: (RING.z + 0.5) * dir, y: RING.y })
       game.inputs[id].p = -1
-      advance(game, full ? 45 : 30)
+      advance(game, full ? 45 : 31)
       game.inputs[id].p = 1
       let closest = Infinity
       for (let n = 0; n < 120; n++) {
@@ -338,8 +338,8 @@ test('阻擋｜全隊尚未回場的前鋒沒有得分資格，被撞不算阻�
   for (const returned of [true, false]) {
     const g = match()
     place(g, 1, { z: -2, armed: returned })
-    place(g, 0, { x: 0, y: 3, z: -4.1, vz: -4 })
-    place(g, 4, { x: 0, y: 3, z: -4.5 })
+    place(g, 0, { x: 0, y: RING.y, z: -RING.z + 0.65, vz: -4 })
+    place(g, 4, { x: 0, y: RING.y, z: -RING.z + 0.45 })
     g.step()
     assert.equal(g.stats[4].s, Number(returned))
   }
@@ -349,8 +349,8 @@ test('罰球｜裁判移出堵門者不會撞停主罰者或獎勵阻擋', () =>
   const g = match()
   g.startPenalty({ team: 0, so: false })
   advance(g, 156)
-  place(g, 4, { x: 0, y: 3, z: -5.5 })
-  place(g, 0, { x: 0, y: 3, z: -4.8 })
+  place(g, 4, { x: 0, y: RING.y, z: -RING.z })
+  place(g, 0, { x: 0, y: RING.y, z: -RING.z + 0.5 })
   advance(g, 100)
   assert.ok(g.events.some(e => e.k === 'pushed'))
   assert.ok(!g.events.some(e => e.k === 'hit'))
@@ -361,7 +361,7 @@ test('衝刺｜等速對撞只彈開，單方衝刺仍能撞停對方', () => {
   for (const both of [true, false]) {
     const g = match('attack')
     for (const i of [0, 3]) {
-      place(g, i, { y: 3, z: i === 0 ? 1 : -1 })
+      place(g, i, { y: RING.y, z: i === 0 ? 1 : -1 })
       g.inputs[i] = { ...emptyInput(), p: 1, b: Number(both || i === 0) }
     }
     advance(g, 40)
@@ -376,7 +376,7 @@ test('同時跨線｜先確認回場，黃金球不因隊友同時過線而漏�
     const g = match(mode)
     if (mode === 'attack') g.endRegular()
     const id = team * 3, dir = attackDir(team)
-    place(g, id, { x: 0, y: 3, z: dir * 4.2, vz: dir * 3 })
+    place(g, id, { x: 0, y: RING.y, z: dir * (RING.z + BALL_R - 1.5), vz: dir * 3 })
     place(g, id + 1, { x: 1, y: 2, z: dir * 1.5, vz: -dir * 3, armed: mode === 'attack' })
     advance(g, 45)
     assert.equal(g.score[team], 1)
@@ -388,16 +388,16 @@ test('同時跨線｜先確認回場，黃金球不因隊友同時過線而漏�
 
 test('阻擋｜從背後推對方進門，正式賽與守門練習都不能記阻擋', () => {
   const g = match()
-  place(g, 0, { x: 0, y: 3, z: -5.45, vz: -2 })
-  place(g, 4, { x: 0, y: 3, z: -5.01, vz: -4 })
+  place(g, 0, { x: 0, y: RING.y, z: -RING.z + 0.05, vz: -2 })
+  place(g, 4, { x: 0, y: RING.y, z: -RING.z + 0.27, vz: -4 })
   advance(g, 10)
   assert.deepEqual(g.score, [1, 0])
   assert.equal(g.stats[4].s, 0)
   const t = new Train({ mode: 'def', lv: 0 })
   t.start()
   for (let i = 0; i < 300 && !t.shots; i++) t.step()
-  Object.assign(t.drones[0], { x: 0, y: 3, z: 10.32, vz: 4.2 })
-  Object.assign(t.drones[3], { x: 0, y: 3, z: 10.74, vz: 2 })
+  Object.assign(t.drones[0], { x: 0, y: RING.y, z: RING.z - 0.35, vz: 4.2 })
+  Object.assign(t.drones[3], { x: 0, y: RING.y, z: RING.z - 0.13, vz: 2 })
   t.ai[3].ox = t.ai[3].oy = 0
   advance(t, 13)
   assert.ok(t.events.some(e => e.k === 'hit'))
@@ -407,17 +407,17 @@ test('阻擋｜從背後推對方進門，正式賽與守門練習都不能記�
 
 test('邊界｜兩台球機相撞不能把球體擠出場外', () => {
   const g = match('attack')
-  place(g, 0, { x: ARENA.hx - BALL_R, z: 2, y: 3 })
-  place(g, 1, { x: ARENA.hx - 3 * BALL_R, z: 2, y: 3, vx: 4 })
+  place(g, 0, { x: ARENA.hx - BALL_R, z: 2, y: RING.y })
+  place(g, 1, { x: ARENA.hx - 3 * BALL_R, z: 2, y: RING.y, vx: 4 })
   g.step()
   assert.ok(g.drones[0].x <= ARENA.hx - BALL_R)
 })
 
 test('時間｜堵門冷卻剛好兩秒後，再堵滿 1.5 秒會再度判罰', () => {
   const g = match()
-  const d = place(g, 1, { x: 0, y: 3, z: RING.z })
+  const d = place(g, 1, { x: 0, y: RING.y, z: RING.z })
   advance(g, 90)
-  d.z = 4
+  d.z = RING.z - 0.7
   advance(g, 120)
   assert.equal(d.ringT, 0)
   d.z = RING.z
@@ -470,8 +470,8 @@ test('阻擋｜從門後撞上整顆穿過球門的攻擊球只記進球', () =>
       g.startPenalty({ team, so: kind === 'shootout' })
       advance(g, 156)
     }
-    place(g, striker, { y: 3, z: 5.45 * dir, vz: 3 * dir })
-    place(g, keeper, { x: 0, y: 3, z: 6.1 * dir })
+    place(g, striker, { y: RING.y, z: (RING.z - 0.15) * dir, vz: 3 * dir })
+    place(g, keeper, { x: 0, y: RING.y, z: (RING.z + 0.30) * dir })
     advance(g, 6)
     assert.ok(g.events.some(e => e.k === 'hit'))
     assert.equal(g.stats[striker].g, 1)
@@ -491,7 +491,7 @@ test('守門練習｜重用球機編號時，新來球從出生點開始，不�
         if (e.k === 'shot') shots++
         if (e.k === 'tmiss') {
           assert.ok(s.ai[e.id].t > DT)
-          assert.ok(s.drones[e.id].z >= 11 + BALL_R - 1e-9)
+          assert.ok(s.drones[e.id].z >= s.cfg.rings[0].z + BALL_R - 1e-9)
         }
       }
       s.events.length = 0

@@ -298,8 +298,8 @@ test('播報與列表｜進球即刷新比分，跨幀交接不改寫操作者',
   r.start();
   const s = r.sim;
   s.phase = 'play';
-  Object.assign(s.drones[0], { x: 0, y: 3, z: -5.45, vz: -3 });
-  s.prev[0] = -5.45;
+  Object.assign(s.drones[0], { x: 0, y: s.cfg.ring.y, z: -s.cfg.ring.z + 0.15, vz: -3 });
+  s.prev[0] = s.drones[0].z;
   s.tick = 1;
   updates = 0;
   for (let i = 0; i < 6; i++) r.step();

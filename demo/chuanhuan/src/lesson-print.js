@@ -44,7 +44,7 @@ export function worksheet() {
     <p>球機原本停在空中。要繼續懸停，向上的總推力要比重力　大　／　一樣大　／　小。</p>
     </section>
     <section>${title(2, '先想安全，再想起飛')}
-    <p>校慶時操場擠滿人。學校的球機只有 200 公克，我可以自己飛到大家頭上嗎？</p>
+    <p>校慶時操場擠滿人。學校的空拍機重 200 公克，我能自己飛到大家頭上嗎？</p>
     <p>圈起來　　可以　／　不可以　　　我的理由　<span class="line" style="width:78mm"></span></p>
     <p>球機掉在我腳邊，我會　　□ 伸手扶正　　　□ 退開，提醒同學，請老師處理</p></section>
     <section>${title(3, '體育課排賽程　每兩隊只碰面一次')}
@@ -53,11 +53,11 @@ export function worksheet() {
     <tr><th>第一輪</th><td>A　對　B</td><td>C　對　D</td><td>B</td></tr>
     ${['二','三'].map(n => `<tr><th>第${n}輪</th><td>　　　對　　　</td><td>　　　對　　　</td><td></td></tr>`).join('')}</tbody></table>
     <p>每隊比 ${blank} 場，全班共比 ${blank} 場。　想一想，多一隊時，誰要輪流休息？</p></section>
-    <section>${title(4, '和隊友一起當裁判')}
-    <p>標準攻守中，紅隊前鋒從正面只穿過半顆就退回來。　□ 得分　　□ 沒得分</p>
+    <section>${title(4, '和隊友一起當裁判　球的直徑是 20 公分')}
+    <p>前鋒只穿過半顆就退回來。□ 得分　□ 沒得分　平舉 90° 要 □ 回場　□ 進攻</p>
     <p>輪到同學操作時，我想給他的一句提醒　<span class="line" style="width:84mm"></span></p></section>
     <section>${title(5, '最後才試飛　停穩就好')}
-    <p>接到老師口令再試。用直覺模式，輕推右搖桿向上（鍵盤按 W），快到 2 公尺就放開。</p>
+    <p>美國手加自動定高。左桿上推（W），快到 1.5 公尺回中。右桿上推（↑）往前。</p>
     <p>□ 我有試飛　　□ 我有觀察同學　　放開後，球機　□ 立刻停　□ 還會滑一點</p>
     <p>今天我學到　<span class="line" style="width:145mm"></span></p></section>
     <footer>聽到「集合」就放下手把，抬頭看老師。今天只在螢幕上飛。</footer>`);

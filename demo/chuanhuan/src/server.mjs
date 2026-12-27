@@ -72,6 +72,7 @@ export function createClassroom(options = {}) {
     ['/student.mp4', options.studentFile ?? new URL('../學生操作.mp4', import.meta.url)],
     ['/join.mp4', options.joinFile ?? new URL('../報到操作.mp4', import.meta.url)],
     ['/intro.mp4', options.introFile ?? new URL('../第一堂主控.mp4', import.meta.url)],
+    ['/advanced.mp4', options.advancedFile ?? new URL('../進階油門與旗號.mp4', import.meta.url)],
     ['/league.mp4', options.leagueFile ?? new URL('../班級單循環.mp4', import.meta.url)],
   ]);
   const pages = new Map([

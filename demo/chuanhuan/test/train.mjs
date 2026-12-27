@@ -9,9 +9,9 @@ function attack(d, g, v, run) {
     Object.assign(run, { g, side: Math.sign(q.n) || 1, commit: false, time: 0, x: g.x, y: g.y, z: g.z });
   }
   const dist = q.n * run.side;
-  if (!run.commit && dist > 0.8 && dist < 2.6 && q.o < g.inner * 0.5) run.commit = true;
+  if (!run.commit && dist > 0.50 && dist < 2.6 && q.o < (g.inner - BALL_R) * 0.9) run.commit = true;
   if (run.commit || dist < 0.8) run.time += DT;
-  const normal = clamp(((run.commit ? -1.2 : 1.6) * run.side - q.n) * 2, v);
+  const normal = clamp(((run.commit ? -0.65 : 0.94) * run.side - q.n) * 2, v);
   const drift = ((g.x - run.x) * b - (g.z - run.z) * a) / DT;
   const lateral = clamp(-q.l * 3 + drift, v);
   const up = clamp((g.y - d.y) * 3 + (g.y - run.y) / DT, v);
@@ -22,11 +22,11 @@ function attack(d, g, v, run) {
 function defend(s, d, v) {
   const e = s.drones.filter(q => q.id > 2 && !q.bench && !s.ai[q.id]?.done && !s.ai[q.id]?.blocked)
     .sort((a, b) => b.z - a.z)[0];
-  let tx = 0, ty = 3, tz = 9.6;
+  let tx = 0, ty = 2, tz = 1.7;
   if (e) {
     tx = e.x * 0.35;
-    ty = 3 + (e.y - 3) * 0.35;
-    if (e.z > 7.2) { tx = e.x; ty = e.y; tz = e.z + 0.1; }
+    ty = 2 + (e.y - 2) * 0.35;
+    if (e.z > 0.85) { tx = e.x; ty = e.y; tz = e.z + 0.1; }
   }
   return steer(d, clamp((tx - d.x) * 3, v), clamp((ty - d.y) * 3, v), clamp((tz - d.z) * 3, v), d.yaw);
 }

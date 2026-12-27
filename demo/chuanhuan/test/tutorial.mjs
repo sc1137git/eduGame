@@ -16,8 +16,9 @@ async function setup(t) {
   const joinFile = path.join(dir, '報到操作.mp4');
   const firstFlightFile = path.join(dir, '第一堂試飛.mp4');
   const introFile = path.join(dir, '第一堂主控.mp4');
+  const advancedFile = path.join(dir, '進階油門與旗號.mp4');
   const leagueFile = path.join(dir, '班級單循環.mp4');
-  const server = createClassroom({ html: 'test', tutorialFile: file, studentFile, joinFile, introFile, leagueFile, firstFlightFile });
+  const server = createClassroom({ html: 'test', tutorialFile: file, studentFile, joinFile, introFile, leagueFile, advancedFile, firstFlightFile });
   t.after(async () => {
     await server.close();
     await rm(dir, { recursive: true, force: true });
@@ -25,7 +26,7 @@ async function setup(t) {
   server.srv.listen(0, '127.0.0.1');
   await once(server.srv, 'listening');
   const origin = 'http://127.0.0.1:' + server.srv.address().port;
-  return { dir, file, studentFile, joinFile, introFile, leagueFile, firstFlightFile, origin, url: origin + '/tutorial.mp4' };
+  return { dir, file, studentFile, joinFile, introFile, leagueFile, advancedFile, firstFlightFile, origin, url: origin + '/tutorial.mp4' };
 }
 
 test('教學影片只能讀固定檔案，沿用教室主機限制，缺檔回 404', async t => {
@@ -79,13 +80,14 @@ test('學生操作捷徑只播學生短片，重播與分段讀取不會進入�
   assert.equal(await (await fetch(origin + '/tutorial.mp4')).text(), 'teacher');
 });
 
-test('第一堂、報到和單循環操作短片可各自分段播放，網址參數不可越過路由換檔', async t => {
-  const { origin, joinFile, leagueFile, introFile, firstFlightFile } = await setup(t);
+test('第一堂、進階、報到和單循環操作短片可各自分段播放，網址參數不可越過路由換檔', async t => {
+  const { origin, joinFile, leagueFile, advancedFile, introFile, firstFlightFile } = await setup(t);
   await writeFile(firstFlightFile, 'first-flight');
   await writeFile(introFile, 'intro');
   await writeFile(joinFile, 'join');
   await writeFile(leagueFile, 'league');
-  for (const key of ['join', 'league', 'intro', 'first-flight']) {
+  await writeFile(advancedFile, 'advanced');
+  for (const key of ['join', 'league', 'intro', 'first-flight', 'advanced']) {
     const url = origin + '/' + key + '.mp4?file=tutorial.mp4';
     const response = await fetch(url, { headers: { Range: 'bytes=1-3' } });
     assert.equal(response.status, 206);

@@ -61,12 +61,12 @@ function connect(origin, hello) {
   return c;
 }
 
-// 紅隊前鋒先升到 2 公尺，穿環後回場。其餘球機練習不同高度，避免互相擋住。
+// 紅隊前鋒先升到 1.5 公尺，穿環後回場。其餘球機練習不同高度，避免互相擋住。
 function fly(c) {
   if (c.s.held || c.s.p !== 'play' || c.left) return;
   const { me } = c.room, [, y, z] = c.s.d[me];
-  const height = me ? 0.8 + 0.2 * Math.sin(c.seq / 40 + me) : 2;
-  const p = me === 0 && y > 1.8 ? (c.s.sc[0] ? (z < 0 ? -0.7 : 0) : 0.7) : 0;
+  const height = me ? 0.8 + 0.2 * Math.sin(c.seq / 40 + me) : 1.5;
+  const p = me === 0 && y > 1.30 ? (c.s.sc[0] ? (z < 0 ? -0.7 : 0) : 0.7) : 0;
   c.send({ t: 'i', game: c.s.game, q: ++c.seq, i: { t: height - y, p, r: 0, y: 0, b: 0, g: 1 } });
 }
 

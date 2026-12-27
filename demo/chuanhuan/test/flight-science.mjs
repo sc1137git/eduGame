@@ -103,7 +103,7 @@ test('四題可預測、改看比較圖、再猜、直接看結果與循環，�
   assert.equal(l.step[0]['aria-pressed'], 'true');
 });
 
-test('轉向先只揭示甲，對角成對。氣流與推力可分開看，手把說明符合直覺配置', () => {
+test('轉向先只揭示甲，對角成對。氣流與推力可分開看，手把說明符合美國手配置', () => {
   const l = lesson();
   assert.equal(l.diagram().match(/sci-spin/g).length, 1);
   assert.match(l.diagram(), /左上角的甲順時針轉/);
@@ -127,7 +127,7 @@ test('轉向先只揭示甲，對角成對。氣流與推力可分開看，手�
   assert.doesNotMatch(l.diagram(), /sci-air/);
   assert.match(l.diagram(), /總推力/);
   l.step[2].onclick();
-  assert.match(l.game(), /右搖桿控制升降/);
+  assert.match(l.game(), /左搖桿控制升降/);
   l.step[3].onclick();
-  assert.match(l.game(), /左搖桿往前推/);
+  assert.match(l.game(), /右搖桿往前推/);
 });

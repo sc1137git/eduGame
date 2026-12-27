@@ -166,7 +166,7 @@ try {
     await p.waitForSelector('#introLaunch');
     assert.equal(await p.innerText('#introTitle'), '可以試飛了');
     assert.ok(await p.isHidden('#introQuad'));
-    assert.equal(await p.getAttribute('#introPad svg', 'aria-label'), '左搖桿 回中，右搖桿 ↑');
+    assert.equal(await p.getAttribute('#introPad svg', 'aria-label'), '左搖桿 ↑，右搖桿 回中');
     assert.ok(await p.evaluate(() => {
       const page = document.getElementById('introClass');
       const rect = document.getElementById('introLaunch').getBoundingClientRect();

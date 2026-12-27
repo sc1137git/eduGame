@@ -11,8 +11,8 @@ import { createClassroom, cleanOpt } from '../src/server.mjs';
 import { BALL_R, DT, Sim, collideArena, emptyInput, makeDrone } from '../src/sim.js';
 
 const courts = {
-  small: { A: { hx: 2.5, h: 3.5, hz: 4.5 }, ring: { y: 2, z: 3.2, tube: 0.1 }, inner: 0.7, spawn: 4 },
-  full: { A: { hx: 3.5, h: 5, hz: 7 }, ring: { y: 3, z: 5.5, tube: 0.1 }, inner: 0.55, spawn: 6.3 },
+  small: { A: { hx: 1.5, h: 2.5, hz: 3 }, ring: { y: 1.5, z: 1.8, tube: 0.05 }, inner: 0.4, spawn: 2.55 },
+  full: { A: { hx: 2, h: 3, hz: 4 }, ring: { y: 2, z: 2.5, tube: 0.05 }, inner: 0.4, spawn: 3.55 },
 };
 
 function inside(A, x, y, z) {
@@ -42,7 +42,7 @@ function shoot(s, id) {
   const dir = id < 3 ? -1 : 1, { ring } = s.cfg;
   const d = place(s, id, { x: 0, y: ring.y, z: dir * (ring.z - 0.05), vz: dir * 4 });
   const before = [...s.score];
-  advance(s, 3);
+  advance(s, 2);
   assert.ok(dir * d.z > ring.z && dir * d.z < ring.z + BALL_R);
   assert.deepEqual(s.score, before, '尚未整顆穿過球門');
   advance(s, 4);
@@ -50,11 +50,11 @@ function shoot(s, id) {
   return d;
 }
 
-test('新舊場地與新手任務混用，尺寸、球門、衝刺和場界各自獨立', () => {
+test('20 公分組場地、教學小場與新手任務混用，尺寸、球門、衝刺和場界各自獨立', () => {
   const small = new Sim({ court: 'small' });
   const full = new Sim();
   const lesson = new LocalSession({ mode: 'learn', lv: 2 }, 0);
-  assert.equal(lesson.cfg.inner, 0.8);
+  assert.equal(lesson.cfg.inner, 0.4);
   assert.equal(lesson.cfg.boost, false);
   for (const [s, expected] of [[small, courts.small], [full, courts.full]]) {
     const { A, ring, inner } = expected;
@@ -76,7 +76,7 @@ test('新舊場地與新手任務混用，尺寸、球門、衝刺和場界各�
       assert.ok(d.vz * sign < 0);
     }
   }
-  for (const court of ['small', 'full']) assert.equal(new Sim({ court, goal: 'std' }).cfg.inner, 0.3);
+  for (const court of ['small', 'full']) assert.equal(new Sim({ court, goal: 'std' }).cfg.inner, 0.15);
   for (const court of [undefined, 'full', 'unknown', ['small']]) {
     assert.deepEqual(new Sim(cleanOpt({ court })).cfg.A, courts.full.A);
   }
@@ -171,11 +171,11 @@ test('AI 補滿六席，三種難度和兩種賽制都能完成比賽，目標�
   }
 });
 
-test('直覺手把從地面起飛、鬆手定高、穿環再退回半場，小場能更快完成', () => {
+test('美國手從地面起飛、鬆手定高、穿環再退回半場，小場能更快完成', () => {
   function fly(court) {
     const s = new LocalSession({ mode: 'free', court, goal: 'easy' }, 0);
     const pad = { buttons: [], axes: [0, 0, 0, 0] };
-    const input = { source: 'pad', gear: 1, set: { layout: 'easy' }, pad };
+    const input = { source: 'pad', gear: 1, set: { layout: 'us' }, pad };
     const read = () => Input.prototype.read.call(input);
     for (let frame = 0; frame < 30 / DT; frame++) {
       const me = s.me(), error = courts[court].ring.y - me.y;
@@ -186,12 +186,12 @@ test('直覺手把從地面起飛、鬆手定高、穿環再退回半場，小�
             assert.ok(s.events.some(e => e.k === 'armed'));
             return frame;
           }
-          pad.axes[1] = 0.75;
+          pad.axes[3] = 0.75;
         } else if (Math.abs(error) > 0.15) {
-          pad.axes[3] = Math.max(-1, Math.min(1, -error));
+          pad.axes[1] = Math.max(-1, Math.min(1, -error));
         } else {
-          pad.axes[3] = 0;
-          pad.axes[1] = -0.75;
+          pad.axes[1] = 0;
+          pad.axes[3] = -0.75;
         }
       }
       s.update(DT, read);
@@ -209,7 +209,7 @@ function cameraView(aspect) {
     s, cam: new PerspectiveCamera(66, aspect, 0.05, 80), look: new Vector3(), fov: 66,
     mode: 'chase', set: { gfx: 'mid' }, clock: 0, slow: 0, shake: 0,
     r: { render: (_, cam) => cam.updateMatrixWorld() },
-    courtFloor: new Group(), fence: new Group(), ringF: [0, 0], rings: [], stadOn: false,
+    courtFloor: new Group(), fence: new Group(), boardGroup: new Group(), seating: new Group(), ringF: [0, 0], rings: [], stadOn: false,
     refs: [], lifts: new Map(), drones: [], P: { n: 0 }, pg: { attributes: { position: {}, color: {} } },
   });
 }

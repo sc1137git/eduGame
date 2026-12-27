@@ -79,6 +79,7 @@ kbd{display:inline-block;text-align:center;font-size:18px;line-height:1.25;font-
 #lessonEnd button{text-align:center}
 #learnNext,#learnExit{grid-column:1/-1}
 #learnExit{background:transparent;border-color:transparent;color:var(--mut)}
+#hud.manual :is(#s0,#s1,#arw,#map){display:none}
 #hud.learning :is(#sc,#msg,#alt,#arw,#bot,#map,#feed,#vbtn,#refc,#big,.edge){display:none}
 #missionCoach{position:absolute;z-index:1;left:50%;top:16px;transform:translateX(-50%);width:min(580px,100% - 196px);border-radius:14px;background:#071722f5;border:1px solid #426273;padding:12px 22px 15px;overflow:hidden}
 .missionMeta,.missionLine{display:flex;align-items:center;gap:14px;font-weight:700}
@@ -446,3 +447,51 @@ kbd{display:inline-block;text-align:center;font-size:18px;line-height:1.25;font-
 #campusForm label{font-size:16px;font-weight:700}
 #campusForm button{padding:10px}
 #host .hostSide #campusError{color:#ffd389;background:#44331c;text-align:left;padding:8px;border-radius:6px}
+
+/* 比賽狀態持續顯示，短暫的裁判通報不會取代回場人數。 */
+#flightStatus{position:absolute;top:124px;left:50%;transform:translateX(-50%);padding:5px 12px;background:#071824ef;border:1px solid #628499;border-radius:8px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;color:#edf8ff;width:max-content;max-width:92vw}
+.manualBox{width:min(640px,96vw);line-height:1.6}
+.manualBox b{color:var(--y)}
+#manualPad{display:grid;place-items:center;max-width:360px;margin-inline:auto}
+#manualPad svg{width:100%;height:auto}
+#manualLaunch{width:100%}
+@media(max-width:700px){#flightStatus{top:110px;font-size:14px}}
+@media(max-height:560px){#flightStatus{top:100px;font-size:14px}}
+@media(max-height:480px) and (max-width:700px){#flightStatus{top:auto;bottom:54px;max-width:46vw;font-size:12px}}
+
+/* 預留裁判動作的畫面。小螢幕把章節和播放按鈕各收在一行。 */
+@media(max-width:640px) {
+  #brief{padding:10px 8px}
+  #bch,#brief .bb{display:flex;flex-wrap:nowrap;gap:4px}
+  #bch button,#brief .bb button{padding:5px 3px;min-width:0;min-height:40px;flex:auto;font-size:14px}
+  #brief .cap{padding:10px 12px}
+  #brief .ct{gap:6px}
+  #brief .ct h2{font-size:20px}
+  #btag{display:none}
+  #bn{white-space:nowrap}
+  #bx{font-size:16px;margin:5px 0}
+  #brief .pg{margin-bottom:6px}
+}
+@media(max-height:440px) {
+  #brief{padding:4px 8px}
+  #brief .cap{padding:6px 10px}
+  #brief .ct h2{font-size:19px}
+  #bx{font-size:15px;line-height:1.4;margin:2px 0 4px}
+  #brief .pg{margin-bottom:4px;height:3px}
+  #bch button,#brief .bb button{min-height:32px;padding:3px 7px}
+}
+
+#manualFilm{color:#6befce;text-underline-offset:4px;white-space:nowrap}
+#manual .manualBox{margin:auto}
+@media(max-width:940px){
+  #hud:has(#flightStatus:not([hidden])) #refc{top:158px;right:8px;max-width:calc(100% - 16px);padding:6px 12px}
+  #hud:has(#flightStatus:not([hidden])) #refc span{font-size:15px}
+}
+@media(min-width:480px) and (max-height:500px) {
+  #hud:has(#flightStatus:not([hidden])) #refc{top:65px;max-width:calc(50vw - 62px);font-size:13px}
+  #flightStatus{top:112px;max-width:64vw;font-size:13px;bottom:auto;padding:4px 8px}
+}
+@media(max-width:479px) {
+  #flightStatus{max-width:94vw;font-size:13px;padding:5px 8px}
+  #msg{width:max-content;max-width:96vw;font-size:14px;white-space:normal;text-align:center;overflow-wrap:anywhere}
+}

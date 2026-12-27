@@ -97,6 +97,7 @@ export function createCampusHub({ html, gameHtml, studentFile, key, origin, tls,
         return res.end(controls);
       }
       if (route === '/student.mp4') return serveTutorial(req, res, movie);
+      if (route === '/advanced.mp4') return serveTutorial(req, res, new URL('../進階油門與旗號.mp4', import.meta.url));
       if (route === '/join.mp4') return serveTutorial(req, res, new URL('../報到操作.mp4', import.meta.url));
       if (route === '/api/status') {
         if (req.headers.origin && !sameOrigin(req)) return reply(403);

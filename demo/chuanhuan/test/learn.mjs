@@ -74,12 +74,12 @@ test('只開放當關方向，誤觸轉向、衝刺及其他軸不會偏離或�
 
 test('第 1 關｜飛越目標高度不算，放開並停穩才算', () => {
   const s = start(0);
-  fly(s, 300, { t: 1 });
+  fly(s, 430, { t: 1 });
   fly(s, 90);
-  assert.ok(s.drones[0].y > 2.4);
+  assert.ok(s.drones[0].y > 2.3);
   assert.equal(s.snapshot().lesson.action, 'down');
   assert.equal(s.phase, 'play');
-  fly(s, 140, { t: -1 });
+  fly(s, 124, { t: -1 });
   fly(s, 30);
   assert.equal(s.phase, 'play');
   fly(s, 90);
@@ -99,7 +99,7 @@ test('第 2 關｜飛過中線仍有慣性，停在中線才過關', () => {
   fly(s, 135, { p: 1 });
   assert.equal(s.snapshot().lesson.action, 'release');
   fly(s, 210);
-  assert.ok(Math.abs(s.drones[0].z) <= 0.8);
+  assert.ok(Math.abs(s.drones[0].z) <= 0.42);
   assert.ok(Math.abs(s.drones[0].vz) < 0.35);
   finished(s);
 });
@@ -112,7 +112,7 @@ test('新手任務只有畫面上的環會碰撞或得分，一般比賽仍保�
   ]);
   const middle = start(1);
   fly(middle, 500, { p: 1 });
-  assert.ok(middle.drones[0].z < -RING.z - BALL_R);
+  assert.ok(middle.drones[0].z <= -middle.cfg.A.hz + BALL_R + 0.01);
   assert.deepEqual(middle.snapshot().sc, [0, 0]);
 
   const aim = start(2);
@@ -158,13 +158,13 @@ test('第 3 關｜繞過環或只進半顆就折返都不算，退回再進能�
   assert.equal(s.phase, 'play');
   assert.equal(s.snapshot().lesson.action, 'back');
   assert.equal(s.snapshot().sc[0], 0);
-  for (let i = 0; i < 100 && s.phase === 'play'; i++) fly(s, 18, read('kb', 'easy', s.snapshot().lesson.action));
+  for (let i = 0; i < 100 && s.phase === 'play'; i++) fly(s, 18, read('kb', 'us', s.snapshot().lesson.action));
   finished(s);
   assert.equal(s.snapshot().lesson.target.z, -RING.z);
   s.start();
-  fly(s, 145, { r: 1 });
+  fly(s, 180, { r: 1 });
   fly(s, 175);
-  fly(s, 104, { p: 1 });
+  fly(s, 97, { p: 1 });
   let far = s.drones[0].z;
   for (let i = 0; i < 100; i++) {
     fly(s, 1, { p: -1 });
@@ -262,7 +262,7 @@ test('慢慢讀提示｜每隔半秒到一秒才換按鍵也能過關', () => {
     for (const lv of LESSONS.keys()) {
       const s = start(lv);
       for (let i = 0; i < 40 && s.phase === 'play'; i++) {
-        fly(s, wait, read('kb', 'easy', s.snapshot().lesson.action));
+        fly(s, wait, read('kb', 'us', s.snapshot().lesson.action));
       }
       assert.equal(s.phase, 'end', `第 ${lv + 1} 關，每隔 ${wait} 幀`);
     }

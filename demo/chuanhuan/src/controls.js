@@ -15,7 +15,7 @@ const panels = CARDS.map(([title, move, tip, lv, frame], i) => {
     <div class="card">
       <img width="1088" height="612" src="data:image/webp;base64,${data.image}" alt="第 ${lv} 關遊戲截圖，${data.metric}，${title}">
       <div class="pad"><strong>${move}</strong>${drawPad(data.axes, 'stick' + i)}
-        <div class="legend"><span>左桿　平移</span><span>右桿　升降與轉向</span></div>
+        <div class="legend"><span>左桿　升降與轉向</span><span>右桿　前後與橫移</span></div>
       </div>
     </div>
     <p><b>看一看</b>${tip}</p>`;

@@ -1,3 +1,4 @@
+import { BALL_R } from './sim.js';
 import { LESSONS } from './learn.js';
 
 const $ = id => document.getElementById(id);
@@ -5,10 +6,10 @@ const ARROWS = { up: '↑', down: '↓', forward: '↑', back: '↓', left: '←
 const WORDS = { up: '上升', down: '下降', forward: '前進', back: '後退', left: '左移', right: '右移' };
 const LESSON_WORD = ['控高', '煞停', '進攻', '回場', '防守'];
 const takeaway = [
-  '輕推就能上升，放開就能保持高度。',
+  '美國手用左桿升降。自動定高時，回中就能保持高度。',
   '球機會滑行，要提早放開。第一堂先到這裡，換手或抬頭聽老師。',
   '從前面對準圓心，整顆穿過才得分。',
-  '標準攻守得分後，三位隊員都要各自回到己方一次。',
+  '進球舉旗 180°，平舉 90° 催回場，三台都回過半場，旗回 0° 才再攻。',
   '站在自家球門前攔截。標準攻守時，停在環裡太久會犯規。',
 ];
 
@@ -35,8 +36,8 @@ function diagram(i) {
   // 進攻與守門關卡俯視。往右推就往圖的右方移動，與學生畫面一致。
   const gate = (y, color) => `<ellipse cx="260" cy="${y}" rx="53" ry="10" stroke="${color}" stroke-width="7"/>`;
   const paths = [
-    `<path d="M120 51H390M120 149H390" stroke="#adc6d4" stroke-dasharray="4 4"/>` + label(160, 40, '2 公尺') + ball(285, 148, red) + aim(285, 51) + arrow('M285 117V86'),
-    '<path d="M260 14V185" stroke="white" stroke-width="3"/>' + ball(114, 100, red) + aim(260, 100) + arrow('M154 100H217') + label(317, 42, '中線'),
+    `<path d="M120 51H390M120 149H390" stroke="#adc6d4" stroke-dasharray="4 4"/>` + label(160, 40, '1.5 公尺') + ball(285, 148, red) + aim(285, 51) + arrow('M285 117V86'),
+    '<path d="M70 48H450" stroke="white" stroke-width="3"/>' + ball(260, 154, red) + aim(260, 48) + arrow('M260 122V82') + label(375, 35, '中線'),
     gate(53, blue) + ball(108, 141, red) + arrow('M141 141H231') + aim(260, 141) +
       arrow('M260 111V19') + label(391, 99, '先右移再前進'),
     '<rect x="16" y="116" width="488" height="73" fill="#ff796e" opacity=".09"/><path d="M16 116H504" stroke="#c4d6db" stroke-width="2"/>' +
@@ -140,7 +141,7 @@ export function studentGuide({ store, name, classAlias = () => false, start, con
     const g = s.meta.lesson, i = s.opt.lv, d = s.me();
     const setText = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
     setText('lessonTitle', `第 ${i + 1} 關　${LESSONS[i].name}`);
-    setText('lessonMetric', i === 0 ? `高度 ${d.y.toFixed(1)} m` : i === 1 ? `離中線 ${Math.abs(d.z).toFixed(1)} m` : g.label);
+    setText('lessonMetric', i === 3 && g.stage ? ({ 180: '180° 進球', 90: '90° 回半場', 0: '0° 可進攻' })[s.meta.flags[0].angle] : i === 0 ? `高度 ${d.y.toFixed(1)} m` : i === 1 ? `離中線 ${Math.abs(d.z).toFixed(1)} m` : g.label);
     setText('lessonAction', keyLabel(g.action, input.source, settings.layout));
     setText('lessonHint', g.hint);
     $('lessonFill').style.transform = `scaleX(${g.progress})`;
@@ -162,7 +163,7 @@ export function studentGuide({ store, name, classAlias = () => false, start, con
     const marker = $('lessonMe');
     marker.hidden = i !== 0 && i !== 1 && i !== 4 && !(i === 3 && g.stage);
     if (!marker.hidden) {
-      const p = view.project(d.x, d.y, d.z), edge = view.project(d.x + 0.2, d.y, d.z);
+      const p = view.project(d.x, d.y, d.z), edge = view.project(d.x + BALL_R, d.y, d.z);
       marker.style.left = (p.x + 1) * 50 + '%';
       marker.style.top = (1 - p.y) * 50 + '%';
       marker.style.width = Math.max(30, Math.hypot((p.x - edge.x) * innerWidth, (p.y - edge.y) * innerHeight) + 8) + 'px';

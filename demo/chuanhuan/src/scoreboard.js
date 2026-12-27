@@ -79,7 +79,7 @@ function welcome() {
     text($('welcomeInfo'), practice ? '一人操作，隊友觀察。停穩再換手。' : '先放下手把，一起看投影。');
     text($('firstStep'), entry);
     text($('secondStep'), practice ? '按「新手任務」，不用選座號' : '留在畫面上，不用選座號');
-    text($('lastStep'), practice ? '第 1 關，快到 2 公尺就放開' : '老師開放試飛後，才會出現黃色按鈕');
+    text($('lastStep'), practice ? '左桿上推，快到 1.5 公尺就回中' : '老師開放試飛後，才會出現黃色按鈕');
     return;
   }
   if (schedule) {
@@ -152,6 +152,16 @@ function fill(el, r, single = false) {
   const teamsReady = `${r.online} 人入座 · ${r.ready} 人準備好`;
   const extra = r.so ? '點球 ' + r.so.join('：') : r.opt.mode === 'standard' && !r.opt.timed ? '罰球 ' + r.pe.join('：') : '';
   const sets = r.opt.sets > 1 ? final ? '末局 ' + r.sc.join('：') : '局數 ' + r.st.join('：') : '';
+  // 公開投影只列隊伍與待回場數，不顯示姓名。兩隊可同時得分。
+  if (live && r.flags?.some(f => f.pending)) {
+    const status = (i, name) => {
+      const { angle, pending } = r.flags[i];
+      return name + (angle === 180 ? ' 180° 進球' : pending ? ' 90° 待回 ' + pending + ' 台' : ' 0° 可進攻');
+    };
+    text(foot.firstChild, status(0, '紅'));
+    text(foot.lastChild, status(1, '藍'));
+    return;
+  }
   text(foot.firstChild, waiting ? teamsReady : game ? `紅方 ${game.red}　藍方 ${game.blue}` : sets || modeName(r.opt));
   text(foot.lastChild, waiting ? (r.offline ? `${r.offline} 席重連中` : '共 6 席') : extra || (final ? '已結束' : `${r.online} 人 · ${6 - r.online} 台電腦`));
 }
@@ -390,6 +400,11 @@ async function refresh() {
   }
 }
 refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 1000);
+// 進球舉旗持續 0.75 秒。比賽中每半秒查看一次，集合及未開賽時維持每秒一次。
+let even = false;
+setInterval(() => {
+  even = !even;
+  if (!document.hidden && (even || (online && !data?.held && data?.rooms.some(r => r.flags)))) refresh();
+}, 500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('online', refresh);

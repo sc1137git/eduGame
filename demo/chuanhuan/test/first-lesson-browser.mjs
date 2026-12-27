@@ -188,7 +188,7 @@ async function judging(p) {
 }
 async function practice(p) {
   assert.equal(await p.locator('#lessons button').count(), 5);
-  for (const [i, expected] of [[/右搖桿/, /W/, /右側圓盤/], [/左搖桿/, /↑/, /左側圓盤/]].entries()) {
+  for (const [i, expected] of [[/左搖桿/, /W/, /左側圓盤/], [/右搖桿/, /↑/, /右側圓盤/]].entries()) {
     await p.locator('#lessons button').nth(i).click();
     for (let n = 0; n < 3; n++) {
       await p.locator('#device button').nth(n).click();
@@ -284,8 +284,8 @@ async function lessonMovie() {
 async function cards(viewport) {
   const p = await open('/controls', viewport);
   const hand = [
-    ['回中', '↑'], ['回中', '回中'], ['↑', '回中'], ['回中', '回中'],
-    ['→', '回中'], ['↑', '回中'], ['↓', '回中'], ['→', '回中'], ['回中', '回中'],
+    ['↑', '回中'], ['回中', '回中'], ['回中', '↑'], ['回中', '回中'],
+    ['回中', '→'], ['回中', '↑'], ['回中', '↓'], ['回中', '→'], ['回中', '回中'],
   ];
   assert.equal(await p.locator('#steps button').count(), hand.length);
   assert.equal(await p.getAttribute('#movie', 'href'), '/student.mp4');
@@ -390,9 +390,9 @@ async function student() {
   await p.click('#entryLearn');
   assert.match(await p.innerText('.learnStats'), /第一堂.*1、2 關/);
   assert.equal(await p.locator('#learnList button').count(), 5);
-  await p.waitForFunction(() => document.querySelector('#learnKeys').textContent.includes('右搖桿'));
+  await p.waitForFunction(() => document.querySelector('#learnKeys').textContent.includes('左搖桿'));
   await p.click('#learnStart');
-  const expected = [['右搖桿 ↑', '飛到一樣高'], ['左搖桿 ↑', '停在中線']];
+  const expected = [['左搖桿 ↑', '飛到一樣高'], ['右搖桿 ↑', '停在中線']];
   for (const pass of [0, 1, 2, 3, 4]) {
     const i = pass % 2, [action, title] = expected[i];
     await p.waitForSelector('#lessonHint');
@@ -429,9 +429,9 @@ async function student() {
   await host.click('#authGo');
   await host.click('#hHold');
   await p.waitForSelector('#introQuad');
-  // 共用裝置已有其他同學的偏好和紀錄。第一堂用直覺配置，不另存設定和通關紀錄。
+  // 共用裝置已有其他同學的偏好和紀錄。第一堂用美國手，不另存設定和通關紀錄。
   await p.evaluate(() => {
-    window.__game.set.layout = 'us';
+    window.__game.set.layout = 'jp';
     window.__game.set.volume = 50;
     document.getElementById('nm').value = '學生甲';
     localStorage.setItem('chuanhuan.missions.學生甲', '7');
@@ -451,7 +451,7 @@ async function student() {
     }
     for (const [pass, i] of order.entries()) {
       await p.waitForFunction(lv => window.__game.S?.opt.lv === lv && !window.__game.screen, i);
-      assert.equal(await p.evaluate(() => window.__game.inp.set.layout), 'easy');
+      assert.equal(await p.evaluate(() => window.__game.inp.set.layout), 'us');
       await passLevel(p, i);
       assert.equal(await p.innerText('#learnRetry.go'), '換手再練');
       assert.equal(await p.innerText('#earnedCount'), '新手任務　' + (pass + 1) + ' / 2');
@@ -471,6 +471,7 @@ async function student() {
   await host.click('#hIntroEnd');
   await p.waitForSelector('#studentEntry');
   assert.equal(await p.evaluate(() => window.__game.inp.set.layout), 'us');
+  assert.equal(await p.evaluate(() => window.__game.set.layout), 'jp');
   assert.equal(await p.evaluate(() => localStorage.getItem('chuanhuan.missions.學生甲')), '7');
   await p.click('#entryLearn');
   assert.equal(await p.locator('#learnList button').count(), 5);

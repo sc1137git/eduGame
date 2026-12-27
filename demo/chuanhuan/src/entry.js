@@ -5,7 +5,7 @@ const emptySeats = r => r.slots.filter(s => !s).length;
 const watchable = r => r.state === 'play' || r.state === 'end';
 const nickname = value => value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
 
-export function installEntry({ enter, wait, cancel, learn, practice, home, currentName, saveName }) {
+export function installEntry({ enter, wait, cancel, learn, practice, manual, home, currentName, saveName }) {
   const screen = $('studentEntry'), field = $('entryName'), select = $('entryRoster');
   const quick = $('entryQuick'), queue = $('entryWait'), stop = $('entryCancel');
   const board = $('entryRooms'), rows = new Map();
@@ -72,7 +72,7 @@ export function installEntry({ enter, wait, cancel, learn, practice, home, curre
     quick.disabled = !canJoin || random || !!league && (!seat || seat.room.state === 'play' || league.complete);
     queue.disabled = !canJoin || !random || !state.teacher || playing;
     stop.disabled = !state.self || (state.up && state.busy);
-    $('entryPad').disabled = $('entryAI').disabled = $('entryLearn').disabled = $('entryHome').disabled = !!state.self || (state.up && state.busy);
+    $('entryManual').disabled = $('entryPad').disabled = $('entryAI').disabled = $('entryLearn').disabled = $('entryHome').disabled = !!state.self || (state.up && state.busy);
     text($('entryHint'), hint());
     $('entryHint').classList.toggle('taken', used.has(select.value));
     for (const { room, join, watch, row } of rows.values()) {
@@ -198,6 +198,7 @@ export function installEntry({ enter, wait, cancel, learn, practice, home, curre
     start();
   }
   $('entryLearn').onclick = () => startPractice(learn);
+  $('entryManual').onclick = () => startPractice(manual);
   $('entryAI').onclick = () => startPractice(practice);
   $('entryHome').onclick = () => home();
 

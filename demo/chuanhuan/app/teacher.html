@@ -412,6 +412,56 @@ thead { background:#eef4f1 }
   #science #sciDiagram text[font-size="23"], #science #sciDiagram text[font-size="24"]{font-size:26px}
 }
 
+#science .sci-footer { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap }
+#science #sciWash { padding:4px 14px; min-height:37px; margin-top:7px; font-size:1rem; color:var(--teal); border:1px solid var(--teal); border-radius:8px }
+#washLab{width:min(96vw,1050px);max-height:95dvh;overflow:auto;padding:20px 24px;background:#fff;border:0;border-radius:16px;color:var(--ink)}
+#washLab::backdrop{background:#061928db}
+#washLab .washHead,#washLab .washScrub,#washLab [role=group]{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#washLab [role=group]{justify-content:flex-start;flex-wrap:wrap}
+#washLab .experiment{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:22px;margin:12px 0}
+#washLab svg{display:block;width:100%}
+#washLab #washClose{white-space:nowrap}
+#washLab #washHeading{font-size:clamp(19px,2.7vw,30px);line-height:1.45;margin:0}
+#washLab p{font-size:clamp(17px,2vw,22px);font-weight:700;line-height:1.55;margin:0 0 12px}
+#science #washLab button{padding:7px 12px;font-size:17px;color:var(--ink);background:#ebf2f3}
+#science #washLab button[aria-pressed=true]{background:#0c3248;color:#fff}
+#science #washLab #washPlay{width:100%;background:var(--green);font-size:20px;margin-top:12px}
+#washLab #washResult{margin:20px 0 10px;min-height:3.1em}
+#washTime{width:100%;min-width:45px;accent-color:var(--teal);height:32px;cursor:pointer}
+#washElapsed{white-space:nowrap;font-size:19px;font-variant-numeric:tabular-nums}
+#washLab footer{font-size:16px;color:var(--muted);line-height:1.6}
+@media(max-width:800px){
+  #washLab{padding:12px}
+  #washLab .experiment{grid-template-columns:1fr;gap:10px}
+  #washLab svg{max-height:37vh}
+  #science #washLab button{padding:6px 8px;font-size:15px}
+  #washLab #washResult{margin:8px 0}
+}
+
+@media(max-width:410px){
+  #washLab{padding:9px}
+  #washLab .experiment{margin:6px 0;gap:6px}
+  #washLab [role=group]{gap:4px}
+  #science #washLab button{padding:5px 6px;font-size:14px}
+  #washLab .washQuestion{margin:0 0 3px;font-size:15px}
+  #washLab #washHeading{font-size:17px}
+  #washLab #washResult{font-size:16px;margin:5px 0}
+  #washLab footer{font-size:14px;line-height:1.4}
+  #science #washLab #washPlay{margin-top:3px}
+}
+@media(min-width:480px) and (max-height:480px){
+  #washLab{width:97vw;padding:6px 12px}
+  #washLab .experiment{grid-template-columns:1fr 1.28fr;gap:8px;margin:4px 0}
+  #washLab svg{max-height:58vh}
+  #washLab #washHeading{font-size:18px}
+  #washLab .washQuestion{display:none}
+  #washLab [role=group]{gap:3px}
+  #science #washLab button{padding:4px 5px;min-height:36px;font-size:14px}
+  #washLab #washResult{font-size:15px;margin:4px 0}
+  #washLab footer{font-size:13px;line-height:1.35}
+  #science #washLab #washPlay{margin-top:2px;font-size:16px}
+}
+
 /* 單循環賽獨立運作。列印另用文件，不更動帶課簡表。 */
 #league { --pine:#104a4b; --light:#e1f6ef; font-variant-numeric:tabular-nums }
 #league .rr-top, #league .rr-top>div, #league .rr-line, #league #rr-custom, #league .rr-files,
@@ -800,9 +850,9 @@ thead { background:#eef4f1 }
         </div>
         <details class="notes"><summary>教師參考答案與討論方法</summary>
           <p>1　四個馬達、四支螺旋槳。從上方看圖，甲和右下角的丁同向。空氣往下，球機受推力往上。原本靜止、維持懸停時，總推力與重力一樣大。</p>
-          <p>2　不可以。人群上空有危險。戶外校機即使只有 200 公克仍要註冊、標示、查核操作證、空域與許可。掉到腳邊時退開、提醒同學、請老師處理。</p>
+          <p>2　不可以。人群上空有危險。戶外校用空拍機即使只有 200 公克仍要註冊、標示、查核操作證、空域與許可。掉到腳邊時退開、提醒同學、請老師處理。</p>
           <p>3　第一輪 A 對 B、C 對 D。第二輪 B 對 C、D 對 A。第三輪 A 對 C、D 對 B。每隊 3 場，全班共 6 場。只要不重複、不漏隊，每輪每隊一次，對調順序也可以。5 隊時，每輪輪流休息 1 隊。</p>
-          <p>4　沒得分。前鋒要從對方球門正面整顆穿過。可以提醒同學「先對準圓心」。</p>
+          <p>4　沒得分。前鋒要從對方球門正面整顆穿過。舉旗 180° 得分，平舉 90° 指回半場，垂下 0° 才能再攻。</p>
           <p>5　鬆手後會滑一點。觀察同學說出發現也算達成學習目標。請孩子用自己的話解釋，這堂不用比速度。</p>
         </details>
       </section>
@@ -812,7 +862,7 @@ thead { background:#eef4f1 }
       <section id="try" role="tabpanel" aria-labelledby="tab-try" hidden>
         <div class="title">
           <h2>小場試飛</h2>
-          <p>主控按「開放前兩關」。先升降停穩，有時間再停中線。</p>
+          <p>美國手加自動定高。先用左手升降，有時間再用右手前進。</p>
         </div>
         <div class="safety"><strong>先約定安全口令</strong>聽到「集合」就鬆開搖桿、放下手把、抬頭看老師。收好線材，坐定操作。有暈眩感就停下改當觀察員。</div>
         <div class="split">
@@ -829,12 +879,26 @@ thead { background:#eef4f1 }
               <div id="demo"></div>
             </div>
             <div class="lesson-links">
-              <span id="layout">手把與觸控採「直覺」配置。</span>
+              <span id="layout">美國手 · 左桿升降與轉向，右桿前後與橫移。</span>
               <a data-page="learn" target="_blank" rel="noopener" class="btn dark">實際操作新手任務<svg class="icon"><use href="#external"/></svg></a>
             </div>
           </article>
         </div>
-        <div class="try-tools"><button class="btn dark" id="showPadMovie">看前兩關手把影片</button><a class="btn outline" id="openControls" href="controls.html" rel="noopener" target="_blank">手把圖卡 ↗</a><a data-page="brief" class="btn outline" target="_blank" rel="noopener">賽前說明（進階）↗</a><span>新手小場 9 × 5 公尺，環心高 2 公尺。</span></div>
+        <div class="try-tools"><button class="btn dark" id="showPadMovie">看前兩關手把影片</button><a class="btn outline" id="openControls" href="controls.html" rel="noopener" target="_blank">手把圖卡 ↗</a><a data-page="brief" class="btn outline" target="_blank" rel="noopener">賽前說明（進階）↗</a><span>直徑 20 公分。前兩關在 4 × 3 公尺的無網模擬區。</span></div>
+        <details class="notes"><summary>下一堂如何練手動油門、選場地和看旗？</summary>
+          <p><button class="btn outline" id="printAdvanced">列印進階練習單</button>　一組一張，兩人輪流操作和觀察。</p>
+          <p><a id="advancedMovie" href="進階油門與旗號.mp4" target="_blank" rel="noopener">看進階油門與裁判旗號影片 ↗</a>　左邊看飛行高度，右邊對照同一刻的搖桿。再請學生站著比出三種旗號。</p>
+          <p><a href="#manual" data-page="manual" target="_blank" rel="noopener">進階油門練習 ↗</a>　從學生登入頁或首頁選「進階油門」。慢慢推左桿，觀察油門與高度。模擬器水平平衡點約 55%，回中 50% 會下降，傾斜要補油門。鍵盤 W 增加、S 減少，放開保留油門。每次離開即恢復自動定高。實機依機型和設定調整。</p>
+          <p>球的直徑固定 20 公分。教學小場長 6、寬 3、高 2.5 公尺，環心 1.5 公尺。先配內徑 80 公分的教學大環。挑戰時選「20 公分組場地」和內徑 30 公分的環，場地長 8、寬 4、高 3 公尺，環心取 2 公尺。正對門心時每邊各剩 5 公分。<a href="https://fidasystem.com/rules.html" target="_blank" rel="noopener">FIDA Class 20 尺寸依據 ↗</a></p>
+          <p>校內標準攻守每隊一位前鋒、兩位防守。計分裁判站在地上，進球舉旗 180°，平舉 90° 指回半場，三台都回過，旗回 0° 才能再攻。遊戲會標出未回場台數，5 秒後提醒，之後每 4 秒再提醒。這是本課的三對三規則。</p>
+          <p>只在模擬器的基礎練習隱藏圍網。實機仍要使用合適防護、淨空並由合格人員指導。比賽球門固定，另有移動靶練習。兩球上下接近時，下方球機會受下洗氣流影響。</p>
+          <details><summary>進階練習單參考答案</summary>
+            <p>1　第一關回中會保持高度。進階模式水平平衡約 55%，回到 50% 會逐漸下降。實機平衡點依機型、負載等因素而異。</p>
+            <p>2　180° 進球，90° 退回半場，0° 可以進攻。還有一台沒回來，全隊先等。提醒「退過中線，等旗放下」。</p>
+            <p>3　（30 − 20）÷ 2 ＝ 5。左右各 5 公分。半顆退回不算進球。圖為等比例縮圖，請學生比一比兩邊的空隙。</p>
+            <p>4　螺旋槳把空氣往下推。下方球機可以往旁邊移開。螢幕只簡化模擬下洗氣流，請勿用真機上下疊飛。</p>
+          </details>
+        </details>
         <details class="notes"><summary>上課前怎麼測試設備？</summary>
           <p>區網 HTTP 頁面可能無法使用手把，請準備鍵盤或觸控裝置。建議校方設定受信任的校內 HTTPS 入口。在學生登入頁或遊戲首頁開啟「手把測試」。插上手把後按任一鍵，兩支搖桿推到底再放開，確認畫面上的圓點會回中。沒有震動仍可操作。</p>
           <p>到「設定」確認操作方式與音量。畫面不流暢時把畫質調成「省電」。容易暈的孩子可關掉碰撞晃動，降低震動強度。</p>
@@ -934,15 +998,55 @@ thead { background:#eef4f1 }
   </table>
   <h2>學生操作與分工</h2>
   <p>學生看到黃色「新手任務」再按，不需姓名。按「換手再練」輪流當飛手、觀察員和教練。</p>
-  <p>直覺模式用左搖桿平移，右搖桿升降和轉向。鍵盤用方向鍵平移，W／S 升降，A／D 轉向。<br>
+  <p>美國手左桿升降與轉向，右桿前後與橫移。第一堂回中自動定高，進階才練手動油門。<br>
      模擬器會幫忙減速，暈眩就停。「結束第一堂」會回自由入口，請先收好器材。</p>
   <h2>教師速查 · 戶外真機與下次比賽</h2>
   <ul id="print-rules"></ul>
   <h2>下課前，組內任選一題討論，邀一組分享</h2>
   <p>怎麼懸停？________________　校慶操場能直接飛嗎？________________<br>單循環賽每隊和其他隊比幾次？________　怎樣比較容易停穩？____________</p>
 </section>
-<script>(()=>{var pt=(e,t)=>`<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
-  <title>穿環！無人機足球　${e}</title><style>
+<script>(()=>{function Bt(t,e=0){let s=h=>Number.isFinite(h)?Math.min(1,Math.max(-1,h)):0,i=s(t[e]),n=s(t[e+1]),o=Math.hypot(i,n);o>1&&(i/=o,n/=o);let r=o>=.1,c=Math.abs(n)>=Math.abs(i)?n<0?"↑":"↓":i<0?"←":"→";return{x:i*54,y:n*54,arrow:r?c:"",used:r}}function Gt(t,e="p"){let s=Bt(t),i=Bt(t,2);function n(o,r,c,h){let p=h,f=159,y=o.arrow==="↓"?180:o.arrow==="←"?-90:o.arrow==="→"?90:0,x="#7594a7";return`<g transform="translate(${p} ${f})">
+      <circle r="85" fill="#0b1723" stroke="#526579" stroke-width="4"/>
+      <circle r="78" fill="url(#${e}well)" stroke="${o.used?c:"#587289"}" stroke-width="${o.used?5:2}"/>
+      <circle r="71" fill="none" stroke="${o.used?c:x}" opacity=".65" stroke-dasharray="2 8.14" stroke-width="4"/>
+      <path d="M-61 0H61M0-61V61" stroke="#698396" stroke-width="2"/>
+      <circle r="30" fill="none" stroke="#536e86" stroke-width="1.5"/>
+      ${[0,90,180,270].map(b=>`<path transform="rotate(${b})" d="M-7-52L0-61L7-52" fill="none" stroke="${o.used&&b===y?c:x}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}
+      <path d="M0 0L${o.x} ${o.y}" stroke="#020914" stroke-width="22" stroke-linecap="round"/>
+      <path d="M0 0L${o.x} ${o.y}" stroke="${o.used?c:x}" stroke-width="11" stroke-linecap="round"/>
+      <g transform="translate(${o.x} ${o.y})">
+        <circle cy="4" r="23" fill="#040b10"/>
+        <circle r="22" fill="url(#${e}knob)" stroke="${o.used?c:x}" stroke-width="3"/>
+        <circle r="16" fill="${o.used?c:"#304557"}" stroke="#0d1a29" stroke-width="2"/>
+        ${o.used?`<path d="M0 9V-9M-8-1L0-9L8-1" transform="rotate(${y})" stroke="#0d1a29" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`:'<circle r="6" fill="#a0b4c2"/>'}
+      </g>
+      <g transform="translate(0 113)">
+        <rect x="-67" y="-19" width="134" height="38" rx="15" fill="#0a1826"/>
+        <text y="9" font-size="24" font-weight="800" text-anchor="middle" fill="${c}">${r}搖桿</text>
+      </g></g>`}return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 508 366" role="img" aria-label="左搖桿 ${s.arrow||"回中"}，右搖桿 ${i.arrow||"回中"}">
+    <defs>
+      <linearGradient id="${e}body" x2="0" y2="1"><stop stop-color="#566e82"/><stop offset=".38" stop-color="#30465d"/><stop offset="1" stop-color="#122636"/></linearGradient>
+      <radialGradient id="${e}well"><stop stop-color="#283e51"/><stop offset=".76" stop-color="#172838"/><stop offset="1" stop-color="#09121e"/></radialGradient>
+      <linearGradient id="${e}knob" x2=".22" y2="1"><stop stop-color="#8ea7b6"/><stop offset=".5" stop-color="#304053"/><stop offset="1" stop-color="#152433"/></linearGradient>
+    </defs>
+    <path d="M178 100V47Q178 33 193 33H315Q330 33 330 47V100" stroke="#b6c4cd" fill="none" stroke-width="9"/>
+    <g fill="#4f677e" stroke="#abc4d1" stroke-width="2">
+      <rect x="240" y="4" width="27" height="86" rx="10"/>
+      <rect x="64" y="45" width="72" height="30" rx="8"/><rect x="372" y="45" width="72" height="30" rx="8"/>
+    </g>
+    <path d="M83 55L72 27M425 55L436 27" stroke="#b1c7d6" stroke-width="9" stroke-linecap="round"/>
+    <path d="M48 77Q84 36 172 62L205 76H303L336 62Q424 36 460 77Q485 101 493 181L499 286Q502 346 448 352L390 355Q365 354 342 319H166Q143 354 118 355L60 352Q6 346 9 286L15 181Q23 101 48 77Z" fill="url(#${e}body)" stroke="#859dae" stroke-width="4"/>
+    <g fill="none" stroke="#102134" stroke-width="5" stroke-linecap="round"><path d="M26 256L45 295M25 276L42 310M482 256L463 295M483 276L466 310"/></g>
+    <rect x="226" y="93" width="56" height="152" rx="16" fill="#122232" stroke="#6b8294" stroke-width="2"/>
+    <circle cx="254" cy="123" r="15" fill="#183040" stroke="#8fa9b4" stroke-width="2"/>
+    <path d="M254 113V123M248 117a9 9 0 1 0 12 0" stroke="#6cf1c4" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M237 167H271M237 177H271M237 187H271M237 197H271" stroke="#536d80" stroke-linecap="round" stroke-width="4"/>
+    <circle cx="254" cy="222" r="4" fill="#54e4bd"/>
+    <path d="M185 304H323" stroke="#63798a" stroke-width="3" stroke-linecap="round"/>
+    ${n(s,"左","#54efc5",120)}
+    ${n(i,"右","#ffd869",388)}
+  </svg>`}var vt=(t,e)=>`<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
+  <title>穿環！無人機足球　${t}</title><style>
   @page{size:A4 portrait;margin:13mm 15mm}
   *{box-sizing:border-box}body{margin:0;font:12pt/1.55 "Noto Sans CJK TC","Microsoft JhengHei",sans-serif;color:#142c3e}
   header{display:flex;align-items:center;justify-content:space-between;border-bottom:1mm solid #23495c;padding-bottom:2.5mm}
@@ -963,117 +1067,171 @@ thead { background:#eef4f1 }
   .leader{border-bottom:.3mm solid #31566c;display:inline-block;width:12mm;height:7mm}
   .step{display:inline-block;border:.35mm solid #205760;line-height:6mm;width:7mm;height:7mm;font-size:11pt;text-align:center;margin-right:2mm;border-radius:50%;vertical-align:1px}
   footer{padding-top:3mm;font-size:11pt}svg{display:block;width:100%}
-  </style></head><body><header><div><div class="tag">穿環！無人機足球　／　自然 × 體育</div><h1>${e}</h1></div>
-  <div class="who">班級 ________　組別 ________<br>座號 ________　日期 ________</div></header>${t}</body></html>`,P='<span class="line"></span>',D=(e,t)=>`<h2><span class="step">${e}</span>${t}</h2>`,Jt=`<svg viewBox="-8 -6 236 174" role="img" aria-label="俯視四軸球機，甲左上、乙右上、丙左下、丁右下。">
+  </style></head><body><header><div><div class="tag">穿環！無人機足球　／　自然 × 體育</div><h1>${t}</h1></div>
+  <div class="who">班級 ________　組別 ________<br>座號 ________　日期 ________</div></header>${e}</body></html>`,C='<span class="line"></span>',N=(t,e)=>`<h2><span class="step">${t}</span>${e}</h2>`,Ee=`<svg viewBox="-8 -6 236 174" role="img" aria-label="俯視四軸球機，甲左上、乙右上、丙左下、丁右下。">
   <path d="M48 41 172 119M48 119 172 41" stroke="#2a485d" stroke-width="13" stroke-linecap="round"/>
   <rect x="86" y="48" width="48" height="64" rx="17" fill="white" stroke="#2a485d" stroke-width="4"/>
   <path d="M99 73 110 60 121 73M110 60V94" stroke="#2a485d" stroke-width="4" fill="none"/>
-  ${Array.from("甲乙丙丁",(e,t)=>`<g transform="translate(${t%2?172:48} ${t<2?41:119})">
+  ${Array.from("甲乙丙丁",(t,e)=>`<g transform="translate(${e%2?172:48} ${e<2?41:119})">
     <circle r="31" fill="white" stroke="#2a485d" stroke-width="3"/>
     <ellipse rx="26" ry="8" transform="rotate(-40)" fill="white" stroke="#266a6d" stroke-width="3"/>
-    <circle r="6" fill="#193b50"/><text x="${t%2?40:-40}" y="${t<2?-18:34}" fill="#172c40" font-size="20" text-anchor="middle">${e}</text></g>`).join("")}
-  </svg>`;function ut(){return pt("我的第一堂飛行課",`<section>${D(1,"數一數，再用手比方向")}
-    <div>${Jt}<div><p>從上往下看，有 ${P} 個馬達、${P} 支螺旋槳。</p>
+    <circle r="6" fill="#193b50"/><text x="${e%2?40:-40}" y="${e<2?-18:34}" fill="#172c40" font-size="20" text-anchor="middle">${t}</text></g>`).join("")}
+  </svg>`;function Qt(){return vt("我的第一堂飛行課",`<section>${N(1,"數一數，再用手比方向")}
+    <div>${Ee}<div><p>從上往下看，有 ${C} 個馬達、${C} 支螺旋槳。</p>
     <p>看老師的動畫。哪一支槳和甲轉同一個方向？<br>圈起來　　乙　／　丙　／　丁</p>
-    <p>畫上箭頭　空氣往 ${P}　球機受推力往 ${P}</p></div></div>
+    <p>畫上箭頭　空氣往 ${C}　球機受推力往 ${C}</p></div></div>
     <p>球機原本停在空中。要繼續懸停，向上的總推力要比重力　大　／　一樣大　／　小。</p>
     </section>
-    <section>${D(2,"先想安全，再想起飛")}
-    <p>校慶時操場擠滿人。學校的球機只有 200 公克，我可以自己飛到大家頭上嗎？</p>
+    <section>${N(2,"先想安全，再想起飛")}
+    <p>校慶時操場擠滿人。學校的空拍機重 200 公克，我能自己飛到大家頭上嗎？</p>
     <p>圈起來　　可以　／　不可以　　　我的理由　<span class="line" style="width:78mm"></span></p>
     <p>球機掉在我腳邊，我會　　□ 伸手扶正　　　□ 退開，提醒同學，請老師處理</p></section>
-    <section>${D(3,"體育課排賽程　每兩隊只碰面一次")}
+    <section>${N(3,"體育課排賽程　每兩隊只碰面一次")}
     <p>四隊同時用兩個場地。照第一輪的例子排完另兩輪。每輪每隊只出場一次。</p>
     <table><thead><tr><th>輪次</th><th>第 1 場</th><th>第 2 場</th><th>A 隊的對手</th></tr></thead><tbody>
     <tr><th>第一輪</th><td>A　對　B</td><td>C　對　D</td><td>B</td></tr>
-    ${["二","三"].map(e=>`<tr><th>第${e}輪</th><td>　　　對　　　</td><td>　　　對　　　</td><td></td></tr>`).join("")}</tbody></table>
-    <p>每隊比 ${P} 場，全班共比 ${P} 場。　想一想，多一隊時，誰要輪流休息？</p></section>
-    <section>${D(4,"和隊友一起當裁判")}
-    <p>標準攻守中，紅隊前鋒從正面只穿過半顆就退回來。　□ 得分　　□ 沒得分</p>
+    ${["二","三"].map(t=>`<tr><th>第${t}輪</th><td>　　　對　　　</td><td>　　　對　　　</td><td></td></tr>`).join("")}</tbody></table>
+    <p>每隊比 ${C} 場，全班共比 ${C} 場。　想一想，多一隊時，誰要輪流休息？</p></section>
+    <section>${N(4,"和隊友一起當裁判　球的直徑是 20 公分")}
+    <p>前鋒只穿過半顆就退回來。□ 得分　□ 沒得分　平舉 90° 要 □ 回場　□ 進攻</p>
     <p>輪到同學操作時，我想給他的一句提醒　<span class="line" style="width:84mm"></span></p></section>
-    <section>${D(5,"最後才試飛　停穩就好")}
-    <p>接到老師口令再試。用直覺模式，輕推右搖桿向上（鍵盤按 W），快到 2 公尺就放開。</p>
+    <section>${N(5,"最後才試飛　停穩就好")}
+    <p>美國手加自動定高。左桿上推（W），快到 1.5 公尺回中。右桿上推（↑）往前。</p>
     <p>□ 我有試飛　　□ 我有觀察同學　　放開後，球機　□ 立刻停　□ 還會滑一點</p>
     <p>今天我學到　<span class="line" style="width:145mm"></span></p></section>
-    <footer>聽到「集合」就放下手把，抬頭看老師。今天只在螢幕上飛。</footer>`)}function mt(){return pt("四隊單循環　剪下來排一排",`<section>
+    <footer>聽到「集合」就放下手把，抬頭看老師。今天只在螢幕上飛。</footer>`)}function Ve(){let t=(e,s,i,n)=>`<g transform="translate(${e} 50)">
+    <path d="M-38 47H68" stroke="#617f8e" stroke-width="2"/>
+    <circle cx="-9" cy="-7" r="7.5" fill="#163c55"/>
+    <path d="M-9 5V23M-9 21L-17 44M-9 21L-1 44M-9 6L-24 21M-9 6L10 6" fill="none" stroke="#163c55" stroke-width="6" stroke-linecap="round"/>
+    <path d="${i}" stroke="#132f43" stroke-width="3.5"/>
+    <path d="${n}" fill="#bf4537" stroke="#762f27" stroke-width="1.5"/>
+    <text x="0" y="66" font-size="16" text-anchor="middle" font-weight="700" fill="#163c55">${s}°</text>
+  </g>`;return`<svg viewBox="0 0 480 120" style="width:88%;margin:auto" role="img" aria-label="同一支旗，依次指向上方、半場和地面">
+    ${t(80,180,"M10 8V-43","M11-43H41L33-34L41-25H11Z")}
+    ${t(240,90,"M10 6H64","M40 7V30L51 24L63 30V7Z")}
+    ${t(400,0,"M10 5V40","M11 22H41L33 31L41 40H11Z")}
+  </svg>`}function Ft(){return vt("進階練習　油門和裁判旗號",`
+    <style>section{padding:2.8mm 0}footer{padding-top:2.5mm}</style>
+    <section>${N(1,"同樣是左桿回中，球機會怎麼動？")}
+    <div>${Gt([0,-.1,0,0],"advanced")}<div>
+      <p>兩人一組。一個人操作美國手，一個人看高度。</p>
+      <p>先在第一關升到 1.5 公尺，左桿回中。等一下，球機會<br>□ 保持高度　□ 一直下降</p>
+      <p>換「進階油門」。左桿微推，水平停穩時讀出約 ${C} %。再回中到 50%，高度會　□ 上升　□ 下降</p>
+    </div></div>
+    <p class="note">鍵盤 W 加油門，S 減油門，放開會保留油門。用 S 調到 50% 再觀察。實機平衡點依機型而異。</p></section>
+    <section>${N(2,"當一次裁判，拿一支旗子做三個動作")}
+    ${Ve()}
+    <p style="display:flex;justify-content:space-around;width:88%;margin:auto">${Array(3).fill('<span>口令　<span class="line" style="width:30mm"></span></span>').join("")}</p>
+    <p>從「退回半場、可以進攻、進球」選出口令，填在圖下。換人比一次給隊友看。</p>
+    <p>紅隊剛得分，前鋒回來了，還有一台防守沒回來。紅隊現在能再進攻嗎？</p>
+    <p>□ 能　□ 不能　　我要提醒隊友　<span class="line" style="width:103mm"></span></p></section>
+    <section>${N(3,"門有多大？算一算兩邊的空隙")}
+    <div><svg viewBox="0 0 240 216" role="img" aria-label="正面同心，外徑五十、內徑三十、球直徑二十公分">
+      <circle cx="118" cy="108" r="80" fill="none" stroke="#30677c" stroke-width="40"/>
+      <circle cx="118" cy="108" r="40" fill="#d5e9ed" stroke="#19394b" stroke-width="2"/>
+      <path d="M78 108H158M78 102V114M158 102V114" stroke="#183b50" stroke-width="2"/>
+      <text x="118" y="99" font-size="17" font-weight="700" text-anchor="middle" fill="#163c55">20</text>
+      <path d="M58 108H78M158 108H178" stroke="#ac3f31" stroke-width="4" stroke-dasharray="4 2"/>
+    </svg><div><p>20 公分組的環，外徑 50 公分，內徑 30 公分。球的直徑是 20 公分。圖上有兩段空隙。</p>
+      <p>球對準正中央。每一邊剩幾公分？</p>
+      <p>（30 − 20）÷ 2 ＝ ${C} 公分</p>
+      <p>比賽門固定。球穿過一半又退回，算得分嗎？ ${C}</p></div></div></section>
+    <section>${N(4,"我在下面，為什麼被往下壓？")}
+    <p>兩台球機上下靠近，上方的螺旋槳把空氣往 ${C} 推。下方的球機可以先往 ${C} 移開。</p>
+    <p>和同學交換位置，再說出你看到的現象　<span class="line" style="width:87mm"></span></p></section>
+    <footer>本頁使用校內三對三模擬規則。只在螢幕上試飛。聽到「集合」就放下手把、看老師。</footer>`)}function Zt(){return vt("四隊單循環　剪下來排一排",`<section>
     <p>沿虛線剪開，每組一張。兩張卡放一起，代表要比一場。在空格寫下每輪的對手。</p>
     <p>第一輪排 A 對 B、C 對 D。下一輪換一個沒碰過的對手，輸了也要繼續。</p></section>
-    <div class="cut">${Array.from("ABCD",t=>`<div class="card"><svg viewBox="0 0 230 204" aria-label="${t} 隊">
+    <div class="cut">${Array.from("ABCD",e=>`<div class="card"><svg viewBox="0 0 230 204" aria-label="${e} 隊">
     <path d="M80 8Q115 58 150 8L174 14 222 48 194 99 171 86V193H59V86L36 99 8 48 56 14Z" fill="none" stroke="#123f53" stroke-width="5" stroke-linejoin="round"/>
     <path d="M51 22 27 65M179 22 203 65M59 171H171" stroke="#34827e" stroke-width="6" fill="none"/>
-    <text x="115" y="149" font-size="119" fill="#163849" font-family="Arial,sans-serif" text-anchor="middle" font-weight="900">${t}</text></svg>
-    <p>${t} 隊　今天的三個對手</p>
+    <text x="115" y="149" font-size="119" fill="#163849" font-family="Arial,sans-serif" text-anchor="middle" font-weight="900">${e}</text></svg>
+    <p>${e} 隊　今天的三個對手</p>
     <p>${Array(3).fill('<span class="leader"></span>').join("　")}</p></div>`).join("")}</div>
     <aside><b>排好後，請四組輪流說</b><p>我的三個對手是誰？有沒有漏掉或重複？兩個場地同時比，要幾輪？</p>
     <p>如果多來 E 隊，每輪會有幾隊休息？請輪流安排，不要讓同一隊一直休息。</p></aside>
-    <footer>教師提示　把每張隊卡排過一次算一輪。紅藍是當輪的顏色，A 到 D 才是固定隊名。</footer>`)}function nt(e){document.getElementById("handoutPrint")?.remove();let t=document.createElement("iframe");t.id="handoutPrint",t.title="列印第一堂教材",t.style.cssText="width:0;height:0;position:fixed;inset:0;border:0",t.tabIndex=-1,t.onload=()=>{let s=t.contentWindow;s?.document.querySelector("header")&&(s.onafterprint=()=>t.remove(),s.print())},t.srcdoc=e(),document.body.append(t)}var S=[{name:"看旋翼",prompt:"從上往下看，左上角的甲順時針轉。哪支槳跟它同向？",guess:["乙 右上","丙 左下","丁 右下"],answer:2,cue:"找找看四個馬達，每一個都帶動一支螺旋槳。圖中省略了外面的保護籠。",view:"從上往下看，機頭朝上。左上角的甲順時針轉。",initial:2,result:2,scenes:[["看馬達","找金色的圓心。四個馬達分別帶動四支螺旋槳。"],["看槳葉","每支螺旋槳都有槳葉。圖中一支槳有兩片槳葉，兩片一起轉。"],["看轉向","右下角的丁和甲同向。圖中對角同向，相鄰反向。穩定懸停時，兩對槳扭轉機身的作用互相抵消。"]],game:"今天只用模擬器。遊戲裡球形的保護籠，包住了馬達和螺旋槳。"},{name:"看氣流",prompt:"槳把空氣往下推。空氣會把球機往哪裡推？",guess:["往上推","往下推"],answer:0,cue:"用手掌比一比空氣流動的方向，再用另一隻手比出球機受到的推力。",view:"從側面看，先觀察螺旋槳和空氣。",initial:0,result:2,scenes:[["看氣流","馬達帶動螺旋槳，槳把空氣往下推。藍色虛線畫的是氣流。"],["看推力","空氣也會往上推螺旋槳。四支槳受到的推力合起來，就是球機的總推力。"],["一起看","槳推空氣向下，空氣推球機向上。這兩個力分別作用在空氣和球機上。"]],game:"遊戲裡，上方球機吹下來的氣流會把下方的球機往下壓。"},{name:"試懸停",prompt:"球機正在上升，總推力調回跟重力一樣大，會立刻停住嗎？",guess:["會停住","會繼續上升"],answer:1,cue:"先不算空氣阻力。比一比向上的總推力和向下的重力，箭頭越長，力越大。",view:"球機正在上升，現在兩個力一樣大。",initial:2,result:2,scenes:[["原地懸停","原本靜止，總推力向上、重力向下。兩個力一樣大，球機就能停在空中。"],["加大推力","從靜止開始，向上的總推力比重力大。球機會越升越快，圓點越隔越遠。"],["上升中調回","不算阻力，兩力平衡時仍會等速上升。要停住，先減小推力讓它減速，停住再平衡。"]],game:"遊戲「直覺」配置用右搖桿控制升降。回中後，遊戲會幫忙減速、定高。真機依設定而異。"},{name:"試前傾",prompt:"球機從懸停開始，只往前傾，總推力大小不變，還能維持高度嗎？",guess:["會往下掉","能維持高度"],answer:0,cue:"想像把向上的箭頭往前轉。箭頭一樣長，頂端還會一樣高嗎？",view:"從側面看，機頭朝右。每次都從懸停開始。",initial:0,result:1,scenes:[["水平懸停","球機原本停在空中，總推力全部向上，大小剛好跟重力相等。"],["只往前傾","總推力斜往前，球機開始向前加速。向上的部分變小，支撐不住重量，就會下降。"],["前傾並補力","前傾時同時加大總推力，讓向上的部分仍等於重力，就能向前加速又保持高度。"]],game:"遊戲「直覺」配置用左搖桿往前推。真機要維持高度，飛手或飛控系統得補足推力。"}];function Ut(e,t){let s=e&&t!==0?Math.atan2(3,4):0,n=e?t===2?1.25:1:t===1?1.4:1;return{tilt:e,angle:s,thrust:n,up:n*Math.cos(s),forward:n*Math.sin(s),gravity:1}}var C="#56f1c8",G="#74c7ff",A="#ffda69",Q="#ff938a",w=(e,t,s,n="#f6faff",o=22,r="middle")=>`<text x="${e}" y="${t}" fill="${n}" text-anchor="${r}" font-size="${o}">${s}</text>`,ot=e=>w(294,318,e,"#cee5f3",23);function it(e,t,s,n,o){let r=Math.hypot(s-e,n-t),a=Math.atan2(n-t,s-e)*180/Math.PI;return`<g transform="translate(${e} ${t}) rotate(${a})" fill="${o}">
-    <path d="M0-4H${r-15}V-12L${r} 0  ${r-15} 12V4H0Z"/></g>`}function Kt(e,t){let s=t&&e===2,n=["甲","乙","丙","丁"].map((o,r)=>{let a=r===0||r===3,l=!s&&r!==0?"#95baca":a?C:A,h=s||!t&&!r,f=r%2?1:-1;return`<g transform="translate(${294+f*102} ${r<2?78:222})">
-      <circle r="58" fill="#112d42" stroke="${l}" stroke-opacity=".24" stroke-width="2"/>
+    <footer>教師提示　把每張隊卡排過一次算一輪。紅藍是當輪的顏色，A 到 D 才是固定隊名。</footer>`)}function et(t){document.getElementById("handoutPrint")?.remove();let e=document.createElement("iframe");e.id="handoutPrint",e.title="列印無人機足球教材",e.style.cssText="width:0;height:0;position:fixed;inset:0;border:0",e.tabIndex=-1,e.onload=()=>{let s=e.contentWindow;s?.document.querySelector("header")&&(s.onafterprint=()=>e.remove(),s.print())},e.srcdoc=t(),document.body.append(e)}var T=.016666666666666666,Wt=(t,e=T)=>e===T?Math.max(0,Math.round(t/T)-1)*T:Math.max(0,t-e),wt=9.81,je=.85,I=.1,Kt=Object.freeze({hx:2,h:3,hz:4}),bt=Object.freeze({y:2,z:Kt.hz-1.5,tube:.05}),as=Object.freeze({hx:1.5,h:2.5,hz:3}),cs=Object.freeze({y:1.5,z:1.8,tube:bt.tube}),ls=Object.freeze({easy:.4,std:.15});var Ne=.55,Ie=t=>Math.max(0,Math.min(1,(t+1)/2));var Xt=5,Yt=16,te=60;var Ut=[{name:"慢速",tilt:.19,climb:1.3,yaw:1.6},{name:"標準",tilt:.3,climb:1.95,yaw:2.3},{name:"高速",tilt:.44,climb:2.6,yaw:2.9}];var Re=(t,e,s)=>t<e?e:t>s?s:t,Pe=t=>{for(;t>Math.PI;)t-=Math.PI*2;for(;t<-Math.PI;)t+=Math.PI*2;return t},De=t=>t===0?-1:1,qe=(t,e)=>t.goals?.[e]!==!1,ee=()=>({t:0,y:0,p:0,r:0,b:0,g:1});function $t(t,e,s){return{id:t,team:e,role:s,x:0,y:I,z:0,vx:0,vy:0,vz:0,yaw:0,yr:0,pit:0,rol:0,boost:1,bt:0,stun:0,wash:0,armed:!0,ringT:0,bench:!1}}function se(t,e,s,i,n){if(t.bench||t.off)return;let o=Ut[e.g]||Ut[1],r=t.stun>0?.12:1;t.stun>0&&(t.stun=Wt(t.stun,i)),s.boost&&(t.bt>0?t.bt=Wt(t.bt,i):t.boost=Math.min(1,t.boost+i/4),e.b&&!t.pb&&t.bt<=0&&t.boost>=.999&&t.stun<=0&&(t.bt=.55,t.boost=0,n&&n.push({k:"boost",id:t.id})),t.pb=e.b);let c=t.bt>0,h=o.tilt*(c?1.25:1),p=1-Math.exp(-i/.11);t.pit+=(e.p*h*r-t.pit)*p,t.rol+=(e.r*h*r-t.rol)*p,t.yr+=(e.y*o.yaw*r-t.yr)*(1-Math.exp(-i/.09)),t.yaw=Pe(t.yaw-t.yr*i);let f=Math.sin(t.yaw),y=Math.cos(t.yaw),x=-f,b=-y,L=y,u=-f,l=wt*Ie(e.t)/Ne*Math.cos(t.pit)*Math.cos(t.rol),d=s.manual?l:wt,m=d*Math.tan(t.pit),g=d*Math.tan(t.rol),k=x*m+L*g,w=b*m+u*g;c&&(k+=x*13,w+=b*13);let $=Math.hypot(t.vx,t.vz),v=je+.09*$;if(t.vx+=(k-t.vx*v)*i,t.vz+=(w-t.vz*v)*i,t.stun>0)t.vy-=5.5*i;else if(s.manual)t.vy+=(d-wt-t.vy*(.68+.15*Math.abs(t.vy)))*i;else{let H=e.t*o.climb;t.vy+=Re((H-t.vy)*7,-11,11)*i}t.wash>0&&(t.vy-=t.wash*7.5*i),t.x0=t.x,t.y0=t.y,t.z0=t.z,t.x+=t.vx*i,t.y+=t.vy*i,t.z+=t.vz*i,Oe(t,s,n,i)}function P(t,e,s,i,n,o,r){let c=t.vx*e+t.vy*s+t.vz*i;if(c>=0)return;t.vx-=(1+n)*c*e,t.vy-=(1+n)*c*s,t.vz-=(1+n)*c*i;let h=.97;t.vx*=h,t.vz*=h,-c>.55&&r&&r.push({k:o,id:t.id,v:+(-c).toFixed(2),nx:+e.toFixed(2),ny:+s.toFixed(2),nz:+i.toFixed(2)})}function Jt(t,e,s,i,n,o,r,c,h,p){let f=I+o,y=n+o,x=t.x-e,b=t.y-s,L=t.z-i,u=x*r+L*c,l=p?(t.x0-e)*r+(t.z0-i)*c:u,d=l*u<0;if(!d&&Math.abs(u)>f)return;let m=x*c-L*r;if(d){let X=(t.x0-e)*c-(t.z0-i)*r,Y=t.y0-s,Nt=l/(l-u),gt=F=>Math.hypot(Math.hypot(X+(m-X)*F,Y+(b-Y)*F)-y,l+(u-l)*F)-f;if(gt(Nt)<-1e-9&&gt(0)>=-1e-9){let F=0,j=Nt;for(let Ot=0;Ot<14;Ot++){let kt=(F+j)/2;gt(kt)>0?F=kt:j=kt}let It=X+(m-X)*j,Rt=Y+(b-Y)*j,yt=l+(u-l)*j,tt=Math.hypot(It,Rt),Pt=(tt-y)/(tt*Math.hypot(tt-y,yt)),Dt=It*Pt,qt=yt/Math.hypot(tt-y,yt);P(t,Dt*c+qt*r,Rt*Pt,-Dt*r+qt*c,.35,"ring",h);let xt=(1-j)*p;t.x=t.x0+(t.x-t.x0)*j+t.vx*xt,t.y=t.y0+(t.y-t.y0)*j+t.vy*xt,t.z=t.z0+(t.z-t.z0)*j+t.vz*xt;return}}let g=Math.hypot(m,b);if(g<1e-6)return;let k=g-y,w=Math.hypot(k,u);if(w>=f)return;let $=w>1e-9?k/(w*g):0,v=w>1e-9?u/w:t.vx*r+t.vz*c>0?-1:1,H=m*$*c+v*r,K=b*$,jt=-m*$*r+v*c,mt=f-w;t.x+=H*mt,t.y+=K*mt,t.z+=jt*mt,P(t,H,K,jt,.35,"ring",h)}function Oe(t,e,s,i=0){let n=I,o=e.A||Kt;if(t.x>o.hx-n&&(t.x=o.hx-n,P(t,-1,0,0,.45,"wall",s)),t.x<-o.hx+n&&(t.x=-o.hx+n,P(t,1,0,0,.45,"wall",s)),t.z>o.hz-n&&(t.z=o.hz-n,P(t,0,0,-1,.45,"wall",s)),t.z<-o.hz+n&&(t.z=-o.hz+n,P(t,0,0,1,.45,"wall",s)),t.y<n&&(t.y=n,P(t,0,1,0,.35,"floor",s)),t.y>o.h-n&&(t.y=o.h-n,P(t,0,-1,0,.3,"wall",s)),e.rings)for(let r of e.rings)r.up>=.98&&Jt(t,r.x,r.y,r.z,r.inner,bt.tube,Math.sin(r.yaw),Math.cos(r.yaw),s,i);else{let r=e.ring||bt;for(let c of[0,1])qe(e,c)&&Jt(t,0,r.y,-De(c)*r.z,e.inner,r.tube,0,1,s,i)}}function ie(t){for(let e of t)e.wash=0;for(let e of t)for(let s of t){if(e===s||e.bench||s.bench||e.off||s.off)continue;let i=s.y-e.y,n=9*I,o=2.25*I;if(i<=0||i>=n)continue;let r=Math.hypot(s.x-e.x,s.z-e.z);if(r>=o)continue;let c=Math.min(1,i/(2*I),(n-i)/(n-2*I));e.wash=Math.max(e.wash,(1-r/o)*c)}}var Mt=1.5,zt=1.95,D=Math.round(1/T);function Be(t){let e=$t(0,0,0),s=$t(3,1,0);e.y=zt,s.y=Mt,s.x=t/100;let i=[e,s],n=ee(),o={goals:[!1,!1]},r=[Mt];for(let c=0;c<D;c++){ie(i);for(let h of i)se(h,n,o,T);r.push(s.y)}return r}function ne(t){let e=l=>t.querySelector("#"+l),s=e("washLab"),i=[...s.querySelectorAll("[data-cm]")],n=e("washTime"),o=e("washPlay"),r,c,h,p,f;function y(){f&&cancelAnimationFrame(f),f=0,o.textContent=h===D?"再看一次":h?"繼續觀察":"觀察 1 秒"}function x(l){h=l,n.value=l;let d=c[l],m=Math.round((Mt-d)*100);e("washLower").setAttribute("transform","translate("+(85+r*3)+" "+(48+(zt-d)*300)+")"),e("washHeight").textContent=d.toFixed(2)+" 公尺",e("washDrop").textContent=m?"下降 "+m+" 公分":"高度不變",e("washElapsed").textContent=(h*T).toFixed(2)+" 秒",n.setAttribute("aria-valuetext",e("washElapsed").textContent);let g=l===D?m?"下洗氣流把藍球往下壓。換個位置，看看下降多少。":"藍球避開了這股下洗氣流。這次能保持高度。":"兩台都自動定高。猜猜看，藍球會不會往下掉？";e("washResult").textContent!==g&&(e("washResult").textContent=g)}function b(l){r=l,c=Be(l),i.forEach(d=>d.setAttribute("aria-pressed",String(+d.dataset.cm===l))),x(0),y()}function L(l){if(!s.open||(x(Math.min(D,Math.max(0,Math.floor((l-p)/(1e3*T))))),h===D))return y();f=requestAnimationFrame(L)}let u=2*I*300/.95;e("washScene").innerHTML=`<svg viewBox="0 0 495 344" role="img" aria-label="紅球在上方，藍球的起點高 1.50 公尺，虛線代表下洗氣流方向。">
+    <rect width="495" height="344" fill="#0a1e2e" rx="16"/>
+    <path d="M18 183H232" fill="none" stroke="#89aebb" stroke-dasharray="5 4" stroke-width="2"/>
+    <g stroke="#9cdbfa" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      ${[53,85,117].map(l=>`<path d="M${l} 90v120" stroke-dasharray="5 7"/><path d="M${l-6} 132l6 8 6-8"/>`).join("")}
+    </g>
+    <use href="#ball" color="#ff705c" x="${85-u/2}" y="${48-u/2}" width="${u}" height="${u}"/>
+    <g id="washLower"><use href="#ball" color="#66baff" x="${-u/2}" y="${-u/2}" width="${u}" height="${u}"/></g>
+    <g fill="#f0f7fb" font-weight="700"><text x="246" y="44" font-size="21" fill="#ff998b">紅球高度</text>
+      <text x="246" y="84" font-size="31">${zt.toFixed(2)} 公尺</text>
+      <text x="246" y="144" font-size="21" fill="#8ccfff">藍球高度</text>
+      <text x="246" y="185" font-size="31" id="washHeight"></text>
+      <text x="246" y="245" font-size="29" fill="#ffda69" id="washDrop"></text>
+      <text x="246" y="303" font-size="21" fill="#b6d2e5">起點 1.50 公尺</text>
+    </g></svg>`,e("sciWash").onclick=()=>{b(0),s.showModal()},e("washClose").onclick=()=>s.close(),s.onclose=()=>{s.open||y()};for(let l of i)l.onclick=()=>b(+l.dataset.cm);n.max=D,n.oninput=()=>{x(+n.value),y()},o.onclick=()=>{if(f)return y();if(h===D&&x(0),matchMedia("(prefers-reduced-motion: reduce)").matches){x(D),y();return}p=performance.now()-h*T*1e3,o.textContent="暫停",f=requestAnimationFrame(L)}}var E=[{name:"看旋翼",prompt:"從上往下看，左上角的甲順時針轉。哪支槳跟它同向？",guess:["乙 右上","丙 左下","丁 右下"],answer:2,cue:"找找看四個馬達，每一個都帶動一支螺旋槳。圖中省略了外面的保護籠。",view:"從上往下看，機頭朝上。左上角的甲順時針轉。",initial:2,result:2,scenes:[["看馬達","找金色的圓心。四個馬達分別帶動四支螺旋槳。"],["看槳葉","每支螺旋槳都有槳葉。圖中一支槳有兩片槳葉，兩片一起轉。"],["看轉向","右下角的丁和甲同向。圖中對角同向，相鄰反向。穩定懸停時，兩對槳扭轉機身的作用互相抵消。"]],game:"今天只用模擬器。球形保護籠直徑 20 公分，包住馬達和螺旋槳。"},{name:"看氣流",prompt:"槳把空氣往下推。空氣會把球機往哪裡推？",guess:["往上推","往下推"],answer:0,cue:"用手掌比一比空氣流動的方向，再用另一隻手比出球機受到的推力。",view:"從側面看，先觀察螺旋槳和空氣。",initial:0,result:2,scenes:[["看氣流","馬達帶動螺旋槳，槳把空氣往下推。藍色虛線畫的是氣流。"],["看推力","空氣也會往上推螺旋槳。四支槳受到的推力合起來，就是球機的總推力。"],["一起看","槳推空氣向下，空氣推球機向上。這兩個力分別作用在空氣和球機上。"]],game:"遊戲裡，上方球機吹下來的氣流會把下方的球機往下壓。"},{name:"試懸停",prompt:"球機正在上升，總推力調回跟重力一樣大，會立刻停住嗎？",guess:["會停住","會繼續上升"],answer:1,cue:"先不算空氣阻力。比一比向上的總推力和向下的重力，箭頭越長，力越大。",view:"球機正在上升，現在兩個力一樣大。",initial:2,result:2,scenes:[["原地懸停","原本靜止，總推力向上、重力向下。兩個力一樣大，球機就能停在空中。"],["加大推力","從靜止開始，向上的總推力比重力大。球機會越升越快，圓點越隔越遠。"],["上升中調回","不算阻力，兩力平衡時仍會等速上升。要停住，先減小推力讓它減速，停住再平衡。"]],game:"美國手用左搖桿控制升降。第一堂回中會自動定高。進階手動油門要自己調整推力。"},{name:"試前傾",prompt:"球機從懸停開始，只往前傾，總推力大小不變，還能維持高度嗎？",guess:["會往下掉","能維持高度"],answer:0,cue:"想像把向上的箭頭往前轉。箭頭一樣長，頂端還會一樣高嗎？",view:"從側面看，機頭朝右。每次都從懸停開始。",initial:0,result:1,scenes:[["水平懸停","球機原本停在空中，總推力全部向上，大小剛好跟重力相等。"],["只往前傾","總推力斜往前，球機開始向前加速。向上的部分變小，支撐不住重量，就會下降。"],["前傾並補力","前傾時同時加大總推力，讓向上的部分仍等於重力，就能向前加速又保持高度。"]],game:"美國手用右搖桿往前推。真機要維持高度，飛手或飛控系統得補足推力。"}];function Ge(t,e){let s=t&&e!==0?Math.atan2(3,4):0,i=t?e===2?1.25:1:e===1?1.4:1;return{tilt:t,angle:s,thrust:i,up:i*Math.cos(s),forward:i*Math.sin(s),gravity:1}}var A="#56f1c8",st="#74c7ff",_="#ffda69",it="#ff938a",M=(t,e,s,i="#f6faff",n=22,o="middle")=>`<text x="${t}" y="${e}" fill="${i}" text-anchor="${o}" font-size="${n}">${s}</text>`,Lt=t=>M(294,318,t,"#cee5f3",23);function St(t,e,s,i,n){let o=Math.hypot(s-t,i-e),r=Math.atan2(i-e,s-t)*180/Math.PI;return`<g transform="translate(${t} ${e}) rotate(${r})" fill="${n}">
+    <path d="M0-4H${o-15}V-12L${o} 0  ${o-15} 12V4H0Z"/></g>`}function Qe(t,e){let s=e&&t===2,i=["甲","乙","丙","丁"].map((n,o)=>{let r=o===0||o===3,c=!s&&o!==0?"#95baca":r?A:_,h=s||!e&&!o,p=o%2?1:-1;return`<g transform="translate(${294+p*102} ${o<2?78:222})">
+      <circle r="58" fill="#112d42" stroke="${c}" stroke-opacity=".24" stroke-width="2"/>
       <circle r="26" fill="#253e56" stroke="#87adc0" stroke-width="3"/>
-      <g transform="rotate(${a?-32:32})">
-        <g class="${h?a?"sci-spin":"sci-spin sci-reverse":""}">
-          <g transform="scale(${a?1:-1} 1)">
-            <path fill="${e===1?C:"#b4cfde"}" d="M0 3C13 5 22 16 43 11Q56 7 51-1C38-10 21-9 0-4C-14-6-28-16-44-11Q-56-7-51 1C-38 10-21 9 0 3Z"/>
+      <g transform="rotate(${r?-32:32})">
+        <g class="${h?r?"sci-spin":"sci-spin sci-reverse":""}">
+          <g transform="scale(${r?1:-1} 1)">
+            <path fill="${t===1?A:"#b4cfde"}" d="M0 3C13 5 22 16 43 11Q56 7 51-1C38-10 21-9 0-4C-14-6-28-16-44-11Q-56-7-51 1C-38 10-21 9 0 3Z"/>
             <path d="M42-3 47 8M-42 3-47-8" stroke="#2a5068" stroke-width="4"/>
           </g>
         </g>
       </g>
-      <circle r="15" fill="${A}" stroke="#0a1826" stroke-width="4"/>
+      <circle r="15" fill="${_}" stroke="#0a1826" stroke-width="4"/>
       <circle r="5" fill="#805518"/>
-      ${e===0?`<circle r="21" fill="none" stroke="${A}" stroke-width="4"/>`:""}
-      ${h?`<g transform="scale(${a?1:-1} 1)" fill="none" stroke="${l}" stroke-width="5">
+      ${t===0?`<circle r="21" fill="none" stroke="${_}" stroke-width="4"/>`:""}
+      ${h?`<g transform="scale(${r?1:-1} 1)" fill="none" stroke="${c}" stroke-width="5">
         <path d="M-58-29A65 65 0 1 1-46 46"/><path d="M-44 64-47 45-28 42"/>
       </g>`:""}
-      ${w(f*115,h?-9:10,o,"#ffffff",28)}
-      ${h?w(f*115,30,a?"順時針":"逆時針",l,23):""}
+      ${M(p*115,h?-9:10,n,"#ffffff",28)}
+      ${h?M(p*115,30,r?"順時針":"逆時針",c,23):""}
     </g>`}).join("");return`<g stroke="#325875" stroke-width="25"><path d="M192 78 396 222M192 222 396 78"/></g>
     <path d="M192 78 396 222M192 222 396 78" stroke="#84afc8" stroke-width="8"/>
     <path d="M294 66 256 106 267 211 321 211 332 106Z" fill="#236682" stroke="#8fb7ca" stroke-width="4"/>
     <rect x="266" y="116" width="56" height="70" rx="15" fill="#122f44"/>
-    <path d="M282 111 294 97 306 111" stroke="${A}" stroke-width="6"/>
+    <path d="M282 111 294 97 306 111" stroke="${_}" stroke-width="6"/>
     <path d="M281 140H307M281 151H307M281 162H307" stroke="#5793b4" stroke-width="4"/>
-    ${w(294,49,"機頭",A,23)}${n}
-    ${ot(t?["金色圓心是馬達","綠色部分是槳葉","對角同向，相鄰反向"][e]:"從上往下看")}`}function gt(e,t,s=0){return`<g transform="translate(${e} ${t}) rotate(${s*180/Math.PI})">
+    ${M(294,49,"機頭",_,23)}${i}
+    ${Lt(e?["金色圓心是馬達","綠色部分是槳葉","對角同向，相鄰反向"][t]:"從上往下看")}`}function nt(t,e,s=0){return`<g transform="translate(${t} ${e}) rotate(${s*180/Math.PI})">
     <path d="M-32 0-47 28H-57M35 0 50 28H60" stroke="#b9d7e7" stroke-width="6"/>
     <path d="M-88-19 -80-1H80L88-19" stroke="#487897" stroke-width="13"/>
     <path d="M-88-19 -80-1H80L88-19" stroke="#b0cfe0" stroke-width="5"/>
-    ${[-87,87].map(n=>`<g transform="translate(${n} -22)">
+    ${[-87,87].map(i=>`<g transform="translate(${i} -22)">
       <rect x="-12" y="-1" width="24" height="18" rx="5" fill="#273f57" stroke="#719ab3" stroke-width="3"/>
-      <ellipse rx="45" ry="6" fill="${G}" fill-opacity=".38" stroke="#8bc6ea" stroke-width="1.5"/>
+      <ellipse rx="45" ry="6" fill="${st}" fill-opacity=".38" stroke="#8bc6ea" stroke-width="1.5"/>
       <path d="M-44-1 44 1" stroke="#d9f5ff" stroke-width="5"/>
-      <circle r="6" fill="${A}"/>
+      <circle r="6" fill="${_}"/>
     </g>`).join("")}
     <path d="M-60 0 -32-21H28Q44-21 61 2L34 17H-31Z" fill="#307895" stroke="#a9d5eb" stroke-width="3"/>
-    <path d="M31-14 53 0 31 11Z" fill="${A}"/>
+    <path d="M31-14 53 0 31 11Z" fill="${_}"/>
     <rect x="-29" y="-13" width="51" height="23" rx="8" fill="#0a2134"/>
-    <path d="M-21-1H-12M8-1H15" stroke="${C}" stroke-width="4"/>
-  </g>`}function Xt(e){let t=e!==1,s=e!==0;return`${gt(294,147)}
-    ${s?it(294,147,294,25,C)+w(325,65,"總推力",C,24,"start"):""}
-    ${t?[-1,1].map(n=>`<g transform="translate(${294+n*99} 0)">
-      <path class="sci-air" d="M-22 164V224M0 164V244M22 164V224" stroke="${G}" stroke-width="5" stroke-dasharray="10 11"/>
-      <path d="M-12 237 0 250 12 237" stroke="${G}" stroke-width="5"/>
-    </g>`).join("")+w(294,231,"氣流",G,24):""}
-    ${ot(["槳把空氣往下推","空氣把球機往上推","氣流往下，球機受到向上的推力"][e])}`}function Yt(e){return Array.from({length:4},(t,s)=>[0,18*s*s,54*s][e])}function te(e){return`<path d="M444 54V258" stroke="#496076" stroke-dasharray="5 7" stroke-width="2"/>
-    ${w(505,38,"每秒位置","#e3eff5",23)}
-    ${Yt(e).map((t,s)=>`<circle cx="444" cy="${245-t}" r="7" fill="${A}" stroke="#071e31" stroke-width="2"/>`).join("")}
-    ${w(511,252,e===0?"原地":"起點",A,23)}
-    ${e?w(511,90,"之後",A,23):w(506,116,"四點重合",A,23)}`}function ee({up:e,gravity:t}){return`${w(496,48,"比一比","#e3eff5",23)}
-    ${[e,t].map((s,n)=>{let o=465+n*64;return`<rect x="${o-13}" y="${214-s*124}" width="26" height="${s*124}" rx="4" fill="${n?Q:C}"/>
-        ${w(o,247,n?"重力":"向上",n?Q:C,23)}`}).join("")}
+    <path d="M-21-1H-12M8-1H15" stroke="${A}" stroke-width="4"/>
+  </g>`}function Fe(t){let e=t!==1,s=t!==0;return`${nt(294,147)}
+    ${s?St(294,147,294,25,A)+M(325,65,"總推力",A,24,"start"):""}
+    ${e?[-1,1].map(i=>`<g transform="translate(${294+i*99} 0)">
+      <path class="sci-air" d="M-22 164V224M0 164V244M22 164V224" stroke="${st}" stroke-width="5" stroke-dasharray="10 11"/>
+      <path d="M-12 237 0 250 12 237" stroke="${st}" stroke-width="5"/>
+    </g>`).join("")+M(294,231,"氣流",st,24):""}
+    ${Lt(["槳把空氣往下推","空氣把球機往上推","氣流往下，球機受到向上的推力"][t])}`}function Ze(t){return Array.from({length:4},(e,s)=>[0,18*s*s,54*s][t])}function We(t){return`<path d="M444 54V258" stroke="#496076" stroke-dasharray="5 7" stroke-width="2"/>
+    ${M(505,38,"每秒位置","#e3eff5",23)}
+    ${Ze(t).map((e,s)=>`<circle cx="444" cy="${245-e}" r="7" fill="${_}" stroke="#071e31" stroke-width="2"/>`).join("")}
+    ${M(511,252,t===0?"原地":"起點",_,23)}
+    ${t?M(511,90,"之後",_,23):M(506,116,"四點重合",_,23)}`}function Ue({up:t,gravity:e}){return`${M(496,48,"比一比","#e3eff5",23)}
+    ${[t,e].map((s,i)=>{let n=465+i*64;return`<rect x="${n-13}" y="${214-s*124}" width="26" height="${s*124}" rx="4" fill="${i?it:A}"/>
+        ${M(n,247,i?"重力":"向上",i?it:A,23)}`}).join("")}
     <path d="M427 90H565" stroke="#ebfaff" stroke-dasharray="6 6" stroke-width="2"/>
-    <path d="M427 214H565" stroke="#9abacb" stroke-width="2"/>`}function se(e,t,s){let n=Ut(e,t),o=s?200:294,r=158,a=94,l=o+n.forward*a,h=r-n.up*a;return`${gt(o,r,n.angle)}
-    ${n.angle?`<path d="M${o} ${r}V${h}H${l}" stroke="${C}" stroke-width="3" stroke-dasharray="6 6"/>
-      ${w(o-9,h-14,"向上",C,23,"end")}${w((o+l)/2,h-14,"向前",C,23)}`:""}
-    ${it(o,r,l,h,C)}
-    ${w(l+21,h+13,"總推力",C,23,"start")}
-    ${it(o,r,o,r+n.gravity*a,Q)}${w(o+20,r+85,"重力",Q,23,"start")}
-    <circle cx="${o}" cy="${r}" r="6" fill="#fff"/>
-    ${s?`<path d="M399 28V277" stroke="#395468" stroke-width="2"/>${e?ee(n):te(t)}`:""}
-    ${ot(s?e?["維持原來的高度","加速往前，也往下掉","加速往前，保持高度"][t]:["停在原地","越升越快","繼續等速上升"][t]:e?"機頭朝右，從原地懸停開始":"上升中，推力與重力大小相等")}`}function ne(e,t,s){let n=e===0?Kt(t,s):e===1?Xt(t):se(e===3,t,s);return`<svg viewBox="0 0 588 340" role="img" aria-label="${s?S[e].scenes[t][1]:S[e].view}" fill="none" stroke-linecap="round" stroke-linejoin="round">${n}</svg>`}function yt(e){let t=Math.max(...S.map(g=>g.guess.length)),s=(g,c)=>c.map((d,u)=>`<button type="button" data-${g}="${u}">${d}</button>`).join("");e.innerHTML=`
+    <path d="M427 214H565" stroke="#9abacb" stroke-width="2"/>`}function Je(t,e,s){let i=Ge(t,e),n=s?200:294,o=158,r=94,c=n+i.forward*r,h=o-i.up*r;return`${nt(n,o,i.angle)}
+    ${i.angle?`<path d="M${n} ${o}V${h}H${c}" stroke="${A}" stroke-width="3" stroke-dasharray="6 6"/>
+      ${M(n-9,h-14,"向上",A,23,"end")}${M((n+c)/2,h-14,"向前",A,23)}`:""}
+    ${St(n,o,c,h,A)}
+    ${M(c+21,h+13,"總推力",A,23,"start")}
+    ${St(n,o,n,o+i.gravity*r,it)}${M(n+20,o+85,"重力",it,23,"start")}
+    <circle cx="${n}" cy="${o}" r="6" fill="#fff"/>
+    ${s?`<path d="M399 28V277" stroke="#395468" stroke-width="2"/>${t?Ue(i):We(e)}`:""}
+    ${Lt(s?t?["維持原來的高度","加速往前，也往下掉","加速往前，保持高度"][e]:["停在原地","越升越快","繼續等速上升"][e]:t?"機頭朝右，從原地懸停開始":"上升中，推力與重力大小相等")}`}function Ke(t,e,s){let i=t===0?Qe(e,s):t===1?Fe(e):Je(t===3,e,s);return`<svg viewBox="0 0 588 340" role="img" aria-label="${s?E[t].scenes[e][1]:E[t].view}" fill="none" stroke-linecap="round" stroke-linejoin="round">${i}</svg>`}function oe(t){let e=Math.max(...E.map(u=>u.guess.length)),s=(u,l)=>l.map((d,m)=>`<button type="button" data-${u}="${m}">${d}</button>`).join("");t.innerHTML=`
     <div class="sci-head">
       <h2>四軸怎麼飛？</h2>
       <div class="sci-steps" role="group" aria-label="飛行原理">
-        ${s("step",S.map(g=>g.name))}
+        ${s("step",E.map(u=>u.name))}
       </div>
     </div>
     <div class="sci-board">
@@ -1085,7 +1243,7 @@ thead { background:#eef4f1 }
         <div id="sciCounter"></div>
         <h3 id="sciPrompt"></h3>
         <div class="sci-options" role="group" aria-labelledby="sciPrompt">
-          ${s("guess",Array(t).fill(""))}
+          ${s("guess",Array(e).fill(""))}
         </div>
         <div id="sciExplain" role="status" aria-atomic="true"></div>
         <div class="sci-controls">
@@ -1094,13 +1252,29 @@ thead { background:#eef4f1 }
         </div>
       </div>
     </div>
-    <p id="sciGame"></p>`;let n=g=>e.querySelector("#"+g),o=[...e.querySelectorAll("[data-step]")],r=[...e.querySelectorAll("[data-guess]")],a=n("sciReveal"),l=n("sciNext"),h=n("sciScenes"),f,p,x;function b(g){let c=S[f];n("sciDiagram").innerHTML=ne(f,g,p);for(let u of h.querySelectorAll("[data-scene]"))u.setAttribute("aria-pressed",String(+u.dataset.scene===g));let d=p?x==null||g!==c.result?"觀察結果":x===c.answer?"猜對了！":"一起看圖":"先猜一猜";n("sciExplain").innerHTML=`<strong>${d}</strong><p>${p?c.scenes[g][1]:c.cue}</p>`}function z(g,c){f=g,p=!1,x=null;let d=S[g];o.forEach((u,m)=>u.setAttribute("aria-pressed",String(m===f))),n("sciCounter").textContent=`第 ${g+1} 題 ／ 共 ${S.length} 題`,n("sciPrompt").textContent=d.prompt,r.forEach((u,m)=>{u.hidden=m>=d.guess.length,u.disabled=u.hidden,u.textContent=d.guess[m]??"",delete u.dataset.result}),a.textContent="直接看結果",l.textContent=g===S.length-1?"回第一段":"下一題",h.textContent="請全班先舉手，再選一個答案。",n("sciGame").innerHTML=`<strong>模擬器小提醒</strong>${d.game}`,b(d.initial),c?.detail===0&&r[0].focus()}function q(g,c){if(p)return;p=!0,x=g;let d=S[f];r.forEach((m,y)=>{y===d.answer?(m.dataset.result="right",m.textContent+=" ✓"):y===g&&(m.dataset.result="wrong",m.textContent+=" ✕"),m.disabled=!0}),a.textContent="再猜一次",h.innerHTML=s("scene",d.scenes.map(m=>m[0]));let u=h.querySelectorAll("[data-scene]");for(let m of u)m.onclick=()=>b(+m.dataset.scene);b(d.result),c?.detail===0&&u[d.result].focus()}o.forEach((g,c)=>{g.onclick=d=>z(c,d)}),r.forEach((g,c)=>{g.onclick=d=>q(c,d)}),a.onclick=g=>p?z(f,g):q(void 0,g),l.onclick=g=>z((f+1)%S.length,g),z(0)}var O=[{name:"校慶操場",scene:"人群上空",title:"校慶人很多，能飛到大家頭上拍照嗎？",hint:"操場在戶外。你會先看見哪些危險？",choices:["飛低一點就好","先停下來，問老師"],correct:1,explain:"一般情況下，不能飛越聚集的人群。即使學校同意使用操場，也要查空域和地方公告。",takeaway:"場地有人，先別飛。",mark:"noCrowd"},{name:"迷你空拍機",scene:"學校的 200 公克真機",title:"學校的無人機很輕，拿到操場就能自己飛嗎？",hint:"想一想，機器屬於誰？操作的人合格嗎？",choices:["請學校先確認資格和許可","不到 250 公克就能飛"],correct:0,explain:"學校的真機即使很輕，戶外開放空間飛行仍要註冊、標明號碼，並確認操作證。學校要先向民航局申請核准。",takeaway:"遊戲過關，沒有拿到真機操作證。",mark:"school"},{name:"天快黑了",scene:"日落以後",title:"太陽下山了，還能只看螢幕繼續飛嗎？",hint:"畫面裡看得到球場，看得到旁邊的障礙物嗎？",choices:["畫面夠亮就可以","停止飛行，告訴老師"],correct:1,explain:"一般飛行要在日出後、日落前，眼睛要能直接看到真機。畫面和燈光都不能取代目視。",takeaway:"看不清楚，就不飛。",mark:"sunset"},{name:"掉落的球機",scene:"課堂安全約定",title:"有護籠的球機掉到腳邊，可以馬上伸手撿嗎？",hint:"注意看，裡面的螺旋槳可能還在轉。",choices:["退一步，舉手通知老師","抓住護籠就沒事"],correct:0,explain:"先退開，提醒身邊的同學。由負責的大人確認馬達停止、電源斷開，再處理球機。",takeaway:"手不碰，讓大人處理。",mark:"down"}];function ie(e){let t=e.mark==="sunset",s=e.mark==="down",n=e.mark==="noCrowd",o=(n?[64,108,152,196,240,284,328,372,416,460]:[90,144]).map((r,a)=>{let l=["#f76f59","#54dcb5","#ffcf50","#87c9ff"][a%4];return`<g transform="translate(${r} ${244-a%2*12})">
+    <div class="sci-footer"><p id="sciGame"></p><button class="btn outline" type="button" id="sciWash" hidden>比較下洗</button></div>
+    <dialog id="washLab" aria-labelledby="washHeading">
+      <div class="washHead"><h2 id="washHeading">移到旁邊，還會下降嗎？</h2><button id="washClose" type="button">關閉</button></div>
+      <div class="experiment">
+        <div id="washScene"></div>
+        <div>
+          <p class="washQuestion">藍球從哪裡開始？</p>
+          <div role="group" aria-label="與紅球相隔的水平距離">
+            <button type="button" data-cm="0">正下方</button><button type="button" data-cm="10">偏 10 公分</button><button type="button" data-cm="30">偏 30 公分</button>
+          </div>
+          <p id="washResult" aria-live="polite"></p>
+          <div class="washScrub"><input id="washTime" type="range" min="0" value="0" aria-label="觀察時間"><output id="washElapsed" for="washTime"></output></div>
+          <button type="button" id="washPlay">觀察 1 秒</button>
+        </div>
+      </div>
+      <footer>紅球的槳向下吹出氣流，這叫「下洗」。遊戲數字不能當成真機安全距離。</footer>
+    </dialog>`;let i=u=>t.querySelector("#"+u),n=[...t.querySelectorAll("[data-step]")],o=[...t.querySelectorAll("[data-guess]")],r=i("sciReveal"),c=i("sciNext"),h=i("sciScenes"),p,f,y;function x(u){let l=E[p];i("sciDiagram").innerHTML=Ke(p,u,f);for(let m of h.querySelectorAll("[data-scene]"))m.setAttribute("aria-pressed",String(+m.dataset.scene===u));let d=f?y==null||u!==l.result?"觀察結果":y===l.answer?"猜對了！":"一起看圖":"先猜一猜";i("sciExplain").innerHTML=`<strong>${d}</strong><p>${f?l.scenes[u][1]:l.cue}</p>`}function b(u,l){p=u,f=!1,y=null;let d=E[u];n.forEach((m,g)=>m.setAttribute("aria-pressed",String(g===p))),i("sciCounter").textContent=`第 ${u+1} 題 ／ 共 ${E.length} 題`,i("sciPrompt").textContent=d.prompt,o.forEach((m,g)=>{m.hidden=g>=d.guess.length,m.disabled=m.hidden,m.textContent=d.guess[g]??"",delete m.dataset.result}),r.textContent="直接看結果",c.textContent=u===E.length-1?"回第一段":"下一題",h.textContent="請全班先舉手，再選一個答案。",i("sciWash").hidden=u!==1,i("sciGame").innerHTML=`<strong>模擬器小提醒</strong>${d.game}`,x(d.initial),l?.detail===0&&o[0].focus()}function L(u,l){if(f)return;f=!0,y=u;let d=E[p];o.forEach((g,k)=>{k===d.answer?(g.dataset.result="right",g.textContent+=" ✓"):k===u&&(g.dataset.result="wrong",g.textContent+=" ✕"),g.disabled=!0}),r.textContent="再猜一次",h.innerHTML=s("scene",d.scenes.map(g=>g[0]));let m=h.querySelectorAll("[data-scene]");for(let g of m)g.onclick=()=>x(+g.dataset.scene);x(d.result),l?.detail===0&&m[d.result].focus()}n.forEach((u,l)=>{u.onclick=d=>b(l,d)}),o.forEach((u,l)=>{u.onclick=d=>L(l,d)}),r.onclick=u=>f?b(p,u):L(void 0,u),c.onclick=u=>b((p+1)%E.length,u),b(0)}var W=[{name:"校慶操場",scene:"人群上空",title:"校慶人很多，能飛到大家頭上拍照嗎？",hint:"操場在戶外。你會先看見哪些危險？",choices:["飛低一點就好","先停下來，問老師"],correct:1,explain:"一般情況下，不能飛越聚集的人群。即使學校同意使用操場，也要查空域和地方公告。",takeaway:"場地有人，先別飛。",mark:"noCrowd"},{name:"迷你空拍機",scene:"學校的 200 公克空拍機",title:"學校的空拍機很輕，拿到操場就能自己飛嗎？",hint:"想一想，機器屬於誰？操作的人合格嗎？",choices:["請學校先確認資格和許可","不到 250 公克就能飛"],correct:0,explain:"學校的真機即使很輕，戶外開放空間飛行仍要註冊、標明號碼，並確認操作證。學校要先向民航局申請核准。",takeaway:"遊戲過關，沒有拿到真機操作證。",mark:"school"},{name:"天快黑了",scene:"日落以後",title:"太陽下山了，還能只看螢幕繼續飛嗎？",hint:"畫面裡看得到球場，看得到旁邊的障礙物嗎？",choices:["畫面夠亮就可以","停止飛行，告訴老師"],correct:1,explain:"一般飛行要在日出後、日落前，眼睛要能直接看到真機。畫面和燈光都不能取代目視。",takeaway:"看不清楚，就不飛。",mark:"sunset"},{name:"掉落的球機",scene:"課堂安全約定",title:"有護籠的球機掉到腳邊，可以馬上伸手撿嗎？",hint:"注意看，裡面的螺旋槳可能還在轉。",choices:["退一步，舉手通知老師","抓住護籠就沒事"],correct:0,explain:"先退開，提醒身邊的同學。由負責的大人確認馬達停止、電源斷開，再處理球機。",takeaway:"手不碰，讓大人處理。",mark:"down"}];function Xe(t){let e=t.mark==="sunset",s=t.mark==="down",i=t.mark==="noCrowd",n=(i?[64,108,152,196,240,284,328,372,416,460]:[90,144]).map((o,r)=>{let c=["#f76f59","#54dcb5","#ffcf50","#87c9ff"][r%4];return`<g transform="translate(${o} ${244-r%2*12})">
       <path d="M-7 20V43M7 20V43" stroke="#14344d" stroke-width="9"/>
-      <rect x="-13" y="-7" width="26" height="33" rx="8" fill="${l}"/>
+      <rect x="-13" y="-7" width="26" height="33" rx="8" fill="${c}"/>
       <circle cy="-13" r="13" fill="#f9c68d" stroke="#0a2031" stroke-width="2"/>
-      <path d="M-13-14A13 13 0 0 1 13-14Q-2-18-13-14" fill="#102538"/></g>`}).join("");return`<svg viewBox="0 0 520 310" role="img" aria-label="${e.scene}情境示意">
-    <rect width="520" height="310" fill="${t?"#1a2a49":"#13334a"}"/>
-    <circle cx="434" cy="${t?182:61}" r="31" fill="${t?"#fa865e":"#ffd058"}"/>
+      <path d="M-13-14A13 13 0 0 1 13-14Q-2-18-13-14" fill="#102538"/></g>`}).join("");return`<svg viewBox="0 0 520 310" role="img" aria-label="${t.scene}情境示意">
+    <rect width="520" height="310" fill="${e?"#1a2a49":"#13334a"}"/>
+    <circle cx="434" cy="${e?182:61}" r="31" fill="${e?"#fa865e":"#ffd058"}"/>
     <g stroke="#375973" stroke-width="2" fill="none"><path d="M0 54H126M351 99H520M304 38H388M28 39H75"/></g>
     <path d="M0 191L128 143 211 173 331 128 520 193V310H0Z" fill="#256872"/>
     <path d="M0 207H520V310H0Z" fill="#19715f"/>
@@ -1110,16 +1284,20 @@ thead { background:#eef4f1 }
     <path d="M42 150H225M42 174H225" stroke="#235675" stroke-width="13" stroke-dasharray="18 8"/>
     <rect x="95" y="143" width="50" height="61" fill="#32617a"/>
     <circle cx="120" cy="121" r="12" fill="white"/><path d="M120 113V121L126 125" stroke="#163853" stroke-width="3" fill="none"/>
-    ${o}
+    ${n}
     <g transform="translate(${s?"351 245":"288 95"}) rotate(${s?"26":"-7"})">
-      <use href="#ball" color="#ff7567" x="-55" y="-55" width="110" height="110"/>
-      ${s?"":'<path d="M-20 62L-24 81M0 62V90M20 62L24 81" stroke="#7ddaf4" stroke-width="4" stroke-linecap="round"/>'}
+      ${t.mark==="school"?`<g transform="scale(.68)">${nt(0,0)}
+        <rect x="-8" y="14" width="44" height="32" rx="8" fill="#112f47" stroke="#c5e0ee" stroke-width="3"/>
+        <circle cx="19" cy="30" r="10" fill="#4fc2db" stroke="#fff" stroke-width="2"/>
+        <path d="M-95 4L-99 46M-77 4V34M78 4V34M96 4L99 46" stroke="#7ddaf4" stroke-width="5" stroke-linecap="round"/>
+      </g>`:'<use href="#ball" color="#ff7567" x="-55" y="-55" width="110" height="110"/>'}
+      ${s||t.mark==="school"?"":'<path d="M-20 62L-24 81M0 62V90M20 62L24 81" stroke="#7ddaf4" stroke-width="4" stroke-linecap="round"/>'}
     </g>
-    ${n?'<path d="M260 153V193" stroke="#ffd15a" stroke-width="4" stroke-dasharray="6 5"/><path d="m248 184 12 13 12-13" stroke="#ffd15a" stroke-width="4" fill="none"/>':""}
-    ${e.mark==="school"?'<rect x="341" y="104" width="118" height="41" rx="10" fill="#f9db79"/><text x="400" y="132" fill="#112f47" text-anchor="middle" font-size="21" font-weight="800">200 公克</text>':""}
-    </svg>`}function vt(e){let t=r=>e.querySelector(r);e.innerHTML=`
+    ${i?'<path d="M260 153V193" stroke="#ffd15a" stroke-width="4" stroke-dasharray="6 5"/><path d="m248 184 12 13 12-13" stroke="#ffd15a" stroke-width="4" fill="none"/>':""}
+    ${t.mark==="school"?'<rect x="341" y="104" width="118" height="41" rx="10" fill="#f9db79"/><text x="400" y="132" fill="#112f47" text-anchor="middle" font-size="21" font-weight="800">200 公克</text>':""}
+    </svg>`}function re(t){let e=o=>t.querySelector(o);t.innerHTML=`
     <div class="sf-head"><h2>真機安全與臺灣法規</h2><div class="sf-menu" role="group" aria-label="安全情境">
-      ${O.map((r,a)=>`<button data-safety="${a}">${r.name}</button>`).join("")}
+      ${W.map((o,r)=>`<button data-safety="${r}">${o.name}</button>`).join("")}
     </div></div>
     <article class="sf-card">
       <figure><div id="sfScene"></div><figcaption><b id="sfMarker"></b>　今天只在螢幕上飛</figcaption></figure>
@@ -1142,9 +1320,9 @@ thead { background:#eef4f1 }
         <a href="https://www.caa.gov.tw/ContentAndMorefiles.aspx?a=1309&amp;lang=1" target="_blank" rel="noreferrer">民航局法規彙編 07-04A ↗</a>
         <a href="https://drone.caa.gov.tw/" target="_blank" rel="noreferrer">民航局空域查詢 ↗</a>
       </div>
-    </details>`;let s=0,n=[...e.querySelectorAll("[data-safety]")];function o(r){s=r;let a=O[r];n.forEach((h,f)=>h.setAttribute("aria-pressed",String(r===f))),t("#sfScene").innerHTML=ie(a),t("#sfMarker").textContent=a.scene,t("#sfProgress").textContent=(a.mark==="down"?"器材安全":"戶外真機")+"　"+(r+1)+" / "+O.length,t("#sfQuestion").textContent=a.title,t("#sfHint").textContent=a.hint,t("#sfReply").replaceChildren(),t("#sfAgain").disabled=!0,t("#sfNext").textContent=s===O.length-1?"回第一題 ↺":"下一題 →";let l=a.choices.map((h,f)=>{let p=document.createElement("button");return p.textContent=h,p.onclick=()=>{l.forEach((x,b)=>{x.className=b===a.correct?"sf-good":b===f?"sf-retry":"",x.textContent=(b===a.correct?"✓ ":b===f?"再想想　":"")+a.choices[b]}),t("#sfReply").innerHTML=`<b>${a.takeaway}</b> ${a.explain}`,t("#sfAgain").disabled=!1},p});t("#sfChoices").replaceChildren(...l)}n.forEach((r,a)=>r.onclick=()=>o(a)),t("#sfAgain").onclick=()=>o(s),t("#sfNext").onclick=()=>o((s+1)%O.length),o(0)}function xt(e,t){if(!Number.isInteger(e)||e<2||e>24||!Number.isInteger(t)||t<1||t>12)throw RangeError("請選 2 到 24 隊、1 到 12 個場地。");let s=Array.from({length:e},(a,l)=>String.fromCharCode(65+l)),n=e+e%2,o=Array(n);for(let a=0;a<n/2;++a)o[a]=2*a,o[n-1-a]=2*a+1;let r=[];for(let a=0;a<n-1;++a){let l=[],h=null;for(let f=0;f<n/2;++f){let p=Math.min(o[f],o[n-1-f]),x=Math.max(o[f],o[n-1-f]);if(x===e){h=s[p];continue}let b=x-p<e/2||x-p===e/2&&p%2===0;l.push({id:s[p]+s[x],red:s[b?p:x],blue:s[b?x:p]})}l.push(...l.splice(0,a%l.length)),l.forEach((f,p)=>{f.court=p%t+1,f.batch=Math.floor(p/t)+1}),r.push({games:l,bye:h}),o.splice(1,0,o.pop())}return{teams:s,courts:t,rounds:r,total:e*(e-1)/2,batches:Math.ceil(Math.floor(e/2)/t)}}var L=e=>Number.isInteger(e)&&e>=0&&e<=999;function rt(e){return Array.isArray(e)&&e.length===2&&L(e[0])&&L(e[1])}function W(e,t){let s=e.teams.map(l=>({team:l,played:0,won:0,drawn:0,lost:0,goals:0,against:0,diff:0,points:0})),n=new Map(s.map(l=>[l.team,l]));function o(l,h,f){let p=n.get(l);p.played++,p.goals+=h,p.against+=f,p.diff+=h-f,h>f?(p.won++,p.points+=3):h===f?(p.drawn++,p.points++):p.lost++}let r=0;for(let{games:l}of e.rounds)for(let h of l){let f=t[h.id];rt(f)&&(++r,o(h.red,f[0],f[1]),o(h.blue,f[1],f[0]))}let a=(l,h)=>h.points-l.points||h.diff-l.diff||h.goals-l.goals;return s.sort(a),s.forEach((l,h)=>{l.rank=r?h&&a(l,s[h-1])===0?s[h-1].rank:h+1:""}),{rows:s,done:r}}var J="課堂範例採勝 3 分、和 1 分、負 0 分。同分先比淨勝球，再比進球，仍相同就並列。",kt=["名次","隊伍","已賽","勝","和","負","進球","失球","淨勝球","積分"],bt=e=>[e.rank,e.team,e.played,e.won,e.drawn,e.lost,e.goals,e.against,e.diff,e.points],wt=["輪次","批次","場地","紅方","藍方","紅方進球","藍方進球","輪空隊伍"];function $t(e,t,s){let n=t[e.id];return[s,e.batch,e.court,e.red,e.blue,L(n?.[0])?n[0]:"",L(n?.[1])?n[1]:""]}function Mt(e,t){let s=[wt];return e.rounds.forEach(({games:n,bye:o},r)=>{n.forEach((a,l)=>s.push([...$t(a,t,r+1),l?"":o||""]))}),s.push([],kt,...W(e,t).rows.map(bt),[],[J]),"\uFEFF"+s.map(n=>n.join(",")).join(`\r
+    </details>`;let s=0,i=[...t.querySelectorAll("[data-safety]")];function n(o){s=o;let r=W[o];i.forEach((h,p)=>h.setAttribute("aria-pressed",String(o===p))),e("#sfScene").innerHTML=Xe(r),e("#sfMarker").textContent=r.scene,e("#sfProgress").textContent=(r.mark==="down"?"器材安全":"戶外真機")+"　"+(o+1)+" / "+W.length,e("#sfQuestion").textContent=r.title,e("#sfHint").textContent=r.hint,e("#sfReply").replaceChildren(),e("#sfAgain").disabled=!0,e("#sfNext").textContent=s===W.length-1?"回第一題 ↺":"下一題 →";let c=r.choices.map((h,p)=>{let f=document.createElement("button");return f.textContent=h,f.onclick=()=>{c.forEach((y,x)=>{y.className=x===r.correct?"sf-good":x===p?"sf-retry":"",y.textContent=(x===r.correct?"✓ ":x===p?"再想想　":"")+r.choices[x]}),e("#sfReply").innerHTML=`<b>${r.takeaway}</b> ${r.explain}`,e("#sfAgain").disabled=!1},f});e("#sfChoices").replaceChildren(...c)}i.forEach((o,r)=>o.onclick=()=>n(r)),e("#sfAgain").onclick=()=>n(s),e("#sfNext").onclick=()=>n((s+1)%W.length),n(0)}function ae(t,e){if(!Number.isInteger(t)||t<2||t>24||!Number.isInteger(e)||e<1||e>12)throw RangeError("請選 2 到 24 隊、1 到 12 個場地。");let s=Array.from({length:t},(r,c)=>String.fromCharCode(65+c)),i=t+t%2,n=Array(i);for(let r=0;r<i/2;++r)n[r]=2*r,n[i-1-r]=2*r+1;let o=[];for(let r=0;r<i-1;++r){let c=[],h=null;for(let p=0;p<i/2;++p){let f=Math.min(n[p],n[i-1-p]),y=Math.max(n[p],n[i-1-p]);if(y===t){h=s[f];continue}let x=y-f<t/2||y-f===t/2&&f%2===0;c.push({id:s[f]+s[y],red:s[x?f:y],blue:s[x?y:f]})}c.push(...c.splice(0,r%c.length)),c.forEach((p,f)=>{p.court=f%e+1,p.batch=Math.floor(f/e)+1}),o.push({games:c,bye:h}),n.splice(1,0,n.pop())}return{teams:s,courts:e,rounds:o,total:t*(t-1)/2,batches:Math.ceil(Math.floor(t/2)/e)}}var q=t=>Number.isInteger(t)&&t>=0&&t<=999;function At(t){return Array.isArray(t)&&t.length===2&&q(t[0])&&q(t[1])}function rt(t,e){let s=t.teams.map(c=>({team:c,played:0,won:0,drawn:0,lost:0,goals:0,against:0,diff:0,points:0})),i=new Map(s.map(c=>[c.team,c]));function n(c,h,p){let f=i.get(c);f.played++,f.goals+=h,f.against+=p,f.diff+=h-p,h>p?(f.won++,f.points+=3):h===p?(f.drawn++,f.points++):f.lost++}let o=0;for(let{games:c}of t.rounds)for(let h of c){let p=e[h.id];At(p)&&(++o,n(h.red,p[0],p[1]),n(h.blue,p[1],p[0]))}let r=(c,h)=>h.points-c.points||h.diff-c.diff||h.goals-c.goals;return s.sort(r),s.forEach((c,h)=>{c.rank=o?h&&r(c,s[h-1])===0?s[h-1].rank:h+1:""}),{rows:s,done:o}}var at="課堂範例採勝 3 分、和 1 分、負 0 分。同分先比淨勝球，再比進球，仍相同就並列。",ce=["名次","隊伍","已賽","勝","和","負","進球","失球","淨勝球","積分"],le=t=>[t.rank,t.team,t.played,t.won,t.drawn,t.lost,t.goals,t.against,t.diff,t.points],he=["輪次","批次","場地","紅方","藍方","紅方進球","藍方進球","輪空隊伍"];function de(t,e,s){let i=e[t.id];return[s,t.batch,t.court,t.red,t.blue,q(i?.[0])?i[0]:"",q(i?.[1])?i[1]:""]}function fe(t,e){let s=[he];return t.rounds.forEach(({games:i,bye:n},o)=>{i.forEach((r,c)=>s.push([...de(r,e,o+1),c?"":n||""]))}),s.push([],ce,...rt(t,e).rows.map(le),[],[at]),"\uFEFF"+s.map(i=>i.join(",")).join(`\r
 `)+`\r
-`}var Z=(e,t="td")=>"<tr>"+e.map(s=>"<"+t+">"+s+"</"+t+">").join("")+"</tr>";function at(e){return'<table aria-label="積分表"><thead>'+Z(kt,"th")+"</thead><tbody>"+e.map(t=>Z(bt(t))).join("")+"</tbody></table>"}function zt(e,t){let{teams:s,courts:n,rounds:o,total:r}=e,{rows:a,done:l}=W(e,t),h=o.map(({games:f,bye:p},x)=>"<tbody>"+f.map((b,z)=>Z([...$t(b,t,x+1),z?"":p||"—"])).join("")+"</tbody>").join("");return`<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><title>單循環賽程與積分</title>
+`}var ot=(t,e="td")=>"<tr>"+t.map(s=>"<"+e+">"+s+"</"+e+">").join("")+"</tr>";function Ht(t){return'<table aria-label="積分表"><thead>'+ot(ce,"th")+"</thead><tbody>"+t.map(e=>ot(le(e))).join("")+"</tbody></table>"}function pe(t,e){let{teams:s,courts:i,rounds:n,total:o}=t,{rows:r,done:c}=rt(t,e),h=n.map(({games:p,bye:f},y)=>"<tbody>"+p.map((x,b)=>ot([...de(x,e,y+1),b?"":f||"—"])).join("")+"</tbody>").join("");return`<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><title>單循環賽程與積分</title>
     <style>
     @page{size:A4 portrait;margin:13mm}body{font:11pt/1.5 "Microsoft JhengHei","Noto Sans CJK TC",sans-serif;margin:0}
     h1{font-size:18pt;margin:0}h2{font-size:13pt;margin:12pt 0 4pt;break-after:avoid}p{margin:4pt 0 7pt}
@@ -1154,14 +1332,14 @@ thead { background:#eef4f1 }
     </style><body>
     <h1>穿環！無人機足球　單循環賽程</h1>
     <p>班級 ______________　日期 ______________　記錄員 ______________</p>
-    <p>${s.length} 隊　${n} 個場地　${o.length} 輪　每隊 ${s.length-1} 場　共 ${r} 場</p>
-    <table><thead>${Z(wt,"th")}</thead>${h}</table>
-    <section><h2>積分表　已登錄 ${l}／${r} 場</h2>
-    <p>${J}雙方都填好才列入積分。</p>${at(a)}</section></body></html>`}var Ct=[[4,2],[5,2],[10,5]],_t=(e,t)=>Array.from({length:t-e+1},(s,n)=>`<option>${n+e}</option>`).join(""),At=(e,t,s)=>`<button type="button" data-team="${e}" aria-label="看 ${e} 隊的對手" aria-pressed="${e===s}" class="rr-kit ${t}">
+    <p>${s.length} 隊　${i} 個場地　${n.length} 輪　每隊 ${s.length-1} 場　共 ${o} 場</p>
+    <table><thead>${ot(he,"th")}</thead>${h}</table>
+    <section><h2>積分表　已登錄 ${c}／${o} 場</h2>
+    <p>${at}雙方都填好才列入積分。</p>${Ht(r)}</section></body></html>`}var ue=[[4,2],[5,2],[10,5]],me=(t,e)=>Array.from({length:e-t+1},(s,i)=>`<option>${i+t}</option>`).join(""),ge=(t,e,s)=>`<button type="button" data-team="${t}" aria-label="看 ${t} 隊的對手" aria-pressed="${t===s}" class="rr-kit ${e}">
     <svg viewBox="0 0 86 76" aria-hidden="true"><path d="M25 4l8-2q10 13 20 0l8 2 21 15-10 18-9-5v40H23V32l-9 5L4 19Z"/>
     <path d="M18 10l9 18M68 10l-9 18M33 2q10 13 20 0" fill="none" stroke="white" stroke-width="3" opacity=".65"/></svg>
-    <b>${e}</b>
-  </button>`;function oe(e,t){let s=document.createElement("iframe");s.className="rr-print",s.title="單循環賽程列印",s.tabIndex=-1,s.onload=()=>{let n=s.contentWindow;!n||!n.document.querySelector("table")||(n.onafterprint=()=>s.remove(),n.print())},s.srcdoc=t,e.querySelector(".rr-print")?.remove(),e.append(s)}function St(e){e.innerHTML=`
+    <b>${t}</b>
+  </button>`;function Ye(t,e){let s=document.createElement("iframe");s.className="rr-print",s.title="單循環賽程列印",s.tabIndex=-1,s.onload=()=>{let i=s.contentWindow;!i||!i.document.querySelector("table")||(i.onafterprint=()=>s.remove(),i.print())},s.srcdoc=e,t.querySelector(".rr-print")?.remove(),t.append(s)}function ye(t){t.innerHTML=`
     <div class="rr-top">
       <div><h2>單循環賽</h2><p>每隊和其他隊伍各比一次。</p></div>
       <div class="rr-presets" role="group" aria-label="賽程範例">
@@ -1170,8 +1348,8 @@ thead { background:#eef4f1 }
       </div>
     </div>
     <div id="rr-custom" hidden>
-      <label>隊數 <select id="rr-count">${_t(2,24)}</select></label>
-      <label>可用場地 <select id="rr-courts">${_t(1,12)}</select></label>
+      <label>隊數 <select id="rr-count">${me(2,24)}</select></label>
+      <label>可用場地 <select id="rr-courts">${me(1,12)}</select></label>
       <span id="rr-batch-note"></span>
     </div>
     <div class="rr-board">
@@ -1217,7 +1395,7 @@ thead { background:#eef4f1 }
           <p id="rr-feedback" role="status"></p>
         </div>
         <div class="rr-table">
-          <h3>積分表</h3><p>${J}</p>
+          <h3>積分表</h3><p>${at}</p>
           <div id="rr-ranking" tabindex="0" role="region" aria-label="查看完整積分表"></div>
         </div>
       </div>
@@ -1228,26 +1406,26 @@ thead { background:#eef4f1 }
     <div class="rr-files">
       <button type="button" id="rr-download">下載賽程與積分 CSV</button>
       <button type="button" id="rr-print">列印完整賽程與積分</button>
-    </div>`;let t=c=>e.querySelector("#rr-"+c),s,n=0,o="A",r={},a=!0,l=new Map,h=()=>"chuanhuan.rr.v1."+s.teams.length,f=()=>{try{Object.keys(r).length?sessionStorage.setItem(h(),JSON.stringify(r)):sessionStorage.removeItem(h()),a=!0}catch{a=!1}};function p(c,d){let u=s?.teams.length===c;if(s=xt(c,d),!u){if(o="A",n=0,!l.has(c)){let m={};try{let y=JSON.parse(sessionStorage.getItem(h()));for(let{games:k}of s.rounds)for(let _ of k){let v=y?.[_.id];Array.isArray(v)&&v.length===2&&v.some(L)&&(m[_.id]=v.map(I=>L(I)?I:null))}}catch{a=!1}l.set(c,m)}r=l.get(c)}t("team").innerHTML=s.teams.map(m=>`<option>${m}</option>`).join(""),t("team").value=o,t("count").value=c,t("courts").value=d,t("select").innerHTML=s.rounds.map((m,y)=>`<option value="${y}">第 ${y+1} 輪</option>`).join(""),t("total").textContent=`${c} 隊　${s.rounds.length} 輪　共 ${s.total} 場`,t("each").textContent=`每隊比 ${c-1} 場`,t("batch-note").textContent=s.batches===1?"每輪可以同時開賽。":`每輪分 ${s.batches} 批，這一輪全部打完再換對手。`,z(n)}function x(c){o=c,t("team").value=o,e.querySelectorAll("[data-team]").forEach(y=>y.setAttribute("aria-pressed",y.dataset.team===o));let d=s.rounds.map(y=>{let k=y.games.find(_=>_.red===o||_.blue===o);return k?k.red===o?k.blue:k.red:null});t("steps").innerHTML=d.map((y,k)=>`<button type="button" data-round="${k}" aria-pressed="${k===n}">
-        第 ${k+1} 輪<b>${y?y+" 隊":"輪空"}</b></button>`).join(""),t("steps").classList.toggle("rr-many",d.length>5);let u=s.teams.length;t("prompt").textContent=u===2?"兩隊要打幾場才算單循環？":d[n]?u===10?"每隊 3 人，隊友不變。對手有重複嗎？":`找找看，${o} 隊有跟同一隊比兩次嗎？`:`${o} 隊這輪休息，總共要打幾場？`;let m=u===2?"兩隊只要打一場。":d[n]?`沒有！${o} 隊剛好遇到 ${u-1} 個不同的對手。`:`每隊輪空一次，都比 ${u-1} 場。`;t("answer").textContent=m+`每場都算到兩隊，所以 ${u} × ${u-1} ÷ 2 ＝ ${s.total} 場。`,b(!1)}function b(c){t("answer").hidden=!c,t("reveal").textContent=c?"收起答案":"看答案",t("reveal").setAttribute("aria-expanded",c)}function z(c){n=c;let{rounds:d,batches:u}=s,{games:m,bye:y}=d[c];t("select").value=c,t("prev").disabled=c===0,t("next").textContent=c===d.length-1?"回第一輪":"下一輪",t("next").disabled=d.length===1,t("round").textContent=`第 ${c+1} 輪`;let k=v=>u>1?`第 ${v} 批　`:"";t("matches").innerHTML=m.map(v=>`<div class="rr-match">
-        <span>${k(v.batch)}場地 ${v.court}</span>
-        <div>${At(v.red,"rr-red",o)}<em data-result="${v.id}">對</em>${At(v.blue,"rr-blue",o)}</div>
-      </div>`).join(""),t("matches").classList.toggle("rr-many",m.length>2),t("bye").textContent=y?`${y} 隊輪空，這一輪休息。每隊都休息一輪。`:m.length===1?"每一對只比一次。":u===1?`${m.length} 個場地同時比，打完再換對手。`:`同一輪分 ${u} 批，先後使用 ${s.courts} 個場地。`,x(o);let _=(v,I)=>{let Wt=I?v.blue:v.red;return`<input data-id="${v.id}" data-side="${I}" inputmode="numeric" autocomplete="off"
-        aria-label="第 ${c+1} 輪 ${Wt} 隊進球" value="${r[v.id]?.[I]??""}" placeholder="–">`};t("scores").innerHTML=m.map(v=>`<div><span>${k(v.batch)}場地 ${v.court}</span><b>${v.red}</b>${_(v,0)}<span>比</span>${_(v,1)}<b>${v.blue}</b></div>`).join(""),q()}function q(){let{rows:c,done:d}=W(s,r);t("ranking").innerHTML=at(c),t("progress").textContent=`已登錄 ${d}／${s.total} 場`;let u=Object.keys(r);t("clear").disabled=u.length===0,t("storage").textContent=a?"相同隊數沿用本分頁的比分。關閉分頁前請下載。":"瀏覽器限制儲存，重新整理前請先下載。";let m=u.length-d;t("feedback").textContent=e.querySelector("input[aria-invalid=true]")?"進球數請填 0 至 999 的整數。":m?`有 ${m} 場只填一邊，尚未計分。`:"",e.querySelectorAll("[data-result]").forEach(y=>{let k=r[y.dataset.result];y.textContent=rt(k)?k.join("∶"):"對",y.classList.toggle("rr-wide",y.textContent.length>4)})}function g(c){e.querySelectorAll("[data-demo]").forEach(d=>d.setAttribute("aria-pressed",+d.dataset.demo===c)),t("custom").hidden=c!==3,Ct[c]&&(n=0,o="A",p(...Ct[c]))}e.querySelectorAll("[data-demo]").forEach(c=>{c.onclick=()=>g(+c.dataset.demo)}),t("count").onchange=t("courts").onchange=()=>p(+t("count").value,+t("courts").value),t("team").onchange=()=>x(t("team").value),t("reveal").onclick=()=>b(t("answer").hidden),t("matches").onclick=c=>{let d=c.target.closest("[data-team]");d&&x(d.dataset.team)},t("steps").onclick=c=>{let d=c.target.closest("[data-round]");d&&(z(+d.dataset.round),t("steps").children[n].focus({preventScroll:!0}))},t("prev").onclick=()=>{n&&z(n-1)},t("next").onclick=()=>z((n+1)%s.rounds.length),t("select").onchange=()=>z(+t("select").value),t("scores").oninput=c=>{let d=c.target,{id:u,side:m}=d.dataset;if(c.isComposing||!u)return;let y=d.value.trim().replace(/[０-９]/g,v=>String.fromCharCode(v.charCodeAt(0)-65248)),k=/^\d{1,3}$/.test(y);d.setAttribute("aria-invalid",!!y&&!k),k&&(d.value=y);let _=r[u]??=[null,null];_[m]=k?Number(y):null,_.some(L)||delete r[u],f(),q()},t("clear").onclick=()=>{window.confirm(`清除這份 ${s.teams.length} 隊賽程所有輪次的比分？其他隊數的比分會保留。`)&&(r={},l.set(s.teams.length,r),f(),z(n))},t("download").onclick=()=>{let c=document.createElement("a");c.href=URL.createObjectURL(new Blob([Mt(s,r)],{type:"text/csv;charset=utf-8"})),c.download="穿環-單循環-"+s.teams.length+"隊.csv",c.click(),setTimeout(()=>URL.revokeObjectURL(c.href),3e4)},t("print").onclick=()=>oe(e,zt(s,r)),g(0)}var re={y:3,z:5.5,tube:.1},ye=Object.freeze({hx:2.5,h:3.5,hz:4.5}),ve=Object.freeze({y:2,z:3.2,tube:re.tube});var Ht=5,Tt=16,Lt=60;var i=e=>document.getElementById(e),B=e=>`<svg class="icon" aria-hidden="true"><use href="#${e}"/></svg>`,j=/^https?:$/.test(location.protocol)&&/^\/teacher\/?$/.test(location.pathname),Et=j?"/":"index.html";for(let e of document.querySelectorAll("[data-page]")){let t=e.dataset.page;e.href=t==="game"?Et:Et+"#"+t,e.target==="_blank"&&(e.title="另開遊戲分頁")}i("openControls").href=j?"/controls":"controls.html";j&&(i("introMovie").href="/intro.mp4",i("leagueMovie").href="/league.mp4");i("online").hidden=!j;i("offline").hidden=j;j?i("host").href="http://localhost"+(location.port?":"+location.port:"")+"/host":i("scoreboard").removeAttribute("href");i("print").onclick=()=>window.print();i("printMission").onclick=()=>nt(ut);i("printTeams").onclick=()=>nt(mt);var H=i("movie"),Vt=0;function It(e){H.currentTime=e,H.play().catch(()=>{})}function Pt(e){let t=e?"前兩關手把示範　57 秒":"操作影片",s=e?j?"/first-flight.mp4":"第一堂試飛.mp4":"tutorial.mp4";i("movieError").hidden=!0,i("chapters").hidden=e,i("tutorialTitle").textContent=t,H.setAttribute("aria-label",t+"，含華語旁白與繁體中文字幕"),(H.getAttribute("src")!==s||H.error)&&(H.src=s),i("tutorial").showModal(),It(e?0:Vt)}i("watchGuide").onclick=()=>Pt(!1);i("showPadMovie").onclick=()=>Pt(!0);i("closeGuide").onclick=()=>i("tutorial").close();i("tutorial").onclose=()=>{H.pause(),i("chapters").hidden||(Vt=H.ended?0:H.currentTime)};i("chapters").onclick=e=>{let t=e.target.closest("button");t&&It(Number(t.dataset.time))};H.onerror=()=>{i("movieError").hidden=!1};yt(i("science"));vt(i("safety"));St(i("league"));var N=[...document.querySelectorAll(".tabs [role=tab]")];function Rt(e){let t=e.getAttribute("aria-controls"),s=$.findIndex(n=>n.target===t);t==="science"&&!i("science").querySelector('[data-step="0"][aria-pressed="true"]')&&(s=1),i("lessonRoute").hidden=s<0,!(s<0)&&(M!==s&&V(s),i("routeHint").textContent=M+1+" / "+$.length+"　"+$[M].title,i("routeNext").textContent=$[M+1]?$[M+1].title+" →":"回顧與收隊 →")}i("science").addEventListener("click",()=>{i("science").hidden||Rt(i("tab-science"))});i("routeNext").onclick=()=>{M===$.length-1?(i("tab-plan").click(),i("phase-body").querySelector("details").open=!0):(V(M+1),i("phase-action").click())};i("routeStart").onclick=()=>i("start").click();function K(e,t=!1){for(let s of N){let n=s===e;s.setAttribute("aria-selected",n),s.tabIndex=n?0:-1,i(s.getAttribute("aria-controls")).hidden=!n}Rt(e),t&&e.focus({preventScroll:!0})}N.forEach((e,t)=>{e.onclick=()=>{K(e),i("work").scrollIntoView()},e.onkeydown=s=>{let n={ArrowRight:t+1,ArrowLeft:t-1,Home:0,End:N.length-1}[s.key];n!=null&&(s.preventDefault(),K(N[(n+N.length)%N.length],!0))}});i("showPlan").onclick=i("routePlan").onclick=()=>i("tab-plan").click();i("showScience").onclick=()=>{V(0),i("phase-action").click()};function lt(e,t,s,n){let o=i(e),r=t.map((a,l)=>{let h=document.createElement("button");return h.innerHTML=e==="phases"?`<span class="dot"></span><span class="range">${qt(l)}</span><span>${a.title}</span>${B("chevron")}`:`<span class="index">${String(l+1).padStart(2,"0")}</span><span>${a.title}</span>${B("chevron")}`,h.onclick=()=>s(l),o.append(h),h});return a=>{r.forEach((l,h)=>l.setAttribute("aria-pressed",h===a)),i(n).textContent=t[a].heading||t[a].title}}var $=[{end:6,title:"認識四軸",heading:"球形護籠裡有什麼？",say:"先不用拿手把。找找看，哪兩支螺旋槳轉的方向一樣？",steps:["主控先按「第一堂課」，再投影「看旋翼」。請孩子數馬達，分辨一支螺旋槳和兩片槳葉。","舉手猜甲跟哪一支同向，再揭曉。兩手食指朝相反方向繞圈，模仿相鄰的槳。"],ask:"為什麼要讓兩對槳反方向轉？",reply:"馬達帶動槳，槳也會讓機身有反方向扭轉的趨勢。懸停時兩對槳的扭轉效果可以互相抵消。",target:"science",step:0,action:"投影四軸，請全班猜",print:"數四個馬達、四支螺旋槳。圖中對角同向，相鄰反向，懸停時扭轉效果互相抵消。"},{end:14,title:"推力與重力",heading:"向下吹風，怎麼往上飛？",say:"一手比出空氣往哪裡跑，另一手比出球機受到的推力。",steps:["依序看「氣流、懸停、前傾」。先猜再比較箭頭。槳把空氣往下推，空氣把槳往上推。","改變各馬達轉速能讓機身傾斜。向前傾，推力有一部分朝前。要保持高度，還要補足向上的力。"],ask:"兩個力一樣大，球機就會立刻停住嗎？",reply:"原本靜止，向上總推力等於重力才能維持懸停。忽略阻力時，原本往上飛的球機會繼續等速上升。遊戲則會幫忙減速。",target:"science",step:1,action:"比較氣流、懸停和前傾",print:"槳推空氣向下，空氣推槳向上。靜止懸停時總推力等於重力。前傾要補推力才不掉高度。"},{end:20,title:"真機安全與法規",heading:"操場上，誰能決定起飛？",say:"校慶時很多人想看空拍照片，可以把無人機直接飛到大家頭頂嗎？",steps:["讓學生討論人群、日落、學校的小型真機。選出安全做法，說說理由。","約定「不靠近、不伸手、找老師」。本課只在螢幕操作。聽到「集合」，手離開搖桿，抬頭看老師。"],ask:"學校的機器不到 250 公克，就可以自己帶到操場玩嗎？",reply:"不可以。戶外校機仍要註冊、標示和確認操作資格。學校須事先向民航局申請核准，並查空域與地方公告。模擬過關不代表取得真機操作證。",target:"safety",action:"投影安全情境",print:"校慶能飛越人群嗎？校機很輕就能自己飛嗎？教「退開、手不碰、找老師」。今天只用模擬器。"},{end:28,title:"體育課的循環賽",heading:"怎麼讓每隊都碰到一次？",say:"每隊都跟其他隊各比一次，這就叫單循環。請盯著 A 隊，看它會遇到誰。",steps:["請四組各拿 A、B、C、D 隊卡。每輪先配對再換對手，輸了也繼續。全班檢查有沒有重複或漏掉。","用「5 隊輪空」找出本輪休息的隊伍。切到「30 人分 10 隊」算場數，今天只排賽程。"],ask:"四隊每隊比三場，為什麼全班不是十二場？",reply:"同一場被兩隊各算一次，所以 4 × 3 ÷ 2 ＝ 6 場。兩個場地同時打，共 3 輪。分隊是找隊友，排賽程是找對手。",target:"league",action:"用四隊排一次單循環",print:"每隊和其他隊各賽一次。4 隊每隊 3 場，全班 6 場。5 隊每輪 1 隊輪空。10 隊 9 輪共 45 場。"},{end:34,title:"攻守與合作",heading:"當一次裁判，說出你的理由",say:"紅隊要攻藍環。前鋒只穿過半顆，算進球嗎？先跟旁邊的同學說一個理由。",steps:["用「只過半顆」和「先後回場」判例討論。標準攻守由一名前鋒進攻、兩名防守協助攔截。","三人分配飛手、觀察員和教練。觀察員看高度，教練只說一句提醒。約定輪流和尊重判決。"],ask:"得分後，三台都要同時退過中線嗎？",reply:"本遊戲的標準攻守要求三台各自回場一次。已在己方半場就算。這是遊戲計分規則，和戶外飛行法規分開。",target:"cases",action:"投影判例，請學生判分",print:"標準攻守由前鋒正面整顆穿環才得分，三台各回己方半場一次才能再得分。分好飛手、觀察員、教練。"},{end:40,title:"小場試飛與回顧",heading:"輕推，提早放，停穩再換手",say:"現在才拿手把。右桿升到兩公尺，提早放開。輪到下一位時，說一句有用的提醒。",steps:["主控按「開放前兩關」。學生按「新手任務」，第一關按「換手再練」輪流，每人約 1 分鐘。有空才試第二關。","最後一分鐘按「集合看老師」。組內選懸停、安全或單循環，各說一句。邀一組分享，收妥線材。"],ask:"要跟同學搶快嗎？",reply:"第一次能安全輪流、提早放開、說出觀察就達標。第三至五關和正式分場對戰留到下次。",target:"try",action:"看手把和小場示範",print:"主控「開放前兩關」。第 1 關右桿升降，停穩就換手。有空再試第 2 關。最後 1 分鐘按「集合看老師」。"}],qt=e=>[e?$[e-1].end:0,$[e].end].map(t=>String(t).padStart(2,"0")).join("–"),M=0,E=0,Dt=0,X=null,ae="換段會重設計時，不會影響比賽。";function Ot(){let e=Math.ceil(E/1e3),t=[Math.floor(e/60),e%60].map(s=>String(s).padStart(2,"0")).join(":");for(let s of[i("digits"),i("routeDigits")])s.textContent!==t&&(s.textContent=t),s.classList.toggle("time-up",e===0)}function Y(e){clearInterval(X),X=e?setInterval(ht,250):null;let t=e?"暫停":E?E<dt()?"繼續":"計時":"重計";i("start").innerHTML=B(e?"pause":"play")+t,i("start").setAttribute("aria-label",t+"本段倒數"),i("routeStart").textContent=t,i("routeStart").setAttribute("aria-label",t+"本段倒數")}function ht(){X&&(E=Math.max(0,Dt-Date.now()),Ot(),E||(Y(!1),i("countdown-note").textContent="本段時間到。請自行決定何時換段。"))}var dt=()=>($[M].end-(M?$[M-1].end:0))*6e4;function ft(){E=dt(),Y(!1),Ot(),i("countdown-note").textContent=ae}i("retry").onclick=ft;i("start").onclick=()=>{if(X){ht(),Y(!1);return}E||ft(),Dt=Date.now()+E,Y(!0)};document.addEventListener("visibilitychange",ht);var ce=lt("phases",$,e=>{e!==M&&V(e)},"phase-name");function V(e){M=e;let t=$[e];ce(e),ft(),i("phase-number").textContent=`第 ${e+1} 段　／　${dt()/6e4} 分鐘`,i("phase-body").innerHTML=`
-    <blockquote><svg viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M0 20V11Q0 1 12 0V5Q6 6 6 11H12V20ZM16 20V11Q16 1 28 0V5Q22 6 22 11H28V20Z"/></svg>${t.say}</blockquote>
-    <ol>${t.steps.map(n=>`<li>${n}</li>`).join("")}</ol>
-    <details class="talk"><summary><b>問一問</b>${t.ask}</summary><p>${t.reply}</p></details>
-    <button class="plain" id="phase-action">${t.action}${B("arrow")}</button>`;let s=i("phase-action");s.onclick=()=>{t.target==="science"&&i("science").querySelector('[data-step="'+t.step+'"]').click(),t.target==="safety"&&i("safety").querySelector('[data-safety="0"]').click(),t.target==="league"&&i("league").querySelector('[data-demo="0"]').click(),t.target==="try"&&et(0),t.target==="cases"&&F(t.caseIndex||0),K(i("tab-"+t.target),!0),i("work").scrollIntoView()},i("prev").disabled=e===0,i("next").querySelector("span").textContent=e===$.length-1?"回第一段":"下一段"}i("prev").onclick=()=>V(M-1);i("next").onclick=()=>V((M+1)%$.length);V(0);K(N[0]);i("print-plan").innerHTML=$.map((e,t)=>`<tr><td>${qt(t)}</td><td>${e.title}</td><td>${e.print}</td></tr>`).join("");var Bt=[{title:"飛到一樣高",cue:"升到 2 公尺，放手停穩。",pad:"右搖桿往上輕推，快到目標時回中。太高就往下輕推。",key:"短按 W 上升，接近目標就放開。太高時輕點 S。",touch:"右側圓盤由中心往上滑，到目標前鬆手。太高就輕輕下滑。",check:"看上方的高度數字。看到「放開」就鬆手，等高度穩住。",art:`<path d="M28 54H277" class="dash"/><text x="55" y="43">2 公尺</text>
+    </div>`;let e=l=>t.querySelector("#rr-"+l),s,i=0,n="A",o={},r=!0,c=new Map,h=()=>"chuanhuan.rr.v1."+s.teams.length,p=()=>{try{Object.keys(o).length?sessionStorage.setItem(h(),JSON.stringify(o)):sessionStorage.removeItem(h()),r=!0}catch{r=!1}};function f(l,d){let m=s?.teams.length===l;if(s=ae(l,d),!m){if(n="A",i=0,!c.has(l)){let g={};try{let k=JSON.parse(sessionStorage.getItem(h()));for(let{games:w}of s.rounds)for(let $ of w){let v=k?.[$.id];Array.isArray(v)&&v.length===2&&v.some(q)&&(g[$.id]=v.map(H=>q(H)?H:null))}}catch{r=!1}c.set(l,g)}o=c.get(l)}e("team").innerHTML=s.teams.map(g=>`<option>${g}</option>`).join(""),e("team").value=n,e("count").value=l,e("courts").value=d,e("select").innerHTML=s.rounds.map((g,k)=>`<option value="${k}">第 ${k+1} 輪</option>`).join(""),e("total").textContent=`${l} 隊　${s.rounds.length} 輪　共 ${s.total} 場`,e("each").textContent=`每隊比 ${l-1} 場`,e("batch-note").textContent=s.batches===1?"每輪可以同時開賽。":`每輪分 ${s.batches} 批，這一輪全部打完再換對手。`,b(i)}function y(l){n=l,e("team").value=n,t.querySelectorAll("[data-team]").forEach(k=>k.setAttribute("aria-pressed",k.dataset.team===n));let d=s.rounds.map(k=>{let w=k.games.find($=>$.red===n||$.blue===n);return w?w.red===n?w.blue:w.red:null});e("steps").innerHTML=d.map((k,w)=>`<button type="button" data-round="${w}" aria-pressed="${w===i}">
+        第 ${w+1} 輪<b>${k?k+" 隊":"輪空"}</b></button>`).join(""),e("steps").classList.toggle("rr-many",d.length>5);let m=s.teams.length;e("prompt").textContent=m===2?"兩隊要打幾場才算單循環？":d[i]?m===10?"每隊 3 人，隊友不變。對手有重複嗎？":`找找看，${n} 隊有跟同一隊比兩次嗎？`:`${n} 隊這輪休息，總共要打幾場？`;let g=m===2?"兩隊只要打一場。":d[i]?`沒有！${n} 隊剛好遇到 ${m-1} 個不同的對手。`:`每隊輪空一次，都比 ${m-1} 場。`;e("answer").textContent=g+`每場都算到兩隊，所以 ${m} × ${m-1} ÷ 2 ＝ ${s.total} 場。`,x(!1)}function x(l){e("answer").hidden=!l,e("reveal").textContent=l?"收起答案":"看答案",e("reveal").setAttribute("aria-expanded",l)}function b(l){i=l;let{rounds:d,batches:m}=s,{games:g,bye:k}=d[l];e("select").value=l,e("prev").disabled=l===0,e("next").textContent=l===d.length-1?"回第一輪":"下一輪",e("next").disabled=d.length===1,e("round").textContent=`第 ${l+1} 輪`;let w=v=>m>1?`第 ${v} 批　`:"";e("matches").innerHTML=g.map(v=>`<div class="rr-match">
+        <span>${w(v.batch)}場地 ${v.court}</span>
+        <div>${ge(v.red,"rr-red",n)}<em data-result="${v.id}">對</em>${ge(v.blue,"rr-blue",n)}</div>
+      </div>`).join(""),e("matches").classList.toggle("rr-many",g.length>2),e("bye").textContent=k?`${k} 隊輪空，這一輪休息。每隊都休息一輪。`:g.length===1?"每一對只比一次。":m===1?`${g.length} 個場地同時比，打完再換對手。`:`同一輪分 ${m} 批，先後使用 ${s.courts} 個場地。`,y(n);let $=(v,H)=>{let K=H?v.blue:v.red;return`<input data-id="${v.id}" data-side="${H}" inputmode="numeric" autocomplete="off"
+        aria-label="第 ${l+1} 輪 ${K} 隊進球" value="${o[v.id]?.[H]??""}" placeholder="–">`};e("scores").innerHTML=g.map(v=>`<div><span>${w(v.batch)}場地 ${v.court}</span><b>${v.red}</b>${$(v,0)}<span>比</span>${$(v,1)}<b>${v.blue}</b></div>`).join(""),L()}function L(){let{rows:l,done:d}=rt(s,o);e("ranking").innerHTML=Ht(l),e("progress").textContent=`已登錄 ${d}／${s.total} 場`;let m=Object.keys(o);e("clear").disabled=m.length===0,e("storage").textContent=r?"相同隊數沿用本分頁的比分。關閉分頁前請下載。":"瀏覽器限制儲存，重新整理前請先下載。";let g=m.length-d;e("feedback").textContent=t.querySelector("input[aria-invalid=true]")?"進球數請填 0 至 999 的整數。":g?`有 ${g} 場只填一邊，尚未計分。`:"",t.querySelectorAll("[data-result]").forEach(k=>{let w=o[k.dataset.result];k.textContent=At(w)?w.join("∶"):"對",k.classList.toggle("rr-wide",k.textContent.length>4)})}function u(l){t.querySelectorAll("[data-demo]").forEach(d=>d.setAttribute("aria-pressed",+d.dataset.demo===l)),e("custom").hidden=l!==3,ue[l]&&(i=0,n="A",f(...ue[l]))}t.querySelectorAll("[data-demo]").forEach(l=>{l.onclick=()=>u(+l.dataset.demo)}),e("count").onchange=e("courts").onchange=()=>f(+e("count").value,+e("courts").value),e("team").onchange=()=>y(e("team").value),e("reveal").onclick=()=>x(e("answer").hidden),e("matches").onclick=l=>{let d=l.target.closest("[data-team]");d&&y(d.dataset.team)},e("steps").onclick=l=>{let d=l.target.closest("[data-round]");d&&(b(+d.dataset.round),e("steps").children[i].focus({preventScroll:!0}))},e("prev").onclick=()=>{i&&b(i-1)},e("next").onclick=()=>b((i+1)%s.rounds.length),e("select").onchange=()=>b(+e("select").value),e("scores").oninput=l=>{let d=l.target,{id:m,side:g}=d.dataset;if(l.isComposing||!m)return;let k=d.value.trim().replace(/[０-９]/g,v=>String.fromCharCode(v.charCodeAt(0)-65248)),w=/^\d{1,3}$/.test(k);d.setAttribute("aria-invalid",!!k&&!w),w&&(d.value=k);let $=o[m]??=[null,null];$[g]=w?Number(k):null,$.some(q)||delete o[m],p(),L()},e("clear").onclick=()=>{window.confirm(`清除這份 ${s.teams.length} 隊賽程所有輪次的比分？其他隊數的比分會保留。`)&&(o={},c.set(s.teams.length,o),p(),b(i))},e("download").onclick=()=>{let l=document.createElement("a");l.href=URL.createObjectURL(new Blob([fe(s,o)],{type:"text/csv;charset=utf-8"})),l.download="穿環-單循環-"+s.teams.length+"隊.csv",l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),3e4)},e("print").onclick=()=>Ye(t,pe(s,o)),u(0)}var a=t=>document.getElementById(t),U=t=>`<svg class="icon" aria-hidden="true"><use href="#${t}"/></svg>`,G=/^https?:$/.test(location.protocol)&&/^\/teacher\/?$/.test(location.pathname),xe=G?"/":"index.html";for(let t of document.querySelectorAll("[data-page]")){let e=t.dataset.page;t.href=e==="game"?xe:xe+"#"+e,t.target==="_blank"&&(t.title="另開遊戲分頁")}a("openControls").href=G?"/controls":"controls.html";G&&(a("introMovie").href="/intro.mp4",a("leagueMovie").href="/league.mp4",a("advancedMovie").href="/advanced.mp4");a("online").hidden=!G;a("offline").hidden=G;G?a("host").href="http://localhost"+(location.port?":"+location.port:"")+"/host":a("scoreboard").removeAttribute("href");a("print").onclick=()=>window.print();a("printMission").onclick=()=>et(Qt);a("printTeams").onclick=()=>et(Zt);a("printAdvanced").onclick=()=>et(Ft);var V=a("movie"),we=0;function be(t){V.currentTime=t,V.play().catch(()=>{})}function $e(t){let e=t?"前兩關手把示範　57 秒":"操作影片",s=t?G?"/first-flight.mp4":"第一堂試飛.mp4":"tutorial.mp4";a("movieError").hidden=!0,a("chapters").hidden=t,a("tutorialTitle").textContent=e,V.setAttribute("aria-label",e+"，含華語旁白與繁體中文字幕"),(V.getAttribute("src")!==s||V.error)&&(V.src=s),a("tutorial").showModal(),be(t?0:we)}a("watchGuide").onclick=()=>$e(!1);a("showPadMovie").onclick=()=>$e(!0);a("closeGuide").onclick=()=>a("tutorial").close();a("tutorial").onclose=()=>{V.pause(),a("chapters").hidden||(we=V.ended?0:V.currentTime)};a("chapters").onclick=t=>{let e=t.target.closest("button");e&&be(Number(e.dataset.time))};V.onerror=()=>{a("movieError").hidden=!1};oe(a("science"));ne(a("science"));re(a("safety"));ye(a("league"));var B=[...document.querySelectorAll(".tabs [role=tab]")];function Me(t){let e=t.getAttribute("aria-controls"),s=z.findIndex(i=>i.target===e);e==="science"&&!a("science").querySelector('[data-step="0"][aria-pressed="true"]')&&(s=1),a("lessonRoute").hidden=s<0,!(s<0)&&(S!==s&&Q(s),a("routeHint").textContent=S+1+" / "+z.length+"　"+z[S].title,a("routeNext").textContent=z[S+1]?z[S+1].title+" →":"回顧與收隊 →")}a("science").addEventListener("click",()=>{a("science").hidden||Me(a("tab-science"))});a("routeNext").onclick=()=>{S===z.length-1?(a("tab-plan").click(),a("phase-body").querySelector("details").open=!0):(Q(S+1),a("phase-action").click())};a("routeStart").onclick=()=>a("start").click();function lt(t,e=!1){for(let s of B){let i=s===t;s.setAttribute("aria-selected",i),s.tabIndex=i?0:-1,a(s.getAttribute("aria-controls")).hidden=!i}Me(t),e&&t.focus({preventScroll:!0})}B.forEach((t,e)=>{t.onclick=()=>{lt(t),a("work").scrollIntoView()},t.onkeydown=s=>{let i={ArrowRight:e+1,ArrowLeft:e-1,Home:0,End:B.length-1}[s.key];i!=null&&(s.preventDefault(),lt(B[(i+B.length)%B.length],!0))}});a("showPlan").onclick=a("routePlan").onclick=()=>a("tab-plan").click();a("showScience").onclick=()=>{Q(0),a("phase-action").click()};function _t(t,e,s,i){let n=a(t),o=e.map((r,c)=>{let h=document.createElement("button");return h.innerHTML=t==="phases"?`<span class="dot"></span><span class="range">${ze(c)}</span><span>${r.title}</span>${U("chevron")}`:`<span class="index">${String(c+1).padStart(2,"0")}</span><span>${r.title}</span>${U("chevron")}`,h.onclick=()=>s(c),n.append(h),h});return r=>{o.forEach((c,h)=>c.setAttribute("aria-pressed",h===r)),a(i).textContent=e[r].heading||e[r].title}}var z=[{end:6,title:"認識四軸",heading:"球形護籠裡有什麼？",say:"先不用拿手把。找找看，哪兩支螺旋槳轉的方向一樣？",steps:["主控先按「第一堂課」，再投影「看旋翼」。請孩子數馬達，分辨一支螺旋槳和兩片槳葉。","舉手猜甲跟哪一支同向，再揭曉。兩手食指朝相反方向繞圈，模仿相鄰的槳。"],ask:"為什麼要讓兩對槳反方向轉？",reply:"馬達帶動槳，槳也會讓機身有反方向扭轉的趨勢。懸停時兩對槳的扭轉效果可以互相抵消。",target:"science",step:0,action:"投影四軸，請全班猜",print:"數四個馬達、四支螺旋槳。圖中對角同向，相鄰反向，懸停時扭轉效果互相抵消。"},{end:14,title:"推力與重力",heading:"向下吹風，怎麼往上飛？",say:"一手比出空氣往哪裡跑，另一手比出球機受到的推力。",steps:["依序看「氣流、懸停、前傾」。先猜再比較箭頭。槳把空氣往下推，空氣把槳往上推。","改變各馬達轉速能讓機身傾斜。向前傾，推力有一部分朝前。要保持高度，還要補足向上的力。"],ask:"兩個力一樣大，球機就會立刻停住嗎？",reply:"原本靜止，向上總推力等於重力才能維持懸停。忽略阻力時，原本往上飛的球機會繼續等速上升。第一堂自動定高會幫忙減速。",target:"science",step:1,action:"比較氣流、懸停和前傾",print:"槳推空氣向下，空氣推槳向上。靜止懸停時總推力等於重力。前傾要補推力才不掉高度。"},{end:20,title:"真機安全與法規",heading:"操場上，誰能決定起飛？",say:"校慶時很多人想看空拍照片，可以把無人機直接飛到大家頭頂嗎？",steps:["讓學生討論人群、日落、學校的小型真機。選出安全做法，說說理由。","約定「不靠近、不伸手、找老師」。本課只在螢幕操作。聽到「集合」，手離開搖桿，抬頭看老師。"],ask:"學校的機器不到 250 公克，就可以自己帶到操場玩嗎？",reply:"不可以。戶外校機仍要註冊、標示和確認操作資格。學校須事先向民航局申請核准，並查空域與地方公告。模擬過關不代表取得真機操作證。",target:"safety",action:"投影安全情境",print:"校慶能飛越人群嗎？校機很輕就能自己飛嗎？教「退開、手不碰、找老師」。今天只用模擬器。"},{end:28,title:"體育課的循環賽",heading:"怎麼讓每隊都碰到一次？",say:"每隊都跟其他隊各比一次，這就叫單循環。請盯著 A 隊，看它會遇到誰。",steps:["請四組各拿 A、B、C、D 隊卡。每輪先配對再換對手，輸了也繼續。全班檢查有沒有重複或漏掉。","用「5 隊輪空」找出本輪休息的隊伍。切到「30 人分 10 隊」算場數，今天只排賽程。"],ask:"四隊每隊比三場，為什麼全班不是十二場？",reply:"同一場被兩隊各算一次，所以 4 × 3 ÷ 2 ＝ 6 場。兩個場地同時打，共 3 輪。分隊是找隊友，排賽程是找對手。",target:"league",action:"用四隊排一次單循環",print:"每隊和其他隊各賽一次。4 隊每隊 3 場，全班 6 場。5 隊每輪 1 隊輪空。10 隊 9 輪共 45 場。"},{end:34,title:"攻守與合作",heading:"當一次裁判，說出你的理由",say:"紅隊要攻藍環。前鋒只穿過半顆，算進球嗎？先跟旁邊的同學說一個理由。",steps:["用「只過半顆」和「先後回場」判例討論。標準攻守由一名前鋒進攻、兩名防守協助攔截。","三人分配飛手、觀察員和教練。觀察員看高度，教練只說一句提醒。約定輪流和尊重判決。"],ask:"得分後，三台都要同時退過中線嗎？",reply:"三台各自回場一次，已在己方半場就算。計分裁判在地面，進球舉旗 180°，平舉 90° 指回半場，垂下 0° 才能再攻。",target:"cases",action:"投影判例，請學生判分",print:"前鋒整顆穿環，舉旗 180°。平舉 90° 指回半場。三台各自回過，旗回 0° 才能再攻。"},{end:40,title:"小場試飛與回顧",heading:"輕推，提早放，停穩再換手",say:"現在才拿手把。左桿輕推到一點五公尺附近，提早放開。輪到下一位時，說一句有用的提醒。",steps:["主控按「開放前兩關」。學生按「新手任務」，第一關按「換手再練」輪流，每人約 1 分鐘。有空才試第二關。","最後一分鐘按「集合看老師」。組內選懸停、安全或單循環，各說一句。邀一組分享，收妥線材。"],ask:"要跟同學搶快嗎？",reply:"第一次能安全輪流、提早放開、說出觀察就達標。第三至五關和正式分場對戰留到下次。",target:"try",action:"看手把和小場示範",print:"主控「開放前兩關」。左桿升降，回中自動定高。停穩換手。有空用右桿前進。最後 1 分鐘按「集合看老師」。"}],ze=t=>[t?z[t-1].end:0,z[t].end].map(e=>String(e).padStart(2,"0")).join("–"),S=0,O=0,Se=0,ht=null,ts="換段會重設計時，不會影響比賽。";function Le(){let t=Math.ceil(O/1e3),e=[Math.floor(t/60),t%60].map(s=>String(s).padStart(2,"0")).join(":");for(let s of[a("digits"),a("routeDigits")])s.textContent!==e&&(s.textContent=e),s.classList.toggle("time-up",t===0)}function dt(t){clearInterval(ht),ht=t?setInterval(Tt,250):null;let e=t?"暫停":O?O<Et()?"繼續":"計時":"重計";a("start").innerHTML=U(t?"pause":"play")+e,a("start").setAttribute("aria-label",e+"本段倒數"),a("routeStart").textContent=e,a("routeStart").setAttribute("aria-label",e+"本段倒數")}function Tt(){ht&&(O=Math.max(0,Se-Date.now()),Le(),O||(dt(!1),a("countdown-note").textContent="本段時間到。請自行決定何時換段。"))}var Et=()=>(z[S].end-(S?z[S-1].end:0))*6e4;function Vt(){O=Et(),dt(!1),Le(),a("countdown-note").textContent=ts}a("retry").onclick=Vt;a("start").onclick=()=>{if(ht){Tt(),dt(!1);return}O||Vt(),Se=Date.now()+O,dt(!0)};document.addEventListener("visibilitychange",Tt);var es=_t("phases",z,t=>{t!==S&&Q(t)},"phase-name");function Q(t){S=t;let e=z[t];es(t),Vt(),a("phase-number").textContent=`第 ${t+1} 段　／　${Et()/6e4} 分鐘`,a("phase-body").innerHTML=`
+    <blockquote><svg viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M0 20V11Q0 1 12 0V5Q6 6 6 11H12V20ZM16 20V11Q16 1 28 0V5Q22 6 22 11H28V20Z"/></svg>${e.say}</blockquote>
+    <ol>${e.steps.map(i=>`<li>${i}</li>`).join("")}</ol>
+    <details class="talk"><summary><b>問一問</b>${e.ask}</summary><p>${e.reply}</p></details>
+    <button class="plain" id="phase-action">${e.action}${U("arrow")}</button>`;let s=a("phase-action");s.onclick=()=>{e.target==="science"&&a("science").querySelector('[data-step="'+e.step+'"]').click(),e.target==="safety"&&a("safety").querySelector('[data-safety="0"]').click(),e.target==="league"&&a("league").querySelector('[data-demo="0"]').click(),e.target==="try"&&pt(0),e.target==="cases"&&J(e.caseIndex||0),lt(a("tab-"+e.target),!0),a("work").scrollIntoView()},a("prev").disabled=t===0,a("next").querySelector("span").textContent=t===z.length-1?"回第一段":"下一段"}a("prev").onclick=()=>Q(S-1);a("next").onclick=()=>Q((S+1)%z.length);Q(0);lt(B[0]);a("print-plan").innerHTML=z.map((t,e)=>`<tr><td>${ze(e)}</td><td>${t.title}</td><td>${t.print}</td></tr>`).join("");var Ae=[{title:"飛到一樣高",cue:"升到 1.5 公尺，回中自動定高。",pad:"左搖桿往上輕推，快到目標時回中。太高就往下輕推。",key:"短按 W 上升，接近目標就放開。太高時輕點 S。",touch:"左側圓盤由中心往上滑，到目標前鬆手。太高就輕輕下滑。",check:"看上方的高度數字。看到「放開」就鬆手，等高度穩住。",art:`<path d="M28 54H277" class="dash"/><text x="55" y="43">1.5 公尺</text>
       <path d="M55 66V164m-7-98h14m-14 98h14" class="measure"/>
-      <path d="M164 129V89" class="route"/>`+T(164,155,48,.4)+T(164,54)},{title:"停在中線",cue:"往前飛，提早鬆手。",pad:"左搖桿慢慢往前推，快到中線時放回中央。",key:"按 ↑ 往前，接近中線先放開。飛過頭就輕點 ↓。",touch:"左側圓盤往上滑，接近中線時鬆手。",check:"讓學生比較「到線才放」和「提前放」的停點。",art:'<path d="M26 65H280" class="dash"/><text x="59" y="52">中線</text><path d="M150 130V94" class="route"/>'+T(150,157,48,.4)+T(150,65)},{title:"對準藍環",cue:"先左右對正，再往前。",pad:"左搖桿左右修正，對準後回中，再往前推。",key:"短按 ← 或 → 對準藍環，再按 ↑ 往前。",touch:"左側圓盤向左或右滑，鬆手後再往上滑。",check:"看球機和圓心有沒有對正。左右滑動完全停穩後再前進。",art:Nt(182,55,"#52abff")+'<path d="M82 147H148" class="route"/><path d="M182 119V78" class="route"/>'+T(54,147,48,.4)+T(182,147)},{title:"得分再回家",cue:"整顆穿過藍環，退回己方半場。",pad:"左搖桿往前推。看到得分後，保持朝向不變，往後拉。",key:"按 ↑ 穿過球門。得分後放開，再按 ↓ 退過中線。",touch:"左側圓盤往上滑，得分後鬆手，再往下滑回場。",check:"請同學指出中線，說說回到哪一側才可以再得分。",art:`<path d="M104 20V178" class="dash"/><text x="78" y="179">中線</text>
+      <path d="M164 129V89" class="route"/>`+R(164,155,48,.4)+R(164,54)},{title:"停在中線",cue:"往前飛，提早鬆手。",pad:"右搖桿慢慢往前推，快到中線時放回中央。",key:"按 ↑ 往前，接近中線先放開。飛過頭就輕點 ↓。",touch:"右側圓盤往上滑，接近中線時鬆手。",check:"讓學生比較「到線才放」和「提前放」的停點。",art:'<path d="M26 65H280" class="dash"/><text x="59" y="52">中線</text><path d="M150 130V94" class="route"/>'+R(150,157,48,.4)+R(150,65)},{title:"對準藍環",cue:"先左右對正，再往前。",pad:"右搖桿左右修正，對準後回中，再往前推。",key:"短按 ← 或 → 對準藍環，再按 ↑ 往前。",touch:"右側圓盤向左或右滑，鬆手後再往上滑。",check:"看球機和圓心有沒有對正。左右滑動完全停穩後再前進。",art:ke(182,55,"#52abff")+'<path d="M82 147H148" class="route"/><path d="M182 119V78" class="route"/>'+R(54,147,48,.4)+R(182,147)},{title:"得分再回家",cue:"整顆穿過藍環，退回己方半場。",pad:"右搖桿往前推。看到得分後，保持朝向不變，往後拉。",key:"按 ↑ 穿過球門。得分後放開，再按 ↓ 退過中線。",touch:"右側圓盤往上滑，得分後鬆手，再往下滑回場。",check:"看到 180° 舉旗得分，90° 指回半場，等 0° 放下再攻。",art:`<path d="M104 20V178" class="dash"/><text x="78" y="179">中線</text>
       <ellipse cx="217" cy="69" rx="15" ry="40" stroke="#52abff" stroke-width="7" fill="none"/>
-      <path d="M162 69H262" class="route"/><path d="M265 90Q285 143 216 143H45" class="route"/>`+T(133,69,46)},{title:"守住紅環",cue:"站在紅環前，左右攔住藍球。",pad:"左搖桿先往右推，接近黃圈就放開，等藍球飛來。",key:"先按 → 靠近黃圈，放開等藍球。飛過頭就輕點 ←。",touch:"左側圓盤先往右滑，接近黃色圈圈時鬆手。",check:"留意來球，不追到遠處。防守時要留在環前，別停在環裡。",art:Nt(150,162,"#ff6b63",20)+`<path d="M87 101H119" class="route"/>
+      <path d="M162 69H262" class="route"/><path d="M265 90Q285 143 216 143H45" class="route"/>`+R(133,69,46)},{title:"守住紅環",cue:"站在紅環前，左右攔住藍球。",pad:"右搖桿先往右推，接近黃圈就放開，等藍球飛來。",key:"先按 → 靠近黃圈，放開等藍球。飛過頭就輕點 ←。",touch:"右側圓盤先往右滑，接近黃色圈圈時鬆手。",check:"留意來球，不追到遠處。防守時要留在環前，別停在環裡。",art:ke(150,162,"#ff6b63",20)+`<path d="M87 101H119" class="route"/>
       <circle cx="150" cy="101" r="24" fill="none" stroke="#ffd35a" stroke-width="3" stroke-dasharray="5 4"/>
-      <path d="M150 49V74" class="dash"/><text x="219" y="106">停在這裡</text>`+T(150,26,38,1,"#52abff")+T(58,101,44)}];function T(e,t,s=54,n=1,o="#ff6b63"){return`<use href="#ball" x="${e-s/2}" y="${t-s/2}" width="${s}" height="${s}" color="${o}" opacity="${n}"/>`}function Nt(e,t,s,n=37){return`<circle cx="${e}" cy="${t}" r="${n}" fill="none" stroke="${s}" stroke-width="8"/>`}var Ft=0,ct=0,jt=[...i("device").children],le=lt("lessons",Bt,et,"lesson-name");function et(e){Ft=e;let t=Bt[e];le(e),i("diagram").innerHTML=`<svg viewBox="0 0 300 200" aria-hidden="true">
+      <path d="M150 49V74" class="dash"/><text x="219" y="106">停在這裡</text>`+R(150,26,38,1,"#52abff")+R(58,101,44)}];function R(t,e,s=54,i=1,n="#ff6b63"){return`<use href="#ball" x="${t-s/2}" y="${e-s/2}" width="${s}" height="${s}" color="${n}" opacity="${i}"/>`}function ke(t,e,s,i=37){return`<circle cx="${t}" cy="${e}" r="${i}" fill="none" stroke="${s}" stroke-width="8"/>`}var He=0,Ct=0,ve=[...a("device").children],ss=_t("lessons",Ae,pt,"lesson-name");function pt(t){He=t;let e=Ae[t];ss(t),a("diagram").innerHTML=`<svg viewBox="0 0 300 200" aria-hidden="true">
     <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto"><path d="M0 0 6 3 0 6 2 3Z" fill="#ffd35a"/></marker></defs>
-    ${t.art}</svg>`,i("demo").innerHTML=`<h4>示範口令</h4><p class="cue">${t.cue}</p>
-    <h4>帶著做</h4><p>${[t.pad,t.key,t.touch][ct]}</p>
-    <h4>觀察重點</h4><p>${t.check}</p>`,i("layout").textContent=ct===1?"方向鍵控制平移，W／S 控制高度。":"手把與觸控採「直覺」配置。"}jt.forEach((e,t)=>{e.onclick=()=>{ct=t,jt.forEach((s,n)=>s.setAttribute("aria-pressed",n===t)),et(Ft)}});et(0);var R=[{title:"只過半顆",q:"前鋒從正面穿環，球機只過了一半就被撞回來。這球算分嗎？",choices:["算，碰到門面就好","不算，還沒完全通過"],right:1,why:"要從正面整顆穿過對方的球門環才得 1 分。只過一半或由背面穿回來，都不算分。"},{title:"防守穿環",q:"紅隊防守球從正面完整穿過藍環。紅隊得到幾分？",choices:["0 分","1 分"],right:0,why:"標準攻守只有前鋒操控的攻擊球能得分。防守球可以守門，也能幫前鋒開路。"},{title:"先後回場",q:"得分後三台球機先後回過自家半場，沒有同時待在那裡。現在前鋒能再得分嗎？",choices:["可以，各自回過一次","不行，必須一起回來"],right:0,why:"三台各自回過一次就好，順序不限。得分當下已在己方半場的球機也算回場。"},{title:"提前搶攻",q:"紅隊得分後還有一台沒回場，前鋒就再度完整穿過藍環。怎麼判？",choices:["紅隊再得 1 分","不計分，紅隊犯規"],right:1,why:`紅隊還沒完成全隊回場，搶攻會犯規。藍隊每局最多獲得 ${Ht} 次罰球，超過上限仍記犯規。`},{title:"堵住球門",q:"一般比賽中，防守球停在自家環內滿 1.5 秒。這樣守門可以嗎？",choices:["可以，防守球能堵門","不行，會犯規"],right:1,why:"防守球可在環前攔截，停在自家環內滿 1.5 秒就犯規。若在罰球期間堵門，守門者會被移到環側。"},{title:"罰球上場",q:"主罰者和守門者已準備好。其他四台可以起飛幫忙嗎？",choices:["不行，留在地面","可以，不能碰到環就好"],right:0,why:"罰球是一對一，開球信號後有 10 秒。其他四台停在地上。整場平手會進入點球大戰，雙方先各踢 3 球，仍平手就逐輪加踢，最多各 "+Tt/2+" 球。"},{title:"同時進球",mode:"全攻擊球",q:"黃金球加賽時，兩隊在完全相同的瞬間各進一球。誰贏？",choices:["先判紅隊獲勝","兩隊各得 1 分，繼續比賽"],right:1,why:`全攻擊球平手加賽 ${Lt} 秒，先進球者勝。完全同時進球就各得 1 分，繼續比賽。時間到仍同分就平手。`}],st=0,tt=!1,he=lt("questions",R,F,"case-title");function F(e){st=e,he(e),tt=!1;let t=R[e];i("case-mode").textContent=`判例 ${e+1}／${R.length}　·　${t.mode||"標準攻守"}`,i("case-title").textContent=t.q,i("reason").replaceChildren(),i("answer").textContent="揭曉答案",i("another").innerHTML=(e===R.length-1?"回第一題":"下一題")+B("chevron"),i("choices").replaceChildren(...t.choices.map((s,n)=>{let o=document.createElement("button");return o.textContent=["甲　","乙　"][n]+s,o.onclick=()=>Gt(n),o}))}function Gt(e){if(tt)return;tt=!0;let t=R[st],s=e==null?"參考判決":e===t.right?"答對了":"再想一想";i("reason").innerHTML=`<strong>${s}　·　${t.choices[t.right]}</strong><p>${t.why}</p>`,[...i("choices").children].forEach((n,o)=>{n.disabled=!0,o===t.right?(n.className="correct",n.append(" ✓")):o===e&&(n.className="mistake",n.append(" ✕"))}),i("answer").textContent="再答一次"}i("answer").onclick=()=>tt?F(st):Gt();i("another").onclick=()=>F((st+1)%R.length);F(0);i("print-rules").innerHTML=["戶外校機須註冊並標示、查操作證並向民航局申請核准。查空域和地方公告，通常須白天、目視、避開人群上空，不超過距地面或水面 400 呎。勿拿個人機 250 公克門檻套用校機。","臺灣《民用航空法》第 99 條之 9、10、13、14 與《遙控無人機管理規則》第 6、19、20、30 至 32 條。實飛前請查民航局最新公告與 drone.caa.gov.tw。","下次用 30 台分 5 場。想固定隊伍就勾「班級單循環」，每 3 人成隊，缺席由 AI 補。老師按「排第 2 輪」，核對後再開賽。"].map(e=>`<li>${e}</li>`).join("");function Qt(){let e=i("pupils").valueAsNumber,t=i("devices").valueAsNumber;if(!i("pupils").validity.valid||!i("devices").validity.valid){i("estimate").textContent="兩欄請填 1 到 72 的整數。更多人可分梯進行。";return}let s=Math.min(e,t),n=Math.ceil(s/6),o=Math.ceil(e/s),r=n*6-s,a=o===1?"每人一台。":o>3?"建議分梯上課，每梯每台最多 3 人輪流。":`每台最多 ${o} 人輪流。`;i("estimate").innerHTML=`<strong>同時操作 ${s} 人，開 ${n} 場</strong>${a}${r?`空出的 ${r} 席由電腦代打。`:"剛好坐滿。"}`}i("pupils").oninput=i("devices").oninput=Qt;Qt();var U=[...document.querySelectorAll(".checklist input")];function Zt(){let e=U.filter(t=>t.checked).length;i("ready").textContent=e===U.length?"檢查完成":`已確認 ${e}／${U.length}`}U.forEach(e=>{e.onchange=Zt});Zt();})();
+    ${e.art}</svg>`,a("demo").innerHTML=`<h4>示範口令</h4><p class="cue">${e.cue}</p>
+    <h4>帶著做</h4><p>${[e.pad,e.key,e.touch][Ct]}</p>
+    <h4>觀察重點</h4><p>${e.check}</p>`,a("layout").textContent=Ct===1?"方向鍵控制平移，W／S 控制高度。":"美國手 · 左桿升降與轉向，右桿前後與橫移。"}ve.forEach((t,e)=>{t.onclick=()=>{Ct=e,ve.forEach((s,i)=>s.setAttribute("aria-pressed",i===e)),pt(He)}});pt(0);var Z=[{title:"只過半顆",q:"前鋒從正面穿環，球機只過了一半就被撞回來。這球算分嗎？",choices:["算，碰到門面就好","不算，還沒完全通過"],right:1,why:"要從正面整顆穿過對方的球門環才得 1 分。只過一半或由背面穿回來，都不算分。"},{title:"防守穿環",q:"紅隊防守球從正面完整穿過藍環。紅隊得到幾分？",choices:["0 分","1 分"],right:0,why:"標準攻守只有前鋒操控的攻擊球能得分。防守球可以守門，也能幫前鋒開路。"},{title:"先後回場",q:"得分後三台球機先後回過自家半場，沒有同時待在那裡。現在前鋒能再得分嗎？",choices:["可以，各自回過一次","不行，必須一起回來"],right:0,why:"三台各自回過一次就好，順序不限。已在己方半場也算。得分時舉旗 180°，平舉 90° 指回半場，全隊回過後垂下 0° 才能再攻。"},{title:"提前搶攻",q:"紅隊得分後還有一台沒回場，前鋒就再度完整穿過藍環。怎麼判？",choices:["紅隊再得 1 分","不計分，紅隊犯規"],right:1,why:`旗子仍平舉 90°。未回場的隊員 5 秒後會收到提醒。到點收場只記犯規，一般局藍隊最多獲得 ${Xt} 次罰球，超過上限仍記犯規。`},{title:"堵住球門",q:"一般比賽中，防守球停在自家環內滿 1.5 秒。這樣守門可以嗎？",choices:["可以，防守球能堵門","不行，會犯規"],right:1,why:"防守球可在環前攔截，停在自家環內滿 1.5 秒就犯規。若在罰球期間堵門，守門者會被移到環側。"},{title:"罰球上場",q:"主罰者和守門者已準備好。其他四台可以起飛幫忙嗎？",choices:["不行，留在地面","可以，不能碰到環就好"],right:0,why:"罰球是一對一，開球信號後有 10 秒。其他四台停在地上。整場平手會進入點球大戰，雙方先各踢 3 球，仍平手就逐輪加踢，最多各 "+Yt/2+" 球。"},{title:"同時進球",mode:"全攻擊球",q:"黃金球加賽時，兩隊在完全相同的瞬間各進一球。誰贏？",choices:["先判紅隊獲勝","兩隊各得 1 分，繼續比賽"],right:1,why:`全攻擊球平手加賽 ${te} 秒，先進球者勝。完全同時進球就各得 1 分，繼續比賽。時間到仍同分就平手。`}],ut=0,ft=!1,is=_t("questions",Z,J,"case-title");function J(t){ut=t,is(t),ft=!1;let e=Z[t];a("case-mode").textContent=`判例 ${t+1}／${Z.length}　·　${e.mode||"標準攻守"}`,a("case-title").textContent=e.q,a("reason").replaceChildren(),a("answer").textContent="揭曉答案",a("another").innerHTML=(t===Z.length-1?"回第一題":"下一題")+U("chevron"),a("choices").replaceChildren(...e.choices.map((s,i)=>{let n=document.createElement("button");return n.textContent=["甲　","乙　"][i]+s,n.onclick=()=>Ce(i),n}))}function Ce(t){if(ft)return;ft=!0;let e=Z[ut],s=t==null?"參考判決":t===e.right?"答對了":"再想一想";a("reason").innerHTML=`<strong>${s}　·　${e.choices[e.right]}</strong><p>${e.why}</p>`,[...a("choices").children].forEach((i,n)=>{i.disabled=!0,n===e.right?(i.className="correct",i.append(" ✓")):n===t&&(i.className="mistake",i.append(" ✕"))}),a("answer").textContent="再答一次"}a("answer").onclick=()=>ft?J(ut):Ce();a("another").onclick=()=>J((ut+1)%Z.length);J(0);a("print-rules").innerHTML=["戶外校機須註冊並標示、查操作證並向民航局申請核准。查空域和地方公告，通常須白天、目視、避開人群上空，不超過距地面或水面 400 呎。勿拿個人機 250 公克門檻套用校機。","臺灣《民用航空法》第 99 條之 9、10、13、14 與《遙控無人機管理規則》第 6、19、20、30 至 32 條。實飛前請查民航局最新公告與 drone.caa.gov.tw。","下次用 30 台分 5 場。想固定隊伍就勾「班級單循環」，每 3 人成隊，缺席由 AI 補。老師按「排第 2 輪」，核對後再開賽。"].map(t=>`<li>${t}</li>`).join("");function _e(){let t=a("pupils").valueAsNumber,e=a("devices").valueAsNumber;if(!a("pupils").validity.valid||!a("devices").validity.valid){a("estimate").textContent="兩欄請填 1 到 72 的整數。更多人可分梯進行。";return}let s=Math.min(t,e),i=Math.ceil(s/6),n=Math.ceil(t/s),o=i*6-s,r=n===1?"每人一台。":n>3?"建議分梯上課，每梯每台最多 3 人輪流。":`每台最多 ${n} 人輪流。`;a("estimate").innerHTML=`<strong>同時操作 ${s} 人，開 ${i} 場</strong>${r}${o?`空出的 ${o} 席由電腦代打。`:"剛好坐滿。"}`}a("pupils").oninput=a("devices").oninput=_e;_e();var ct=[...document.querySelectorAll(".checklist input")];function Te(){let t=ct.filter(e=>e.checked).length;a("ready").textContent=t===ct.length?"檢查完成":`已確認 ${t}／${ct.length}`}ct.forEach(t=>{t.onchange=Te});Te();})();
 </script>
 </body>
 </html>

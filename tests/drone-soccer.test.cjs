@@ -132,3 +132,21 @@ test('free flight clears terrain and has no score or clock limit', () => {
   assert.ok(!game.ended && game.score === 0);
   assert.deepEqual(events, []);
 });
+
+test('the island model leaves clearance over the beacon, boat and hillside canopy', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const { createContext, runInContext } = require('node:vm');
+  const THREE = require('../demo/island/vendor/three.r128.min.js');
+  const Island = { ...require('../demo/island/flight.js') };
+  const context = createContext({ THREE, Island });
+  for (const file of ['geometry.js', 'land.js']) {
+    runInContext(readFileSync(join(__dirname, '../demo/island', file), 'utf8'), context);
+  }
+  const { clearance } = Island.makeLand(new THREE.Scene(), 317);
+  assert.equal(clearance(0, PAD.z), .14);
+  assert.ok(clearance(6.65, -14.98) > 4.8 + .12);
+  assert.ok(clearance(-3.89, -22.5) > 2.28 + .12);
+  // This frond extends past a steep drop on the north-west island.
+  assert.ok(clearance(-17.728, -20.268) > 3.355 + .12);
+});

@@ -196,6 +196,7 @@
   function shrub(batch, foot, size, random) {
     const hue = color(0x126940).lerp(color(0x97d326), random() * 0.84);
     const turn = (foot.x * .755 + foot.z * .57) * TAU;
+    let top = foot.y;
     for (let j = 0; j < 10; j++) {
       const angle = turn + j * 2.4, length = size * (0.76 + 0.53 * random());
       const axis = v(cos(angle), 0, sin(angle));
@@ -203,6 +204,7 @@
       const tip = foot.clone().addScaledVector(axis, length * (1 - j / 13));
       tip.y += length * (0.24 + j / 12);
       const mid = v().lerpVectors(foot, tip, 0.52).addScaledVector(I.Y, length * 0.18);
+      top = Math.max(top, mid.y, tip.y);
       const c = hue.clone().multiplyScalar(0.65 + random() * 0.6);
       const shade = c.clone().multiplyScalar(0.28);
       for (const sign of [-1, 1]) {
@@ -212,6 +214,7 @@
         batch.tri(mid, edge, tip, c, c, c.clone().multiplyScalar(1.14));
       }
     }
+    return top;
   }
 
   function lighthouse(batch, x, z) {
@@ -393,7 +396,11 @@
         const p = placement(0.1, 0.82);
         if (p.y < 0.22 || atTower(p)) continue;
         p.y -= 0.07;
-        shrub(leaves, p, 0.2 + 0.32 * random(), random);
+        const size = 0.2 + 0.32 * random();
+        const top = shrub(leaves, p, size, random);
+        // A leaf can overhang a steep slope even when its root is far below
+        // the craft. Cover the whole crown when calculating free-flight lift.
+        obstacles.push([p.x, p.z, 1.3 * size, top + .24]);
       }
       for (let i = 0; i < 38; i++) {
         const p = placement(0.16, 1.1);

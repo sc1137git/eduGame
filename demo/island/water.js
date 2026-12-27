@@ -144,8 +144,15 @@
       // Outside the fine central mesh, resolve waves analytically per fragment
       // so grazing views don't magnify coarse triangles into horizon streaks.
       float outer = smoothstep(6.,15.,length(p)) * (1.-smoothstep(.06,.49,pixel));
+      // On the open sea, a slowly varying current refracts the wave fronts.
+      // Keep phase displacement outside the court to match the floating markers.
+      vec2 eddy = texture2D(grain,p*.00127 + vec2(.00019,-.00029)*time).xy-.5;
+      vec2 flow = vec2(sin(.44*p.y+.19*p.x+time*.29),cos(.49*p.x-.37*p.y-time*.31));
+      vec4 chop = texture2D(grain,p*vec2(.0063,.0114) - time*vec2(.0011,.0013))-.5;
+      vec2 seaP = p + smoothstep(7.,18.,length(p))*(.56*flow+1.95*eddy+0.46*chop.zw);
+      gradient += outer * 0.22*chop.xy;
       gradient += outer * (${bands.map(([x,z,w,a,p]) =>
-        'ripplePhase(p,vec2(' + x + ',' + z + '),' + w + ',' + TAU*a/w + ',pixel,' + p + ')').join(' + ')});
+        'ripplePhase(seaP,vec2(' + x + ',' + z + '),' + w + ',' + TAU*a/w + ',pixel,' + p + ')').join(' + ')});
       gradient += ripple(m, vec2(-.8,.6), .245, .078,pixel);
       gradient += ripple(m, vec2(.38,.925), .165, .075,pixel);
       if (detailed) {

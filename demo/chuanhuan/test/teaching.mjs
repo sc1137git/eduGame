@@ -5,7 +5,7 @@ import { Sim, DEFAULTS, DT, emptyInput } from '../src/sim.js';
 import { LocalSession, NetSession } from '../src/session.js';
 import { LESSONS } from '../src/learn.js';
 import { keyLabel } from '../src/student.js';
-import { classCSV, formatClock, stageName, scoreLine, studentUrls, joinAdvice } from '../src/class-kit.js';
+import { classCSV, formatClock, stageName, scoreLine, studentUrls, localStudentUrl, joinAdvice } from '../src/class-kit.js';
 import { actionScope } from '../src/class-actions.js';
 import { Classroom } from '../src/classroom.mjs';
 
@@ -192,4 +192,11 @@ test('原始介面｜教師、主控、學生與記分板使用的固定 ID 都�
       assert.deepEqual(refs.filter(id => !ids.includes(id)), [], script);
     }
   }
+});
+
+test('教師分享｜本機測試網址僅用於預覽，不可當作全班的書籤', () => {
+  for (const url of ['https://127.0.0.1/', 'http://localhost:8090', 'http://127.0.0.1:8080/student']) {
+    assert.equal(localStudentUrl(url), true);
+  }
+  for (const url of ['https://fly.school.edu.tw/', 'http://10.0.0.123:8090/']) assert.equal(localStudentUrl(url), false);
 });

@@ -10,6 +10,12 @@ export function studentUrls(urls) {
     } catch { return false; }
   }))];
 }
+export function localStudentUrl(url) {
+  try {
+    const host = new URL(url).hostname;
+    return host === 'localhost' || host.startsWith('127.') || host === '[::1]';
+  } catch { return false; }
+}
 export function drawQR(el, url) {
   if (el.dataset.url === url) return;
   el.dataset.url = url || '';
@@ -24,7 +30,7 @@ export function formatClock(seconds) {
   const t = Math.max(0, Math.ceil(seconds || 0));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
-export const modeName = opt => (opt.mode === 'standard' ? '標準攻守' : '全攻擊球') + (opt.timed ? ' · 到點收場' : '');
+export const modeName = opt => (opt.mode === 'standard' ? '標準攻守' : '全攻擊球') + (opt.court === 'small' ? ' · 小場' : '') + (opt.timed ? ' · 到點收場' : '');
 export const stageName = r => {
   if (r.state === 'lobby') return '等待開賽';
   if (r.state === 'end') return r.w === 0 ? '紅隊獲勝' : r.w === 1 ? '藍隊獲勝' : '平手';

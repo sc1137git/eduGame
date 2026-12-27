@@ -1,5 +1,5 @@
 // 新手闖關。學生固定操控紅色 0 號，機頭朝前，每關只開放要練的方向。
-import { Sim, DT, BALL_R, RING, cleanInput, emptyInput } from './sim.js';
+import { Sim, DT, BALL_R, SMALL_RING as RING, SMALL_ARENA, cleanInput, emptyInput } from './sim.js';
 import { Train } from './train.js';
 
 export const LESSONS = [
@@ -25,7 +25,7 @@ export const LESSONS = [
   },
 ];
 
-const HEIGHT = 2, START_Z = 4, START_X = -1.3, SHOT_Z = -1.5, HOLD_FRAMES = 0.75 / DT;
+const HEIGHT = RING.y, START_Z = 2.5, START_X = -1.3, SHOT_Z = -0.35, HOLD_FRAMES = 0.75 / DT;
 const clamp = n => Math.max(0, Math.min(1, n));
 const contact = new Set(['wall', 'floor', 'ring', 'hit']);
 
@@ -42,14 +42,20 @@ function lateral(d) {
 export class Learn {
   constructor({ lv = 0 } = {}) {
     this.lv = Number.isInteger(lv) && LESSONS[lv] ? lv : 0;
-    this.opt = { mode: 'learn', lv: this.lv, goal: 'easy', minutes: 0, sets: 1, ai: 0 };
+    this.opt = { mode: 'learn', court: 'small', lv: this.lv, goal: 'easy', minutes: 0, sets: 1, ai: 0 };
     this.defense = this.lv === 4;
     // 單機練習沿用比賽的穿環與回場判定。守門沿用練習的來球、碰撞與穿環判定。
-    const game = this.game = this.defense ? new Train({ mode: 'def', lv: 0 }) : new Sim({ mode: 'free' });
-    if (this.defense) game.L = { ...game.L, n: 1 };
+    const game = this.game = this.defense ? new Train({ mode: 'def', lv: 0 }) : new Sim({ mode: 'free', court: 'small' });
+    if (this.defense) {
+      // 小場縮短發球距離，也降低第一球的速度，留下看提示、移動和鬆手的時間。
+      game.L = { ...game.L, n: 1, v: 1.25 };
+      Object.assign(game.cfg, { A: SMALL_ARENA, ring: RING, small: true, stad: false });
+    }
     else if (this.lv >= 2) game.cfg.inner = 0.8;
     this.cfg = game.cfg;
     this.cfg.boost = false;
+    // 依紅、藍隊順序列出本關的球門，繪圖、碰撞與計分共用同一份設定。
+    this.cfg.goals = [this.defense, this.lv === 2 || this.lv === 3];
     this.drones = game.drones;
     this.human = game.human;
     this.human[0] = true;
@@ -75,7 +81,7 @@ export class Learn {
     g.events.length = 0;
     if (this.defense) {
       const ring = this.cfg.rings[0];
-      ring.up = 1;
+      Object.assign(ring, { y: RING.y, z: RING.z, by: RING.y, bz: RING.z, up: 1 });
       g.put(d, START_X, ring.y, ring.z - 1.4, 0);
       this.launch();
     } else {
@@ -92,7 +98,7 @@ export class Learn {
     g.phase = 'play';
     g.ok = g.miss = g.stars = 0;
     g.shots = 1;
-    g.put(this.drones[3], ring.x, ring.y, ring.z - 9, Math.PI);
+    g.put(this.drones[3], ring.x, ring.y, ring.z - 6, Math.PI);
     g.ai[3] = { shot: 1, t: 0, ox: 0, oy: 0, fx: 0, fy: 0, cut: 4 };
     this.stage = 0;
   }

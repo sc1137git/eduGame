@@ -1,6 +1,7 @@
 // 同一台教室伺服器共用的分場、集合與匿名賽果。
 import { randomInt, randomUUID } from 'node:crypto';
 import { Room } from './room.mjs';
+import { League } from './league.mjs';
 
 export const MAX_ROOMS = 12;
 export const MAX_ROSTER = MAX_ROOMS * 6;
@@ -40,7 +41,10 @@ export class Classroom {
     this.nextId = 1;
     this.classroom = false;
     this.classId = '';
+    this.intro = '';
+    this.introRev = 0;
     this.assignment = 'manual';
+    this.league = null;
     this.roster = [];
     this.waiting = new Set();
     this.held = false;
@@ -57,23 +61,40 @@ export class Classroom {
 
   // 名單只送給遊戲連線。投影端只知道等候人數。
   lobby() {
-    return { ...this.flags(), classId: this.classId, roster: this.roster, waiting: Array.from(this.waiting, c => c.name) };
+    return {
+      ...this.flags(), classId: this.classId, roster: this.roster, waiting: Array.from(this.waiting, c => c.name),
+      intro: this.intro, introRev: this.introRev,
+      ...(this.league && { league: this.league.summary() }),
+    };
+  }
+
+  // 第一堂課不建立房間或名單。即使兩個主控先後切回相同狀態，也不重放舊指令。
+  setIntro(value, from, rev) {
+    if (this.rooms.size || !['', 'listen', 'practice'].includes(value) || (value && !this.hasTeacher()) ||
+        from !== this.intro || rev !== this.introRev || value === from) return false;
+    this.intro = value;
+    this.introRev++;
+    this.onChange();
+    return true;
   }
 
   scoreboard(urls) {
     return {
       ...this.flags(), waitingCount: this.waiting.size, urls,
+      ...(this.intro && { intro: this.intro }),
       rooms: Array.from(this.rooms.values(), boardRoom), history: [...this.history],
+      ...(this.league && { league: this.league.summary(true) }),
     };
   }
 
   record(r) {
+    if (r.match && (this.rooms.get(r.id) !== r || !this.league?.record(r))) return;
     this.history.push({ ...r.result(), round: ++this.round });
     if (this.history.length > HISTORY_LIMIT) this.history.shift();
   }
 
   create(name, opt, managed) {
-    if (this.rooms.size >= MAX_ROOMS || (this.classroom && !managed)) return null;
+    if (this.intro || this.league || this.rooms.size >= MAX_ROOMS || (this.classroom && !managed)) return null;
     const id = this.nextId++;
     const r = new Room(id, name || '第 ' + id + ' 場', opt, managed, this.onChange,
       room => this.record(room), this.assignment);
@@ -84,12 +105,54 @@ export class Classroom {
   }
 
   prepare(count, opt, roster = [], assignment = 'manual') {
-    if (this.rooms.size || !Number.isInteger(count) || count < 1 || count > MAX_ROOMS) return false;
+    if (this.intro || this.rooms.size || !Number.isInteger(count) || count < 1 || count > MAX_ROOMS) return false;
+    if (assignment === 'league' && (!Array.isArray(roster) || roster.length < 4 ||
+        count !== Math.ceil(roster.length / 6) || new Set(roster).size !== roster.length)) return false;
     this.classroom = true;
     this.classId = randomUUID();
     this.roster = roster;
     this.assignment = assignment;
+    if (assignment === 'league') {
+      this.league = new League(count, roster);
+      this.#leagueRooms({ ...opt, sets: 1, timed: true, minutes: [1, 3, 5].includes(opt.minutes) ? opt.minutes : 1 });
+      this.onChange();
+      return true;
+    }
     for (let i = 0; i < count; i++) this.create('', { ...opt }, true);
+    return true;
+  }
+
+  #leagueRooms(opt) {
+    for (const match of this.league.matches) {
+      const id = match.court;
+      const name = '第 ' + id + ' 場 · ' + match.red + ' 對 ' + match.blue;
+      this.rooms.set(id, new Room(id, name, { ...opt }, true, this.onChange,
+        room => this.record(room), 'league', match));
+      this.nextId = Math.max(this.nextId, id + 1);
+    }
+  }
+
+  leagueNext(round) {
+    const league = this.league;
+    if (!league || league.round !== round || !league.finished || league.complete || this.held || this.playing) return false;
+    const old = [...this.rooms.values()];
+    this.rooms.clear();
+    league.round++;
+    this.#leagueRooms(old[0].opt);
+    // 搬完所有人再廣播。學生只會收到完整的新座位，觀眾則結束舊場觀戰。
+    for (const r of old) {
+      for (const c of r.members) if (!r.slots.includes(c)) {
+        c.room = null;
+        c.send({ t: 'watchEnd', uid: r.uid });
+      }
+      for (const c of r.slots) if (c) {
+        const { court, slot } = league.place(c.name);
+        this.rooms.get(court).transfer(c, slot, r);
+      }
+      r.members.clear();
+      r.slots.fill(null);
+    }
+    for (const r of this.rooms.values()) r.push();
     return true;
   }
 
@@ -100,7 +163,7 @@ export class Classroom {
   }
 
   addNames(names) {
-    if (!this.classroom || !this.roster.length || !names.length || this.roster.length + names.length > MAX_ROSTER ||
+    if (this.league || !this.classroom || !this.roster.length || !names.length || this.roster.length + names.length > MAX_ROSTER ||
         names.some(name => this.roster.includes(name) || this.used(name))) return false;
     this.roster = [...this.roster, ...names];
     this.onChange();
@@ -123,6 +186,7 @@ export class Classroom {
   }
 
   wait(c, name) {
+    if (this.league) return '單循環賽請選自己的座號，按「加入固定隊」。';
     if (c.host || c.room) return '請先離開目前的場地再排隊。';
     if (this.waiting.has(c)) return c.name === name ? '' : '請先取消排隊再更換姓名。';
     if (!this.hasTeacher()) return '老師尚未上線，請稍後再排隊。';
@@ -154,11 +218,16 @@ export class Classroom {
   quickJoin(c, name = c.name) {
     if (c.host || c.room || this.assignment === 'random' || this.waiting.has(c) ||
         this.freeSeats <= this.waiting.size || this.nameError(name)) return false;
+    if (this.league) {
+      if (this.league.complete) return false;
+      const { court, slot } = this.league.place(name);
+      return this.rooms.get(court).take(c, slot, { name });
+    }
     return this.openRoom()?.take(c, undefined, { name }) ?? false;
   }
 
   shuffle() {
-    if (this.playing || this.held) return false;
+    if (this.league || this.playing || this.held) return false;
     const list = [...this.waiting];
     for (let i = list.length - 1; i > 0; i--) {
       const j = randomInt(i + 1);
@@ -185,6 +254,12 @@ export class Classroom {
 
   startAll() {
     if (this.held || this.playing) return false;
+    if (this.league) {
+      const pending = [...this.rooms.values()].filter(r => r.state === 'lobby');
+      if (!pending.some(r => r.slots.some(c => c && !c.off))) return false;
+      for (const r of pending) r.start();
+      return true;
+    }
     for (const r of this.rooms.values()) if (r.slots.some(c => c && !c.off)) r.start();
     return true;
   }
@@ -207,7 +282,7 @@ export class Classroom {
   }
 
   setOptions(opt) {
-    if (this.playing || this.held) return false;
+    if (this.league || this.playing || this.held) return false;
     for (const r of this.rooms.values()) if (r.managed) {
       r.opt = { ...opt };
       for (const c of r.slots) if (c) c.ready = false;
@@ -218,16 +293,18 @@ export class Classroom {
   }
 
   rotate() {
-    if (this.playing) return false;
+    if (this.league || this.playing) return false;
     for (const r of this.rooms.values()) r.rotate();
     return true;
   }
 
   close(r) {
+    if (this.league) return;
     this.rooms.delete(r.id);
     for (const c of r.members) {
       c.room = null;
       c.tok = c.priorSeat = null;
+      c.previousRooms = null;
       c.confirmed = c.ready = false;
       c.send({ t: 'closed', uid: r.uid });
     }
@@ -242,13 +319,18 @@ export class Classroom {
       this.cancelWait(c);
       c.send({ t: 'waiting', name: '' });
     }
-    if (!this.rooms.size) this.classroom = this.held = false;
+    if (!this.rooms.size) {
+      this.classroom = this.held = false;
+      // 場地全關後 classId 又是空字串，之前的第一堂課指令仍須失效。
+      this.introRev++;
+    }
     else if (!this.playing) this.hold(false);
     this.onChange();
   }
 
   reset() {
-    if (this.playing) return false;
+    if (this.intro || this.playing) return false;
+    this.league = null;
     for (const r of this.rooms.values()) if (r.managed) this.close(r);
     this.classroom = false;
     this.hold(false);

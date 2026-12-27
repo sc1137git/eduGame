@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071622">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>校內學生入口｜穿環！無人機足球</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>穿環！無人機足球</strong>
+    <span>校內學生入口</span>
+  </header>
+
+  <div class="welcome">
+    <svg class="court" viewBox="0 0 560 390" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <radialGradient id="cage" cx=".3" cy=".22" r=".8">
+          <stop stop-color="#d75251"/><stop offset=".45" stop-color="#853646"/><stop offset="1" stop-color="#451e39"/>
+        </radialGradient>
+        <linearGradient id="wire" x2=".3" y2="1">
+          <stop stop-color="#ffb680"/><stop offset=".38" stop-color="#ff7463"/><stop offset="1" stop-color="#ed3e54"/>
+        </linearGradient>
+        <linearGradient id="hoop" x2=".4" y2="1">
+          <stop stop-color="#9de9ff"/><stop offset=".55" stop-color="#4caeff"/><stop offset="1" stop-color="#3366ed"/>
+        </linearGradient>
+        <linearGradient id="floor" x2="0" y2="1">
+          <stop stop-color="#113b55"/><stop offset="1" stop-color="#0e2537" stop-opacity=".2"/>
+        </linearGradient>
+        <g id="rotor">
+          <rect x="-8" y="-7" width="16" height="24" rx="5" fill="#4e7b98" stroke="#aad1eb" stroke-width="3"/>
+          <ellipse rx="31" ry="7" fill="#d5f6ff" fill-opacity=".35" stroke="#d5f6ff" stroke-width="2"/>
+          <path d="M-27-3 28 3" stroke="#f6fdff" stroke-width="5"/>
+        </g>
+        <path id="star" d="M0-13Q1-1 13 0Q1 1 0 13Q-1 1-13 0Q-1-1 0-13" fill="#ffda68" stroke="#ffda68" stroke-width="3"/>
+      </defs>
+
+      <path d="M106 274H542L454 376H4Z" fill="url(#floor)"/>
+      <g stroke="#285675" stroke-width="2">
+        <path d="M106 274H535M64 316H500M14 365H458M106 274L14 365H458L536 274M323 274L239 365"/>
+        <ellipse cx="285" cy="316" rx="88" ry="25" transform="rotate(-4 285 316)"/>
+      </g>
+      <ellipse cx="207" cy="323" rx="89" ry="13" fill="#061320" opacity=".7"/>
+      <ellipse cx="407" cy="301" rx="49" ry="8" fill="#071a2d"/>
+      <path d="M403 301V256" stroke="#14477b" stroke-width="14"/>
+      <path d="M407 300V256M388 300H424" stroke="#4687c5" stroke-width="8"/>
+      <g transform="translate(421 157) rotate(12)">
+        <ellipse cx="-12" rx="67" ry="117" stroke="#224984" stroke-width="22"/>
+        <ellipse rx="67" ry="117" stroke="url(#hoop)" stroke-width="18"/>
+        <ellipse rx="67" ry="117" stroke="#e2f6ff" stroke-width="18" pathLength="100" stroke-dasharray="1 11.5"/>
+        <path d="M-61-58Q-41-126-1-123" stroke="#ecfdff" stroke-width="4"/>
+      </g>
+      <path d="M33 196H61M17 218H97M56 240H79" stroke="#6af3d4" stroke-width="6"/>
+      <path d="M262 217Q347 95 426 144" stroke="#ffda68" stroke-width="5" stroke-dasharray="7 13"/>
+      <path d="m416 124 14 22-26 1" stroke="#ffda68" stroke-width="5"/>
+      <use href="#star" x="106" y="66"/>
+      <use href="#star" x="514" y="219"/>
+      <use href="#star" transform="translate(304 44) scale(.65)"/>
+
+      <g class="pilot"><g transform="translate(202 175) rotate(-11)">
+        <circle r="108" fill="#0a1c2e" stroke="#0a1c2e" stroke-width="8"/>
+        <circle r="102" fill="url(#cage)" stroke="url(#wire)" stroke-width="10"/>
+        <g stroke="url(#wire)" stroke-width="7">
+          <ellipse cx="5" rx="57" ry="102"/>
+          <path d="M-82-60Q0-28 82-60M-82 60Q0 28 82 60M-102 0Q0 21 102 0"/>
+        </g>
+        <path d="M-67-16V-4H68V-16M-48 43V4H49V43" stroke="#8cb3ce" stroke-width="12"/>
+        <use href="#rotor" x="-67" y="-24"/><use href="#rotor" x="68" y="-24"/>
+        <use href="#rotor" x="-49" y="34"/><use href="#rotor" x="49" y="34"/>
+        <rect x="-48" y="-35" width="115" height="69" rx="29" fill="#0b2135" stroke="#ffb6a2" stroke-width="5"/>
+        <path d="M-32-17Q-29-22-20-22" stroke="#4f798d" stroke-width="4"/>
+        <g stroke="#6df8da"><path d="M-18-5V4M42-5V4" stroke-width="10"/><path d="M2 11Q12 22 22 11" stroke-width="5"/></g>
+        <path d="M-76-71Q-49-99-19-101" stroke="#ffe0c0" stroke-width="6"/>
+        <path d="M-92 44Q-80 69-63 79" stroke="#ff998b" stroke-width="4"/>
+      </g></g>
+    </svg>
+
+    <section aria-labelledby="title">
+      <div class="signal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q12 0 22 8M6 12Q12 7 18 12M9 16Q12 13 15 16"/><circle cx="12" cy="20" r="1"/></svg>
+        <span id="signal">校內連線</span>
+      </div>
+      <div role="status" aria-atomic="true">
+        <h1 id="title">等老師上線</h1>
+        <p id="hint">請開啟瀏覽器的 JavaScript 功能，再重新整理。</p>
+      </div>
+      <div class="actions">
+        <a id="enter" rel="noreferrer" hidden>進入教室</a>
+        <button id="retry" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.5 8.5 0 1 0 0 5M20 3v7h-7"/></svg>
+          再找一次
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <ol aria-label="進入教室後">
+    <li><b>1</b><span>先聽老師說明</span></li>
+    <li><b>2</b><span>試飛按「新手任務」</span></li>
+    <li><b>3</b><span>比賽才選座號和入場</span></li>
+  </ol>
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4q0-2 2-2h10q2 0 2 2v17l-7-5-7 5z"/></svg>
+    <span>把這一頁加入書籤，下次從這裡進來。</span>
+  </footer>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

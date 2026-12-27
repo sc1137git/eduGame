@@ -12,8 +12,8 @@ export function actionScope(rooms, action, id) {
     if (action === 'start' || action === 'close') key.push(r.slots.some(Boolean));
     // 另一個主控若先改過賽制，舊確認框不能再覆蓋它、清除全班的準備狀態。
     if (action === 'classOpt') {
-      const { mode, goal, minutes, sets, ai, timed } = r.opt;
-      key.push(mode, goal, minutes, sets, ai, !!timed);
+      const { mode, goal, minutes, sets, ai, timed, court } = r.opt;
+      key.push(mode, goal, minutes, sets, ai, !!timed, court === 'small');
     }
     return key;
   }));

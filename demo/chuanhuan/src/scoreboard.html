@@ -17,6 +17,7 @@
     <nav aria-label="記分板畫面">
       <button id="all" aria-pressed="true">場次總覽</button>
       <button id="join" aria-pressed="false">投影加入</button>
+      <button id="league" aria-pressed="false" hidden>賽程積分</button>
       <button id="past" aria-pressed="false">賽果</button>
     </nav>
     <aside><span id="connection" role="status">連線中</span><button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button></aside>
@@ -26,12 +27,12 @@
   <main>
     <section id="welcome" hidden>
       <div class="intro">
-        <div class="category"><i></i> 3 對 3 班級賽</div>
-        <h1>一起上場<span>！</span></h1>
+        <div class="category"><i></i> <span id="joinMode">3 對 3 班級賽</span></div>
+        <h1><span id="joinTitle">一起上場</span><span>！</span></h1>
         <p id="welcomeInfo"></p>
         <ol>
-          <li><span>1</span>掃描 QR Code 或輸入網址</li>
-          <li><span>2</span>在「學生登入」選自己的座號或代號</li>
+          <li><span>1</span><strong id="firstStep">掃描 QR Code 或輸入網址</strong></li>
+          <li><span>2</span><strong id="secondStep">在「學生登入」選自己的座號或代號</strong></li>
           <li><span>3</span><strong id="lastStep">依老師指示報到分隊或選場</strong></li>
         </ol>
         <svg id="court" viewBox="0 0 520 188" fill="none" aria-hidden="true">
@@ -58,7 +59,7 @@
       </div>
     </section>
     <section id="overview" hidden>
-      <div class="sectionHead"><h1>比賽記分板</h1><span id="summary"></span></div>
+      <div class="sectionHead"><h1 id="overviewTitle">比賽記分板</h1><span id="summary"></span></div>
       <div id="matches"></div>
       <div class="paging" id="paging" hidden><button id="prev">上一頁</button><span id="pages"></span><button id="next">下一頁</button><button id="cycle" aria-pressed="true">停止輪播</button></div>
     </section>
@@ -70,6 +71,35 @@
       <div class="sectionHead"><h1>已完成的比賽</h1><button id="export">下載賽果 CSV</button></div>
       <p id="pastCount"></p>
       <div id="games"></div>
+    </section>
+    <section id="leagueBoard" hidden>
+      <div class="sectionHead">
+        <div><h1 id="leagueTitle"></h1><p id="leagueProgress"></p></div>
+        <div class="leagueActions">
+          <button id="leagueCSV">下載賽程與積分 CSV</button>
+          <button id="leaguePrint">列印賽程與積分</button>
+        </div>
+      </div>
+      <div class="leagueGrid">
+        <section class="fixturePanel" aria-label="各輪對戰">
+          <div class="leagueActions">
+            <button id="leaguePrev" aria-label="上一輪">←</button>
+            <select id="leagueRound" aria-label="選擇輪次"></select>
+            <button id="leagueNext" aria-label="下一輪">→</button>
+            <button id="leagueNow">看本輪</button>
+          </div>
+          <p id="fixtureHint"></p>
+          <div id="leagueFixtures"></div>
+        </section>
+        <section class="rankPanel" aria-labelledby="rankingTitle">
+          <div class="sectionHead">
+            <h2 id="rankingTitle">積分榜</h2><span>勝 3 分　和 1 分　負 0 分</span>
+            <button id="rankPage" aria-controls="leagueRanking" hidden></button>
+          </div>
+          <div id="leagueRanking" role="region" aria-label="積分明細" tabindex="0"></div>
+          <p>只計已完賽的比分。同分先比淨勝球，再比進球，仍相同就並列。</p>
+        </section>
+      </div>
     </section>
   </main>
   <footer><span id="prompt"></span><span id="stamp"></span></footer>

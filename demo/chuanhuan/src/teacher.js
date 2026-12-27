@@ -1,3 +1,7 @@
+import { printSheet, worksheet, teamCards } from './lesson-print.js';
+import { mountScience } from './flight-science.js';
+import { mountSafety } from './flight-safety.js';
+import { mountLeague } from './round-robin.js';
 import { PEN_LIMIT, GOLDEN_SECONDS, SHOOTOUT_LIMIT } from './sim.js';
 
 const $ = id => document.getElementById(id);
@@ -9,32 +13,78 @@ for (const link of document.querySelectorAll('[data-page]')) {
   link.href = page === 'game' ? game : game + '#' + page;
   if (link.target === '_blank') link.title = '另開遊戲分頁';
 }
+$('openControls').href = online ? '/controls' : 'controls.html';
+if (online) {
+  $('introMovie').href = '/intro.mp4';
+  $('leagueMovie').href = '/league.mp4';
+}
 $('online').hidden = !online;
 $('offline').hidden = online;
 if (online) $('host').href = 'http://localhost' + (location.port ? ':' + location.port : '') + '/host';
 else $('scoreboard').removeAttribute('href');
 $('print').onclick = () => window.print();
+$('printMission').onclick = () => printSheet(worksheet);
+$('printTeams').onclick = () => printSheet(teamCards);
 
 const movie = $('movie');
+// 前兩關用獨立短片，讓快轉、重播與全螢幕播放都停在第一堂的範圍。
+let guideTime = 0;
 function playFrom(seconds) {
-  if (!movie.getAttribute('src')) movie.src = 'tutorial.mp4';
   movie.currentTime = seconds;
   movie.play().catch(() => { /* 行動瀏覽器可以再按播放鍵 */ });
 }
-$('watchGuide').onclick = () => {
+function showMovie(firstOnly) {
+  const title = firstOnly ? '前兩關手把示範　57 秒' : '操作影片';
+  const src = firstOnly ? (online ? '/first-flight.mp4' : '第一堂試飛.mp4') : 'tutorial.mp4';
+  $('movieError').hidden = true;
+  $('chapters').hidden = firstOnly;
+  $('tutorialTitle').textContent = title;
+  movie.setAttribute('aria-label', title + '，含華語旁白與繁體中文字幕');
+  if (movie.getAttribute('src') !== src || movie.error) movie.src = src;
   $('tutorial').showModal();
-  playFrom(movie.ended ? 0 : movie.currentTime);
-};
+  playFrom(firstOnly ? 0 : guideTime);
+}
+$('watchGuide').onclick = () => showMovie(false);
+$('showPadMovie').onclick = () => showMovie(true);
 $('closeGuide').onclick = () => $('tutorial').close();
-$('tutorial').onclose = () => movie.pause();
+$('tutorial').onclose = () => {
+  movie.pause();
+  if (!$('chapters').hidden) guideTime = movie.ended ? 0 : movie.currentTime;
+};
 $('chapters').onclick = e => {
   const chapter = e.target.closest('button');
   if (chapter) playFrom(Number(chapter.dataset.time));
 };
 movie.onerror = () => { $('movieError').hidden = false; };
 
-// 所有研習操作都留在本頁。換工具不會暫停教案計時，也不會連入教室。
-const tabs = [...document.querySelectorAll('[role=tab]')];
+// 研習計時只影響這一頁。投影和教案共享同一段與倒數。
+mountScience($('science'));
+mountSafety($('safety'));
+mountLeague($('league'));
+const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
+function followLesson(tab) {
+  const target = tab.getAttribute('aria-controls');
+  let index = plan.findIndex(p => p.target === target);
+  if (target === 'science' && !$('science').querySelector('[data-step="0"][aria-pressed="true"]')) index = 1;
+  $('lessonRoute').hidden = index < 0;
+  if (index < 0) return;
+  if (phase !== index) setPhase(index);
+  $('routeHint').textContent = (phase + 1) + ' / ' + plan.length + '　' + plan[phase].title;
+  $('routeNext').textContent = plan[phase + 1] ? plan[phase + 1].title + ' →' : '回顧與收隊 →';
+}
+$('science').addEventListener('click', () => {
+  if (!$('science').hidden) followLesson($('tab-science'));
+});
+$('routeNext').onclick = () => {
+  if (phase === plan.length - 1) {
+    $('tab-plan').click();
+    $('phase-body').querySelector('details').open = true;
+  } else {
+    setPhase(phase + 1);
+    $('phase-action').click();
+  }
+};
+$('routeStart').onclick = () => $('start').click();
 function selectTab(tab, focus = false) {
   for (const t of tabs) {
     const on = t === tab;
@@ -42,12 +92,13 @@ function selectTab(tab, focus = false) {
     t.tabIndex = on ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = !on;
   }
+  followLesson(tab);
   if (focus) tab.focus({ preventScroll: true });
 }
 tabs.forEach((t, i) => {
   t.onclick = () => {
     selectTab(t);
-    if (innerHeight < 950) $('work').scrollIntoView();
+    $('work').scrollIntoView();
   };
   t.onkeydown = e => {
     const idx = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
@@ -56,7 +107,9 @@ tabs.forEach((t, i) => {
     selectTab(tabs[(idx + tabs.length) % tabs.length], true);
   };
 });
-selectTab(tabs[0]);
+
+$('showPlan').onclick = $('routePlan').onclick = () => $('tab-plan').click();
+$('showScience').onclick = () => { setPhase(0); $('phase-action').click(); };
 
 // 各段使用原生按鈕，鍵盤、觸控都可以切換。
 function chooser(id, items, select, current) {
@@ -78,58 +131,58 @@ function chooser(id, items, select, current) {
 
 const plan = [
   {
-    end: 4, title: '安全與場地', heading: '認識球門，練習集合',
-    say: '紅隊要攻哪個環？聽到「集合」，就放下手把、抬頭看我。',
-    steps: ['收好線材，請學生坐穩。投影賽前說明，停在「認識場地」。', '讓學生指出中線和對方球門，接著演練一次集合口令。'],
-    ask: '紅隊該往哪裡飛？',
-    reply: '朝藍色球門飛，紅色球門留給自己防守。請學生用手比出進攻方向。',
-    target: 'brief', action: '播放場地示範',
-    print: '看場地示範，指出中線與對方球門。喊「集合」，全班放下手把、抬頭。'
+    end: 6, title: '認識四軸', heading: '球形護籠裡有什麼？',
+    say: '先不用拿手把。找找看，哪兩支螺旋槳轉的方向一樣？',
+    steps: ['主控先按「第一堂課」，再投影「看旋翼」。請孩子數馬達，分辨一支螺旋槳和兩片槳葉。', '舉手猜甲跟哪一支同向，再揭曉。兩手食指朝相反方向繞圈，模仿相鄰的槳。'],
+    ask: '為什麼要讓兩對槳反方向轉？',
+    reply: '馬達帶動槳，槳也會讓機身有反方向扭轉的趨勢。懸停時兩對槳的扭轉效果可以互相抵消。',
+    target: 'science', step: 0, action: '投影四軸，請全班猜',
+    print: '數四個馬達、四支螺旋槳。圖中對角同向，相鄰反向，懸停時扭轉效果互相抵消。'
   },
   {
-    end: 12, title: '試飛與停穩', heading: '先穩住，再往前飛',
-    say: '輕輕推，慢慢放。到兩公尺時，試著讓球機停在那裡。',
-    steps: ['先在主控填裝置數，按「一鍵分場」，分享學生連結。示範升降和鬆手，再請學生選座號、按「新手任務」，輪流試前兩關。', '觀察員提醒高度，飛手練停在中線。熟練的同學再挑戰對準藍環。'],
-    ask: '常常飛過頭，可以怎麼改？',
-    reply: '縮小推桿幅度，或把長按改成短按。快到目標就鬆手，留一點減速距離。',
-    target: 'try', action: '查看五關帶法',
-    print: '主控按「一鍵分場」，分享學生連結。示範升到 2 公尺、鬆手停穩，輪流試前兩關。'
+    end: 14, title: '推力與重力', heading: '向下吹風，怎麼往上飛？',
+    say: '一手比出空氣往哪裡跑，另一手比出球機受到的推力。',
+    steps: ['依序看「氣流、懸停、前傾」。先猜再比較箭頭。槳把空氣往下推，空氣把槳往上推。', '改變各馬達轉速能讓機身傾斜。向前傾，推力有一部分朝前。要保持高度，還要補足向上的力。'],
+    ask: '兩個力一樣大，球機就會立刻停住嗎？',
+    reply: '原本靜止，向上總推力等於重力才能維持懸停。忽略阻力時，原本往上飛的球機會繼續等速上升。遊戲則會幫忙減速。',
+    target: 'science', step: 1, action: '比較氣流、懸停和前傾',
+    print: '槳推空氣向下，空氣推槳向上。靜止懸停時總推力等於重力。前傾要補推力才不掉高度。'
   },
   {
-    end: 18, title: '得分與回場', heading: '看一次進球，當一次裁判',
-    say: '現在玩標準攻守。先找出前鋒，再看球機有沒有整顆穿過去。',
-    steps: ['播放賽前說明的「得分與回場」，在「怎樣算得分」暫停，請全班預判。', '用判例練習問「只過半顆」和「先後回場」。請學生說理由後再揭曉。'],
-    ask: '得分時，一台防守球在自家半場，也要再飛出去嗎？',
-    reply: '不用。已經在己方半場就算回場，其他隊友各自回來一次即可。',
-    target: 'cases', action: '開啟判例練習',
-    print: '標準攻守只有前鋒能得分。看整顆穿環，問「三台要同時回來嗎？」'
+    end: 20, title: '真機安全與法規', heading: '操場上，誰能決定起飛？',
+    say: '校慶時很多人想看空拍照片，可以把無人機直接飛到大家頭頂嗎？',
+    steps: ['讓學生討論人群、日落、學校的小型真機。選出安全做法，說說理由。', '約定「不靠近、不伸手、找老師」。本課只在螢幕操作。聽到「集合」，手離開搖桿，抬頭看老師。'],
+    ask: '學校的機器不到 250 公克，就可以自己帶到操場玩嗎？',
+    reply: '不可以。戶外校機仍要註冊、標示和確認操作資格。學校須事先向民航局申請核准，並查空域與地方公告。模擬過關不代表取得真機操作證。',
+    target: 'safety', action: '投影安全情境',
+    print: '校慶能飛越人群嗎？校機很輕就能自己飛嗎？教「退開、手不碰、找老師」。今天只用模擬器。'
   },
   {
-    end: 23, title: '分組與入座', heading: '一台一席，先確認隊友',
-    say: '用小組代號入座。看看自己是哪一隊，說出你負責的工作。',
-    steps: ['確認主控台已分場。第一次可用「標準攻守」、大球門、1 分鐘。要準時輪換，展開「調整賽制」勾「到點收場」，再按「套用至下一輪」並確認。', '練完回到學生登入，確認座號。按「等老師分隊」後，老師按「隨機分隊」。自選模式就按指定場地的「加入」。最後按「我準備好了」。'],
-    ask: '每隊三台球機，誰負責什麼？',
-    reply: '一名前鋒穿環得分，兩名防守可分別守門與掩護。設備不足時，換人操作前先說好交接順序。',
-    target: 'setup', action: '試算分組與檢查連線',
-    print: '回學生登入，選座號報到。老師按「隨機分隊」，或讓學生自選場地。入座後按準備。'
+    end: 28, title: '體育課的循環賽', heading: '怎麼讓每隊都碰到一次？',
+    say: '每隊都跟其他隊各比一次，這就叫單循環。請盯著 A 隊，看它會遇到誰。',
+    steps: ['請四組各拿 A、B、C、D 隊卡。每輪先配對再換對手，輸了也繼續。全班檢查有沒有重複或漏掉。', '用「5 隊輪空」找出本輪休息的隊伍。切到「30 人分 10 隊」算場數，今天只排賽程。'],
+    ask: '四隊每隊比三場，為什麼全班不是十二場？',
+    reply: '同一場被兩隊各算一次，所以 4 × 3 ÷ 2 ＝ 6 場。兩個場地同時打，共 3 輪。分隊是找隊友，排賽程是找對手。',
+    target: 'league', action: '用四隊排一次單循環',
+    print: '每隊和其他隊各賽一次。4 隊每隊 3 場，全班 6 場。5 隊每輪 1 隊輪空。10 隊 9 輪共 45 場。'
   },
   {
-    end: 35, title: '輪換對戰', heading: '打短局，輪流當前鋒',
-    say: '進球就喊「回家」。三人各自回場一次，再說「可以進攻」。',
-    steps: ['確認大家準備好後按「全部開始」，投影「場次總覽」。要講解時按「全班集合」，講完按「繼續比賽」。', '各場都結束後按「隊內換位」，再開下一輪。共用裝置的小組也要換人。預留罰球時間，來不及就少打一場。'],
-    ask: '防守要站在哪裡，才能攔截又不堵門？',
-    reply: '站在自家環前，左右移動攔截。標準攻守的防守球停在自家環內滿 1.5 秒會犯規。',
-    target: 'cases', action: '複習堵門與罰球', caseIndex: 4,
-    print: '全部開始。需要說明時全班集合，再繼續比賽。賽後隊內換位，換手再開。限時可勾「到點收場」。'
+    end: 34, title: '攻守與合作', heading: '當一次裁判，說出你的理由',
+    say: '紅隊要攻藍環。前鋒只穿過半顆，算進球嗎？先跟旁邊的同學說一個理由。',
+    steps: ['用「只過半顆」和「先後回場」判例討論。標準攻守由一名前鋒進攻、兩名防守協助攔截。', '三人分配飛手、觀察員和教練。觀察員看高度，教練只說一句提醒。約定輪流和尊重判決。'],
+    ask: '得分後，三台都要同時退過中線嗎？',
+    reply: '本遊戲的標準攻守要求三台各自回場一次。已在己方半場就算。這是遊戲計分規則，和戶外飛行法規分開。',
+    target: 'cases', action: '投影判例，請學生判分',
+    print: '標準攻守由前鋒正面整顆穿環才得分，三台各回己方半場一次才能再得分。分好飛手、觀察員、教練。'
   },
   {
-    end: 40, title: '回顧與收隊', heading: '用一句話說出下一步',
-    say: '說一個隊友幫到你的時刻。下一場，你想換一種什麼做法？',
-    steps: ['記分板切到「賽果」。每組用一個具體動作說明成功或失分原因。', '要留存紀錄，先按「下載賽果 CSV」。「結束課堂」會清除班級賽果。最後請學生關閉遊戲、收妥線材。'],
-    ask: '怎麼知道孩子真的學會了？',
-    reply: '請每組示範一次鬆手停穩，說出一次有效進球和回場條件，再舉出一個合作例子。',
-    target: 'cases', action: '挑一題做離堂檢核', caseIndex: 2,
-    print: '各組分享合作例子。要留存就先下載賽果 CSV，再結束課堂、收好線材。'
+    end: 40, title: '小場試飛與回顧', heading: '輕推，提早放，停穩再換手',
+    say: '現在才拿手把。右桿升到兩公尺，提早放開。輪到下一位時，說一句有用的提醒。',
+    steps: ['主控按「開放前兩關」。學生按「新手任務」，第一關按「換手再練」輪流，每人約 1 分鐘。有空才試第二關。', '最後一分鐘按「集合看老師」。組內選懸停、安全或單循環，各說一句。邀一組分享，收妥線材。'],
+    ask: '要跟同學搶快嗎？',
+    reply: '第一次能安全輪流、提早放開、說出觀察就達標。第三至五關和正式分場對戰留到下次。',
+    target: 'try', action: '看手把和小場示範',
+    print: '主控「開放前兩關」。第 1 關右桿升降，停穩就換手。有空再試第 2 關。最後 1 分鐘按「集合看老師」。'
   }
 ];
 const span = i => [i ? plan[i - 1].end : 0, plan[i].end].map(n => String(n).padStart(2, '0')).join('–');
@@ -140,8 +193,10 @@ const timerNote = '換段會重設計時，不會影響比賽。';
 function displayTimer() {
   const sec = Math.ceil(left / 1000);
   const time = [Math.floor(sec / 60), sec % 60].map(n => String(n).padStart(2, '0')).join(':');
-  if ($('digits').textContent !== time) $('digits').textContent = time;
-  $('digits').classList.toggle('time-up', sec === 0);
+  for (const el of [$('digits'), $('routeDigits')]) {
+    if (el.textContent !== time) el.textContent = time;
+    el.classList.toggle('time-up', sec === 0);
+  }
 }
 function setRunning(running) {
   clearInterval(timer);
@@ -149,6 +204,8 @@ function setRunning(running) {
   const label = running ? '暫停' : !left ? '重計' : left < duration() ? '繼續' : '計時';
   $('start').innerHTML = icon(running ? 'pause' : 'play') + label;
   $('start').setAttribute('aria-label', label + '本段倒數');
+  $('routeStart').textContent = label;
+  $('routeStart').setAttribute('aria-label', label + '本段倒數');
 }
 function tick() {
   if (!timer) return;
@@ -188,15 +245,11 @@ function setPhase(i) {
     <details class="talk"><summary><b>問一問</b>${p.ask}</summary><p>${p.reply}</p></details>
     <button class="plain" id="phase-action">${p.action}${icon('arrow')}</button>`;
   const action = $('phase-action');
-  if (p.target === 'brief') {
-    const link = document.createElement('a');
-    link.href = game + '#brief';
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.className = 'plain';
-    link.innerHTML = p.action + icon('external');
-    action.replaceWith(link);
-  } else action.onclick = () => {
+  action.onclick = () => {
+    if (p.target === 'science') $('science').querySelector('[data-step="' + p.step + '"]').click();
+    if (p.target === 'safety') $('safety').querySelector('[data-safety="0"]').click();
+    if (p.target === 'league') $('league').querySelector('[data-demo="0"]').click();
+    if (p.target === 'try') setLesson(0);
     if (p.target === 'cases') setCase(p.caseIndex || 0);
     selectTab($('tab-' + p.target), true);
     $('work').scrollIntoView();
@@ -207,6 +260,7 @@ function setPhase(i) {
 $('prev').onclick = () => setPhase(phase - 1);
 $('next').onclick = () => setPhase((phase + 1) % plan.length);
 setPhase(0);
+selectTab(tabs[0]);
 $('print-plan').innerHTML = plan.map((p, i) => `<tr><td>${span(i)}</td><td>${p.title}</td><td>${p.print}</td></tr>`).join('');
 
 // 教師可以先指著靜態路線講解，再到另一分頁操作遊戲。
@@ -243,17 +297,19 @@ const lessons = [
     key: '按 ↑ 穿過球門。得分後放開，再按 ↓ 退過中線。',
     touch: '左側圓盤往上滑，得分後鬆手，再往下滑回場。',
     check: '請同學指出中線，說說回到哪一側才可以再得分。',
-    art: `<path d="M137 20V178" class="dash"/><text x="107" y="178">中線</text>
-      <ellipse cx="211" cy="69" rx="15" ry="40" stroke="#52abff" stroke-width="7" fill="none"/>
-      <path d="M87 69H257" class="route"/><path d="M265 90Q285 148 216 148H45" class="route"/>` + ball(56, 69, 51)
+    art: `<path d="M104 20V178" class="dash"/><text x="78" y="179">中線</text>
+      <ellipse cx="217" cy="69" rx="15" ry="40" stroke="#52abff" stroke-width="7" fill="none"/>
+      <path d="M162 69H262" class="route"/><path d="M265 90Q285 143 216 143H45" class="route"/>` + ball(133, 69, 46)
   },
   {
     title: '守住紅環', cue: '站在紅環前，左右攔住藍球。',
-    pad: '左搖桿往來球方向平移。對準藍球就放開，等它飛來。',
-    key: '短按 ← 或 → 對準藍球。鬆手等它飛來，沒擋住就試下一球。',
-    touch: '左側圓盤左右滑，對上來球路線後鬆手。',
+    pad: '左搖桿先往右推，接近黃圈就放開，等藍球飛來。',
+    key: '先按 → 靠近黃圈，放開等藍球。飛過頭就輕點 ←。',
+    touch: '左側圓盤先往右滑，接近黃色圈圈時鬆手。',
     check: '留意來球，不追到遠處。防守時要留在環前，別停在環裡。',
-    art: ring(152, 160, '#ff6b63', 21) + `<path d="M150 103H58" class="route"/><path d="M150 103H247" class="route"/><path d="M94 57V84" class="dash"/>` + ball(94, 34, 39, 1, '#52abff') + ball(150, 103, 47)
+    art: ring(150, 162, '#ff6b63', 20) + `<path d="M87 101H119" class="route"/>
+      <circle cx="150" cy="101" r="24" fill="none" stroke="#ffd35a" stroke-width="3" stroke-dasharray="5 4"/>
+      <path d="M150 49V74" class="dash"/><text x="219" y="106">停在這裡</text>` + ball(150, 26, 38, 1, '#52abff') + ball(58, 101, 44)
   }
 ];
 function ball(x, y, size = 54, opacity = 1, color = '#ff6b63') {
@@ -345,11 +401,9 @@ $('answer').onclick = () => revealed ? setCase(caseNo) : reveal();
 $('another').onclick = () => setCase((caseNo + 1) % cases.length);
 setCase(0);
 $('print-rules').innerHTML = [
-  '標準攻守只有前鋒正面整顆穿環才得分。三台各回場一次才可再得分，已在己方半場也算。',
-  `提前搶攻或防守堵住自家環滿 1.5 秒會犯規。每隊每局最多獲得 ${PEN_LIMIT} 次罰球。`,
-  '罰球一對一，限時 10 秒。守門者堵門滿 1.5 秒會被移到環側。',
-  `標準攻守整場平手，各踢 3 球再逐輪加踢，最多各 ${SHOOTOUT_LIMIT / 2} 球。全攻擊球平手加賽 ${GOLDEN_SECONDS} 秒。`,
-  '課堂勾選「到點收場」時，犯規只記錄，不踢罰球。單局倒數結束就結算，平手不加賽。'
+  '戶外校機須註冊並標示、查操作證並向民航局申請核准。查空域和地方公告，通常須白天、目視、避開人群上空，不超過距地面或水面 400 呎。勿拿個人機 250 公克門檻套用校機。',
+  '臺灣《民用航空法》第 99 條之 9、10、13、14 與《遙控無人機管理規則》第 6、19、20、30 至 32 條。實飛前請查民航局最新公告與 drone.caa.gov.tw。',
+  '下次用 30 台分 5 場。想固定隊伍就勾「班級單循環」，每 3 人成隊，缺席由 AI 補。老師按「排第 2 輪」，核對後再開賽。'
 ].map(text => `<li>${text}</li>`).join('');
 
 // 試算只用人數與設備數，不儲存班級資料。

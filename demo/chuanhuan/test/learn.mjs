@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { Learn, LESSONS } from '../src/learn.js';
 import { Input } from '../src/input.js';
-import { BALL_R, RING, emptyInput } from '../src/sim.js';
+import { BALL_R, SMALL_RING as RING, emptyInput, hasGoal, simConfig } from '../src/sim.js';
+import { framePortraitGoal } from '../src/render.js';
 import { LEVELS } from '../src/train.js';
 
 const defaultDefense = structuredClone(LEVELS.def[0]);
@@ -94,12 +96,60 @@ test('第 2 關｜飛過中線仍有慣性，停在中線才過關', () => {
   assert.ok(s.drones[0].z < -0.8);
   assert.equal(s.snapshot().lesson.action, 'back');
   s.start();
-  fly(s, 210, { p: 1 });
+  fly(s, 135, { p: 1 });
   assert.equal(s.snapshot().lesson.action, 'release');
   fly(s, 210);
   assert.ok(Math.abs(s.drones[0].z) <= 0.8);
   assert.ok(Math.abs(s.drones[0].vz) < 0.35);
   finished(s);
+});
+
+test('新手任務只有畫面上的環會碰撞或得分，一般比賽仍保留兩座球門', () => {
+  const goals = cfg => [0, 1].map(team => hasGoal(cfg, team));
+  for (const court of ['small', 'full']) assert.deepEqual(goals(simConfig({ court })), [true, true]);
+  assert.deepEqual(LESSONS.map((_, i) => goals(start(i).cfg)), [
+    [false, false], [false, false], [false, true], [false, true], [true, false],
+  ]);
+  const middle = start(1);
+  fly(middle, 500, { p: 1 });
+  assert.ok(middle.drones[0].z < -RING.z - BALL_R);
+  assert.deepEqual(middle.snapshot().sc, [0, 0]);
+
+  const aim = start(2);
+  fly(aim, 113, { p: -1, r: 1 });
+  fly(aim, 40, { r: 1 });
+  assert.ok(aim.drones[0].z > RING.z);
+  assert.ok(!aim.events.some(e => e.k === 'ring'));
+  aim.start();
+  fly(aim, 150, { p: 1, r: 1 });
+  assert.ok(aim.events.some(e => e.k === 'ring'));
+  assert.equal(aim.phase, 'play');
+});
+
+test('第 3 關｜直式畫面同時看得到紅球和整個藍環', () => {
+  const s = start(2), { hx, hz } = s.cfg.A;
+  const edge = s.cfg.inner + 2 * RING.tube;
+  for (const aspect of [320 / 900, 390 / 844, 3 / 4, 0.99]) {
+    const cam = new PerspectiveCamera(68, aspect, 0.05, 80);
+    for (const x of [s.drones[0].x, BALL_R - hx, 0, hx - BALL_R]) {
+      for (const z of [s.drones[0].z, BALL_R - hz, -RING.z, hz - BALL_R]) {
+        cam.fov = framePortraitGoal(cam, { x, y: RING.y, z }, s.cfg);
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld();
+        for (const sign of [-1, 1]) {
+          for (const p of [
+            new Vector3(x + sign * BALL_R, RING.y, z),
+            new Vector3(x, RING.y + sign * BALL_R, z),
+            new Vector3(sign * edge, RING.y, -RING.z),
+            new Vector3(0, RING.y + sign * edge, -RING.z),
+          ]) {
+            p.project(cam);
+            assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1);
+          }
+        }
+      }
+    }
+  }
 });
 
 test('第 3 關｜繞過環或只進半顆就折返都不算，退回再進能過關', () => {
@@ -114,7 +164,7 @@ test('第 3 關｜繞過環或只進半顆就折返都不算，退回再進能�
   s.start();
   fly(s, 145, { r: 1 });
   fly(s, 175);
-  fly(s, 133, { p: 1 });
+  fly(s, 104, { p: 1 });
   let far = s.drones[0].z;
   for (let i = 0; i < 100; i++) {
     fly(s, 1, { p: -1 });

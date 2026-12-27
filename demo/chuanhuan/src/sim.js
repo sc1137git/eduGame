@@ -10,6 +10,9 @@ export const G = 9.81;
 export const ARENA = { hx: 3.5, h: 5, hz: 7 };      // 14 × 7 × 5 公尺（FAI F9A-A 建議尺寸）
 export const BALL_R = 0.2;                           // 40 公分球機
 export const RING = { y: 3.0, z: 5.5, tube: 0.1 };   // 球門中心高度為本遊戲設定，離底線 1.5 公尺
+// 每場持有自己的場地設定，方便同時開新手小場和原場。
+export const SMALL_ARENA = Object.freeze({ hx: 2.5, h: 3.5, hz: 4.5 });
+export const SMALL_RING = Object.freeze({ y: 2, z: 3.2, tube: RING.tube });
 export const RING_INNER = { easy: 0.55, std: 0.3 };  // 新手大球門／正式 60 公分內徑
 export const TEAM_NAME = ['紅隊', '藍隊'];
 export const ROLE_NAME = ['前鋒', '防守', '防守'];
@@ -39,6 +42,7 @@ export const DEFAULTS = { mode: 'attack', minutes: 3, sets: 1, goal: 'easy', ai:
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 export const attackDir = (team) => (team === 0 ? -1 : 1);      // 進攻方向（z）
+export const hasGoal = (cfg, team) => cfg.goals?.[team] !== false;
 export const emptyInput = () => ({ t: 0, y: 0, p: 0, r: 0, b: 0, g: 1 });
 
 export function cleanInput(i) {
@@ -137,11 +141,14 @@ export function collideArena(d, cfg, ev) {
     return;
   }
   // 球門：甜甜圈形狀
-  const tube = RING.tube, maj = cfg.inner + tube;
-  for (const gz of [RING.z, -RING.z]) {
+  const ring = cfg.ring || RING;
+  const tube = ring.tube, maj = cfg.inner + tube;
+  for (const team of [0, 1]) {
+    if (!hasGoal(cfg, team)) continue;
+    const gz = -attackDir(team) * ring.z;
     const dz = d.z - gz;
     if (Math.abs(dz) > R + tube) continue;
-    const dy = d.y - RING.y, rad = Math.hypot(d.x, dy);
+    const dy = d.y - ring.y, rad = Math.hypot(d.x, dy);
     if (rad < 1e-4) continue;
     const ux = d.x / rad, uy = dy / rad, dr = rad - maj;
     const dist = Math.hypot(dr, dz), min = R + tube;
@@ -156,7 +163,12 @@ export function collideArena(d, cfg, ev) {
 
 export function simConfig(opt) {
   const inner = RING_INNER[opt.goal] || RING_INNER.easy;
-  return { inner, boost: opt.mode !== 'standard' };
+  const small = opt.court === 'small';
+  return {
+    A: small ? SMALL_ARENA : ARENA, ring: small ? SMALL_RING : RING, small,
+    inner: small && opt.goal === 'easy' ? 0.7 : inner,
+    boost: opt.mode !== 'standard',
+  };
 }
 
 export class Sim {
@@ -183,7 +195,7 @@ export class Sim {
     for (const d of this.drones) {
       if (d.bench) { d.x = 0; d.y = -50; d.z = 0; continue; }
       const own = -attackDir(d.team);
-      Object.assign(d, { x: [0, -1.1, 1.1][d.role] * own, y: BALL_R, z: own * 6.3, vx: 0, vy: 0, vz: 0,
+      Object.assign(d, { x: [0, -1.1, 1.1][d.role] * own, y: BALL_R, z: own * (this.cfg.A.hz - (this.cfg.small ? 0.5 : 0.7)), vx: 0, vy: 0, vz: 0,
         yaw: d.team === 0 ? 0 : Math.PI, yr: 0, pit: 0, rol: 0, boost: 1, bt: 0, stun: 0, wash: 0,
         armed: true, ringT: 0, outT: 0, saveT: 0, off: false, pb: 0 });
       this.brains[d.id] = newBrain(d);
@@ -285,11 +297,11 @@ export class Sim {
       }
       // 阻擋：在自家球門前 2 公尺撞開能得分的對手
       if (a.team !== b.team && rel > 1.4) for (const [p, q] of [[a, b], [b, a]]) {
-        const dir = attackDir(q.team), gz = dir * RING.z;
+        const dir = attackDir(q.team), gz = dir * this.cfg.ring.z;
         // 只記從正面或側面攔下的進攻，不能從後方把前鋒推進門還加分。
         if ((q === a ? az : bz) * dir <= 0 || (q.z - p.z) * dir > 1e-9) continue;
-        if (q.z * dir >= RING.z + BALL_R - 1e-9) continue;
-        if (this.eligible(q) && Math.hypot(q.x, q.y - RING.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
+        if (q.z * dir >= this.cfg.ring.z + BALL_R - 1e-9) continue;
+        if (this.eligible(q) && Math.hypot(q.x, q.y - this.cfg.ring.y, q.z - gz) < 2 && (p.saveT || -999) < this.tick - 240) {
           p.saveT = this.tick; this.stats[p.id].s++; this.ev('save', { id: p.id });
         }
       }
@@ -317,19 +329,20 @@ export class Sim {
       if (to < 0 && (!d.armed || from >= 0)) {
         crossings.push({ d, back: true, at: from <= 0 ? 0 : from / (from - to) });
       }
+      if (!hasGoal(this.cfg, 1 - d.team)) continue;
       // 從門後回來必須先整顆回到門前。半顆折返或繞過門框都不算進球。
-      if (from >= RING.z + BALL_R) this.front[d.id] = false;
-      if (Math.min(from, to) <= RING.z - BALL_R) this.front[d.id] = true;
-      if (from < RING.z && to >= RING.z) {
-        this.thru[d.id] = this.front[d.id] && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      if (from >= this.cfg.ring.z + BALL_R) this.front[d.id] = false;
+      if (Math.min(from, to) <= this.cfg.ring.z - BALL_R) this.front[d.id] = true;
+      if (from < this.cfg.ring.z && to >= this.cfg.ring.z) {
+        this.thru[d.id] = this.front[d.id] && Math.hypot(d.x, d.y - this.cfg.ring.y) < this.cfg.inner;
       }
-      if (to < RING.z) this.thru[d.id] = false;
-      if (to >= RING.z + BALL_R) {
+      if (to < this.cfg.ring.z) this.thru[d.id] = false;
+      if (to >= this.cfg.ring.z + BALL_R) {
         this.front[d.id] = false;
         if (!this.thru[d.id]) continue;
         this.thru[d.id] = false;
         if (this.pen) return this.finishPenalty(true);
-        crossings.push({ d, back: false, at: (RING.z + BALL_R - from) / (to - from) });
+        crossings.push({ d, back: false, at: (this.cfg.ring.z + BALL_R - from) / (to - from) });
       }
     }
     crossings.sort((a, b) => a.at - b.at);
@@ -384,8 +397,8 @@ export class Sim {
   checkRingFoul(dt) {
     for (const d of this.drones) {
       if (d.role === 0 || d.off || d.bench) continue;
-      const gz = -attackDir(d.team) * RING.z;
-      const inRing = Math.abs(d.z - gz) < 0.22 && Math.hypot(d.x, d.y - RING.y) < this.cfg.inner;
+      const gz = -attackDir(d.team) * this.cfg.ring.z;
+      const inRing = Math.abs(d.z - gz) < 0.22 && Math.hypot(d.x, d.y - this.cfg.ring.y) < this.cfg.inner;
       // 連續堵門的冷卻照實際比賽時間經過，離環也會倒數。
       if (d.ringT < 0) { d.ringT = -countDown(-d.ringT, dt) || 0; continue; }
       if (!inRing) { d.ringT = Math.max(0, d.ringT - dt * 2); continue; }
@@ -442,8 +455,8 @@ export class Sim {
       const own = -attackDir(d.team);
       d.off = parked(this.pen, d.id);
       if (d.id === this.pen.sid) Object.assign(d, { x: 0, y: 1.8, z: 0 });
-      else if (d.id === this.pen.did) Object.assign(d, { x: 0, y: RING.y, z: own * (RING.z - 1.1) });
-      else Object.assign(d, { x: d.role === 2 ? 3 : -3, z: own * (d.team === q.team ? 3 : 0.9) });
+      else if (d.id === this.pen.did) Object.assign(d, { x: 0, y: this.cfg.ring.y, z: own * (this.cfg.ring.z - 1.1) });
+      else Object.assign(d, { x: (d.role === 2 ? 1 : -1) * (this.cfg.A.hx - 0.5), z: own * (d.team === q.team ? 3 : 0.9) });
       this.prev[d.id] = d.z;
     }
     this.ev('penalty', { team: q.team, so: q.so ? 1 : 0 });
@@ -511,6 +524,13 @@ function think(sim, d, b, dt) {
   const sk = SKILL[sim.opt.ai] || SKILL[1];
   b.t -= dt; b.ph += dt; b.wait -= dt;
   if (b.t <= 0) { b.t = sk.react * (0.7 + Math.random() * 0.6); decide(sim, d, b, sk); }
+  // 小場邊界比原場近，假動作與繞門的目標也要落在場內。
+  if (sim.cfg.small) {
+    const { hx, h, hz } = sim.cfg.A;
+    b.tx = clamp(b.tx, -hx + BALL_R, hx - BALL_R);
+    b.ty = clamp(b.ty, BALL_R, h - BALL_R);
+    b.tz = clamp(b.tz, -hz + BALL_R, hz - BALL_R);
+  }
   // 朝目標飛：位置誤差轉成想要的速度，再轉成搖桿量
   const ex = b.tx - d.x, ey = b.ty - d.y, ez = b.tz - d.z;
   const face = b.face == null ? (d.team === 0 ? 0 : Math.PI) : b.face;
@@ -526,22 +546,22 @@ function think(sim, d, b, dt) {
 }
 
 function decide(sim, d, b, sk) {
-  const dir = attackDir(d.team), gz = dir * RING.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench && !q.off);
+  const dir = attackDir(d.team), gz = dir * sim.cfg.ring.z, foes = sim.drones.filter((q) => q.team !== d.team && !q.bench && !q.off);
   const err = () => (Math.random() - 0.5) * 2 * sk.err;
   b.fast = false; b.ram = false; b.face = null; b.guard = false;
   const std = sim.opt.mode === 'standard', pen = sim.phase === 'pen';
   if (!d.armed) b.was = false;
   const teamArmed = std ? sim.drones.every((q) => q.team !== d.team || q.armed) : d.armed;
 
-  if (std && !pen && !teamArmed && d.z * dir > -0.3) return goHome(d, b, dir);
+  if (std && !pen && !teamArmed && d.z * dir > -0.3) return goHome(sim, d, b, dir);
   if (std && d.role !== 0) return defend(sim, d, b, dir, foes, err);
   if (std && !pen && teamArmed && d.z * dir < 1) {                      // 前鋒重新組織進攻
     if (!b.set) { b.set = true; b.wait = sk.rest * 0.35 * (0.6 + Math.random() * 0.8); }
-    if (b.wait > 0) { b.tx = b.side * 1.3 + Math.sin(b.ph) * 0.6; b.ty = 2.6; b.tz = -dir * 0.9; return; }
-  } else if (d.z * dir > 4) b.set = false;
+    if (b.wait > 0) { b.tx = b.side * 1.3 + Math.sin(b.ph) * 0.6; b.ty = sim.cfg.ring.y - 0.4; b.tz = -dir * 0.9; return; }
+  } else if (d.z * dir > sim.cfg.ring.z - 1.5) b.set = false;
   if (!teamArmed && !pen) {
-    if (d.z * dir > -0.4) return goHome(d, b, dir);
-    b.tx = b.side * 1.2; b.ty = RING.y; b.tz = -dir * 0.8; return;   // 等隊友都回來
+    if (d.z * dir > -0.4) return goHome(sim, d, b, dir);
+    b.tx = b.side * 1.2; b.ty = sim.cfg.ring.y; b.tz = -dir * 0.8; return;   // 等隊友都回來
   }
   // 全攻擊球：得分後先在中場喘口氣，難度越低停越久，讓真人有機會
   if (!std && !pen && sim.phase === 'play') {
@@ -556,10 +576,10 @@ function decide(sim, d, b, sk) {
     if ((threat || b.wait > 0) && d.z * dir < 2.5) return defend(sim, d, b, dir, foes, err);
   }
   // 進攻：先到球門前對準，再直線穿過去
-  const z = (d.z - gz) * dir, off = Math.hypot(d.x, d.y - RING.y);
+  const z = (d.z - gz) * dir, off = Math.hypot(d.x, d.y - sim.cfg.ring.y);
   if (z > -0.15) {                                                    // 跑到球門後面了：繞出來
-    if (off < sim.cfg.inner && z < 0.5) { b.tx = 0; b.ty = RING.y; b.tz = gz + dir * 0.9; b.fast = true; return; }
-    b.tx = b.side * 2.2; b.ty = RING.y - 0.9; b.tz = gz - dir * 1.9; return;
+    if (off < sim.cfg.inner && z < 0.5) { b.tx = 0; b.ty = sim.cfg.ring.y; b.tz = gz + dir * 0.9; b.fast = true; return; }
+    b.tx = b.side * 2.2; b.ty = sim.cfg.ring.y - 0.9; b.tz = gz - dir * 1.9; return;
   }
   const blocker = foes.find((q) => (q.z - d.z) * dir > 0 && (q.z - d.z) * dir < 2.2 && Math.hypot(q.x - d.x, q.y - d.y) < 0.6);
   const tol = sim.cfg.inner * (sim.cfg.inner < 0.4 ? 0.62 : 0.55);
@@ -569,39 +589,39 @@ function decide(sim, d, b, sk) {
     else if (blocker) { b.fake = 0.5 + Math.random() * 0.7; b.side = Math.random() < 0.5 ? -1 : 1; b.fy = (Math.random() - 0.5) * 2.4; }
     if (b.shot > 0) {
       const lined = off < tol * 1.3;
-      b.tx = 0; b.ty = RING.y; b.tz = lined ? gz + dir : gz - dir * 0.75; b.fast = true; return;
+      b.tx = 0; b.ty = sim.cfg.ring.y; b.tz = lined ? gz + dir : gz - dir * 0.75; b.fast = true; return;
     }
-    if (b.fake > 0) { b.tx = b.side * 1.5; b.ty = RING.y + b.fy; b.tz = gz - dir * 1.0; b.fast = true; return; }
+    if (b.fake > 0) { b.tx = b.side * 1.5; b.ty = sim.cfg.ring.y + b.fy; b.tz = gz - dir * 1.0; b.fast = true; return; }
   }
   if (z > -2.4 && off < tol) {
-    b.tx = err() * 0.35; b.ty = RING.y + err() * 0.35; b.tz = gz + dir * 1.0; b.fast = true;
+    b.tx = err() * 0.35; b.ty = sim.cfg.ring.y + err() * 0.35; b.tz = gz + dir * 1.0; b.fast = true;
     if (sim.cfg.boost && blocker && Math.random() < sk.boost) { b.ram = true; b.face = Math.atan2(-(blocker.x - d.x), -(blocker.z - d.z)); }
     return;
   }
-  if (z > (std ? -0.55 : -1.0)) { b.tx = err(); b.ty = RING.y + err(); b.tz = gz - dir * (std ? 1.2 : 1.9); return; }   // 太近又沒對準：退後
-  if (blocker) { b.side = blocker.x > d.x ? -1 : 1; b.tx = d.x + b.side * 1.3; b.ty = clamp(d.y + (d.id % 2 ? 0.7 : -0.7), 0.8, 4.4); b.tz = d.z + dir * 1.6; return; }
-  if (z < -3.2) { b.tx = b.side * 0.9 + Math.sin(b.ph) * 0.5; b.ty = RING.y + Math.sin(b.ph * 1.3) * 0.5; b.tz = gz - dir * 2.0; b.fast = true; return; }
-  b.tx = err() * 0.5; b.ty = RING.y + err() * 0.5; b.tz = gz - dir * 1.6;
+  if (z > (std ? -0.55 : -1.0)) { b.tx = err(); b.ty = sim.cfg.ring.y + err(); b.tz = gz - dir * (std ? 1.2 : 1.9); return; }   // 太近又沒對準：退後
+  if (blocker) { b.side = blocker.x > d.x ? -1 : 1; b.tx = d.x + b.side * 1.3; b.ty = clamp(d.y + (d.id % 2 ? 0.7 : -0.7), 0.8, sim.cfg.A.h - 0.6); b.tz = d.z + dir * 1.6; return; }
+  if (z < -3.2) { b.tx = b.side * 0.9 + Math.sin(b.ph) * 0.5; b.ty = sim.cfg.ring.y + Math.sin(b.ph * 1.3) * 0.5; b.tz = gz - dir * 2.0; b.fast = true; return; }
+  b.tx = err() * 0.5; b.ty = sim.cfg.ring.y + err() * 0.5; b.tz = gz - dir * 1.6;
 }
-function goHome(d, b, dir) {
-  const past = d.z * dir > RING.z - 0.5;
+function goHome(sim, d, b, dir) {
+  const past = d.z * dir > sim.cfg.ring.z - 0.5;
   b.tx = b.side * (past || d.z * dir > 3.5 ? 2.1 : 1.2); b.ty = 2.1; b.tz = past && Math.abs(d.x) < 1.3 ? d.z : -dir * 1.1; b.fast = Math.abs(d.x) > 1.2 || !past;
 }
 function defend(sim, d, b, dir, foes, err) {
-  const own = -dir * RING.z;
+  const own = -dir * sim.cfg.ring.z;
   b.guard = true;
   const cand = foes.filter((q) => sim.canScore(q)).sort((p, q) => Math.abs(p.z - own) - Math.abs(q.z - own))[0];
   if (!cand) return;
-  const near = Math.hypot(cand.x, cand.y - RING.y, cand.z - own);
+  const near = Math.hypot(cand.x, cand.y - sim.cfg.ring.y, cand.z - own);
   const lead = sim.opt.ai * 0.12, px = cand.x + cand.vx * lead, py = cand.y + cand.vy * lead, pz = cand.z + cand.vz * lead;
   if (d.role === 1 || near < 1.6 + sim.opt.ai * 0.4) {
     // 站在對手和球門中間，球門外 0.8 公尺，避免擋在環裡犯規
     const gap = (SKILL[sim.opt.ai] || SKILL[1]).gap, k = clamp(gap / (near || 1), 0.15, 0.75);
-    b.tx = px * k + err() * 0.6; b.ty = RING.y + (py - RING.y) * k + err() * 0.6; b.tz = own + dir * Math.max(gap * 0.72, Math.abs(pz - own) * k * 0.8);
+    b.tx = px * k + err() * 0.6; b.ty = sim.cfg.ring.y + (py - sim.cfg.ring.y) * k + err() * 0.6; b.tz = own + dir * Math.max(gap * 0.72, Math.abs(pz - own) * k * 0.8);
     if (d.role === 2) { b.tx = px; b.ty = py + 0.1; b.tz = pz - dir * 0.2; b.fast = true; }
     b.fast = b.fast || near < 3;
   } else {
-    b.tx = px; b.ty = py; b.tz = clamp(pz * dir, -4.5, 0.5) * dir; b.fast = near < 5;
+    b.tx = px; b.ty = py; b.tz = clamp(pz * dir, 1 - sim.cfg.ring.z, 0.5) * dir; b.fast = near < 5;
     if (sim.cfg.boost && Math.hypot(px - d.x, py - d.y, pz - d.z) < 2 && Math.random() < sim.opt.ai * 0.3) { b.ram = true; b.face = Math.atan2(-(px - d.x), -(pz - d.z)); }
   }
 }

@@ -5,10 +5,13 @@
   "scripts": {
     "build": "node build.mjs",
     "release": "node build.mjs --release",
-    "test": "node --test test/regression.mjs test/server.mjs test/classroom.mjs test/learn.mjs test/teaching.mjs test/portal.mjs test/tutorial.mjs test/timed.mjs",
+    "test": "node --test test/regression.mjs test/server.mjs test/classroom.mjs test/learn.mjs test/teaching.mjs test/portal.mjs test/tutorial.mjs test/timed.mjs test/campus-page.mjs test/campus-hub.mjs test/round-robin.mjs test/flight-science.mjs test/campus-system.mjs test/campus-tls.mjs test/small.mjs test/league-server.mjs test/intro-server.mjs",
     "check": "npm test && npm run build && node test/sim.mjs && node test/train.mjs && node test/load.mjs",
     "test:browser": "npm run build && node test/browser.mjs",
-    "test:class": "npm run build && node test/class-browser.mjs && node test/browser-queue.mjs"
+    "test:campus": "npm run build && node test/campus-browser.mjs && node test/campus-load.mjs",
+    "test:league": "npm run build && node test/league-board.mjs && node test/league-class-browser.mjs",
+    "test:league:full": "npm run build && node test/campus-load.mjs --league",
+    "test:class": "npm run build && node test/first-lesson-browser.mjs && node test/class-browser.mjs && node test/browser-queue.mjs"
   },
   "keywords": [],
   "author": "",

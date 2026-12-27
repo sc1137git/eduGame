@@ -453,7 +453,9 @@ test('網路預測｜進場後一直收不到首筆快照也會判定失聯', ()
 })
 
 test('介面｜主程式用到的固定 ID 都存在於原始頁面，且不重複', () => {
+  const entry = readFileSync(new URL('../src/entry.html', import.meta.url), 'utf8')
   const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+    .replace('<!--STUDENT_ENTRY-->', () => entry)
   const js = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])
   assert.equal(new Set(ids).size, ids.length)

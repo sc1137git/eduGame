@@ -13,13 +13,14 @@ function neutral(c) {
 }
 
 export class Room {
-  constructor(id, name, opt, managed, onChange, onEnd, assignment = 'manual') {
+  constructor(id, name, opt, managed, onChange, onEnd, assignment = 'manual', match) {
     this.id = id;
     this.uid = token();
     this.name = name;
     this.opt = opt;
     this.managed = !!managed;
     this.assignment = assignment;
+    this.match = match;
     this.held = false;
     this.onChange = onChange;
     this.onEnd = onEnd;
@@ -40,11 +41,12 @@ export class Room {
   // 主控、教室大廳及記分板一律採用比賽當時的設定與決勝結果。
   result() {
     const s = this.sim;
-    const { mode, minutes, sets, goal, ai } = s?.opt ?? this.opt;
+    const { mode, minutes, sets, goal, ai, court } = s?.opt ?? this.opt;
     return {
-      id: this.id, opt: { mode, minutes, sets, goal, ai, ...(isTimedMatch(s?.opt ?? this.opt) ? { timed: true } : {}) },
+      id: this.id, opt: { mode, minutes, sets, goal, ai, ...(court === 'small' ? { court } : {}), ...(isTimedMatch(s?.opt ?? this.opt) ? { timed: true } : {}) },
       sc: s ? [...s.score] : [0, 0], st: s ? [...s.sets] : [0, 0],
       so: s?.so ? [...s.so.g] : 0, w: s?.winner ?? -1,
+      ...(this.match && { match: this.match }),
     };
   }
 
@@ -52,6 +54,7 @@ export class Room {
     return {
       id: this.id, uid: this.uid, name: this.name, opt: this.opt, state: this.state, game: this.game,
       managed: this.managed, held: this.held, assignment: this.assignment,
+      ...(this.match && { match: this.match }),
       names: this.state === 'play' ? this.driverNames() : this.slots.map((c, i) => c?.name || BOTS[i]),
       slots: this.slots.map(c => c ? { n: c.name, off: c.off ? 1 : 0, ready: !!c.ready } : 0),
       result: this.state === 'end' ? this.result() : undefined,
@@ -79,7 +82,7 @@ export class Room {
   take(c, slot, { name = c.name, prefer = 0 } = {}) {
     if (this.state === 'play' || (c.room && c.room !== this) || c.host) return false;
     const old = this.slots.indexOf(c);
-    if (old >= 0 && this.assignment === 'random') return false;
+    if (old >= 0 && (this.assignment === 'random' || this.match)) return false;
     if (slot == null) {
       if (old >= 0) return false;
       const count = t => this.slots.slice(t * 3, t * 3 + 3).filter(Boolean).length;
@@ -93,6 +96,7 @@ export class Room {
       c.name = name;
       c.confirmed = false;
       c.priorSeat = null;
+      c.previousRooms = null;
       c.joined = ++this.order;
       c.tok = token();
       this.attach(c);
@@ -112,7 +116,7 @@ export class Room {
   }
 
   rotate() {
-    if (!this.managed || this.state === 'play') return;
+    if (!this.managed || this.match || this.state === 'play') return;
     for (const base of [0, 3]) {
       const team = this.slots.slice(base, base + 3);
       if (!team.some(Boolean)) continue;
@@ -164,6 +168,7 @@ export class Room {
     if (!old?.off || c.room || c.host) return false;
     c.name = old.name;
     c.joined = old.joined;
+    c.previousRooms = old.previousRooms;
     c.ready = false;
     c.tok = token();
     this.slots[i] = c;
@@ -172,6 +177,22 @@ export class Room {
     this.push();
     if (this.state === 'play' || (this.state === 'end' && this.participants[i] === c.joined)) this.enterGame(c);
     return true;
+  }
+
+  ticketSeat({ id, uid, seat }) {
+    const current = this.id === id && this.uid === uid;
+    return this.slots.findIndex(c => c && (c.tok === seat || c.priorSeat === seat) &&
+      (current || (this.match && Number.isInteger(id) && c.previousRooms?.get(uid) === id)));
+  }
+
+  // 只在全輪完賽時由教室搬移。沿用憑證與斷線時刻，避免延長保留期或重連誤認。
+  transfer(c, slot, from) {
+    (c.previousRooms ??= new Map()).set(from.uid, from.id);
+    c.joined = ++this.order;
+    c.ready = false;
+    this.slots[slot] = c;
+    this.idle = null;
+    if (!c.off) this.attach(c);
   }
 
   // 比賽中禁止新玩家補位，同一席最多兩筆紀錄（原玩家與代打電腦）。
@@ -200,7 +221,7 @@ export class Room {
   }
 
   start() {
-    if (this.held || this.state === 'play') return;
+    if (this.held || this.state === 'play' || this.match && this.state === 'end') return;
     this.state = 'play';
     this.game = token();
     this.final = null;

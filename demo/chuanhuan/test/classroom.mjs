@@ -774,11 +774,11 @@ test('舊主控未確認的停賽、結束課堂不能套用到下一輪或新�
   await pupil.next('room');
   pupil.send({ t: 'classOpt', opt: { mode: 'standard' } });
   teacher.send({ t: 'startall' });
-  const firstGame = (await teacher.next('rooms', m => m.l[0].state === 'play')).l;
+  const firstGame = (await teacher.next('rooms', m => m.l[0]?.state === 'play')).l;
   assert.equal(firstGame[0].opt.mode, DEFAULTS.mode);
   second.send({ t: 'stopall' });
   second.send({ t: 'startall' });
-  const nextGame = (await teacher.next('rooms', m => m.l[0].game && m.l[0].game !== firstGame[0].game)).l;
+  const nextGame = (await teacher.next('rooms', m => m.l[0]?.game && m.l[0].game !== firstGame[0].game)).l;
   teacher.send({ t: 'stopall', scope: actionScope(firstGame, 'stopall') });
   assert.match((await teacher.next('msg')).m, /場次已經變動/);
   assert.equal((await board()).rooms[0].state, 'play');

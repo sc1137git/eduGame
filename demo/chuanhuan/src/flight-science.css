@@ -1,0 +1,85 @@
+/* 教師研習的飛行原理教具，所有尺寸與顏色只影響這一個頁籤。 */
+#science .sci-head, #science .sci-steps, #science .sci-controls, #science #sciScenes {
+  display:flex; align-items:center; gap:8px
+}
+#science .sci-head{justify-content:space-between;flex-wrap:wrap;margin:0 0 14px}
+#science button{padding:9px 17px;min-height:44px;border-radius:9px;font-size:1.08rem;line-height:1.4}
+#science .sci-steps{gap:5px}
+#science .sci-steps button{color:#3a5360;border:1px solid #cddbd6;background:#fff}
+#science .sci-steps button:hover{background:#e5f6f1}
+#science .sci-steps button[aria-pressed=true]{background:#0a1926;color:#69efd0;border-color:#0a1926}
+#science .sci-board{display:grid;grid-template-columns:minmax(0,52%) minmax(0,1fr);background:white;border-radius:16px;border:1px solid #d6e2dc}
+#science .sci-visual{
+  display:flex;flex-direction:column;justify-content:center;border-radius:15px 0 0 15px;
+  background-color:#0a1e2e;
+  background-image:linear-gradient(#9dddeb09 1px,transparent 1px),linear-gradient(90deg,#9dddeb09 1px,transparent 1px),radial-gradient(ellipse at center,#18385080,transparent);
+  background-size:32px 32px,32px 32px,100% 100%
+}
+#science #sciDiagram{margin:auto 0}
+#science #sciDiagram svg{display:block;width:100%;max-height:328px}
+#science #sciDiagram text{font-family:inherit;font-weight:750}
+#science #sciScenes{
+  justify-content:center;text-align:center;font-size:1.125rem;font-weight:700;color:#d7edf7;
+  background:#0b1a27aa;border-top:1px solid #305165;padding:9px 12px;min-height:66px;border-radius:0 0 0 15px
+}
+#science #sciScenes button{color:#e8f5ff;background:#193347;border:1px solid #567388}
+#science #sciScenes button:hover{background:#264f67}
+#science #sciScenes button[aria-pressed=true]{color:#092332;background:#66f0cd;border-color:#66f0cd}
+#science #sciScenes button:focus-visible{outline-color:#ffd35a}
+#science .sci-class{display:flex;flex-direction:column;padding:18px clamp(20px,2.1vw,32px) 14px}
+#science #sciCounter{font-size:1rem;font-weight:800;color:#086958;letter-spacing:.04em}
+#science #sciPrompt{font-size:clamp(1.3rem,1.95vw,1.68rem);line-height:1.46;margin-top:4px;text-wrap:pretty}
+#science .sci-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
+#science .sci-options button{padding:10px 6px;border:1.5px solid #a5bab6;font-size:1.18rem;background:#f8fbf9;min-height:50px}
+#science .sci-options button:enabled:hover, #science .sci-options button[data-result=right]{background:#ddfbf0;color:#025943;border-color:#13886f}
+#science .sci-options button[data-result=wrong]{background:#fff1ee;color:#a6372b;border-color:#d77367}
+#science #sciExplain{padding:12px 17px 14px;background:#fff6d6;color:#3d3213;border-radius:10px;font-size:1.14rem;line-height:1.55;margin-bottom:16px;text-wrap:pretty}
+#science #sciExplain strong{display:block;margin-bottom:3px;color:#745003}
+#science .sci-controls{margin-top:auto;justify-content:space-between}
+#science #sciReveal{color:#086958;padding-inline:0}
+#science #sciReveal:hover{text-decoration:underline;text-underline-offset:4px}
+#science #sciNext{background:#0c2738;color:white;min-width:106px}
+#science #sciNext:hover{background:#194967}
+#science #sciGame{padding:12px 0 0;font-size:1.03rem;line-height:1.6;color:#30495a}
+#science #sciGame strong{margin-right:16px;color:#076352}
+@media(prefers-reduced-motion:no-preference){
+  #science .sci-spin{animation:sci-spin 2.4s linear 2;transform-box:fill-box;transform-origin:center}
+  #science .sci-spin.sci-reverse{animation-direction:reverse}
+  #science .sci-air{animation:sci-stream .8s linear 6}
+  @keyframes sci-spin{to{transform:rotate(360deg)}}
+  @keyframes sci-stream{to{stroke-dashoffset:-42px}}
+}
+@media(max-width:1050px){
+  #science button{padding-inline:12px}
+  #science #sciScenes button{padding-inline:10px;font-size:1rem}
+  #science .sci-class{padding:16px}
+  #science .sci-options button,#science #sciExplain{font-size:1.06rem}
+  #science .sci-options{margin-block:12px}
+}
+@media(max-width:860px){
+  #science .sci-board{display:block}
+  #science .sci-visual{border-radius:15px 15px 0 0}
+  #science #sciScenes{border-radius:0;min-height:58px;padding:7px 8px}
+  #science #sciPrompt{font-size:1.4rem}
+  #science #sciGame{font-size:1rem}
+}
+@media(max-width:690px){
+  #science .sci-head{display:block;margin-bottom:10px}
+  #science .sci-steps{margin-top:9px}
+  #science .sci-steps button{flex:1;font-size:1rem;padding:7px 3px}
+  #science .sci-class{padding:14px}
+  #science #sciPrompt{font-size:1.29rem}
+  #science #sciScenes{gap:5px;font-size:1rem}
+  #science #sciScenes button{font-size:1rem;padding:7px;min-height:42px;flex:auto}
+  #science #sciExplain{padding:10px 13px;margin-bottom:10px}
+  #science .sci-options{gap:7px;margin-block:10px}
+  #science .sci-options button{font-size:1.03rem;min-height:44px}
+}
+@media(max-width:390px){
+  #science #sciScenes button{padding-inline:3px;font-size:.94rem}
+  #science .sci-class{padding:12px}
+  #science .sci-options button{padding-inline:1px;font-size:1rem}
+}
+@media(max-width:470px){
+  #science #sciDiagram text[font-size="23"], #science #sciDiagram text[font-size="24"]{font-size:26px}
+}

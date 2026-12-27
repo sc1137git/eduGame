@@ -290,6 +290,7 @@ try {
   await chooseName(second, '1 號');
   await first.click('#entryWait');
   await first.waitForSelector('#entryWaiting');
+  assert.equal(await first.isVisible('#toast[data-until-entry]'), false);
   await waiting(control, ['1 號']);
   await second.waitForSelector('#entryRoster option[value="1 號"]:disabled', { state: 'attached' });
   assert.equal(await second.inputValue('#entryRoster'), '1 號');
@@ -350,6 +351,16 @@ try {
     await p.waitForSelector('#entryName');
     assert.equal(await p.locator('#entryRoster option').count(), 1);
   }
+  // 剛關閉上一班就入座新場，舊的「房間已經關閉」不能留在學生的準備頁。
+  await control.click('#hAssignment [data-mode="manual"]');
+  await control.fill('#hPlayers', '6');
+  await control.click('#hPrepare');
+  await chooseName(first, '1 號');
+  await first.click('#entryQuick');
+  await first.waitForSelector('#room');
+  assert.equal(await first.isVisible('#toast[data-until-entry]'), false);
+  await confirm(control, '#hReset');
+  await first.waitForSelector('#studentEntry');
   await control.click('#hLock');
   await first.waitForFunction(() => document.querySelector('#entryStatus').textContent === '老師尚未開啟主控台');
   assert.equal(await control.isVisible('#auth'), true);

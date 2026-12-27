@@ -301,18 +301,18 @@ thead { background:#eef4f1 }
 }
 @page { size:A4; margin:13mm 15mm }
 @media print {
-  :root, body { background:white; color:#111; font-size:11pt; line-height:1.6 }
+  :root, body { background:white; color:#111; font-size:11pt; line-height:1.43 }
   .screen, .symbols { display:none !important }
   .sheet { display:block !important }
   .sheet-title { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2pt solid #111; margin-bottom:7pt }
   .sheet-title h1 { margin:0; font-size:19pt; padding-bottom:5pt }
   .sheet-title b { font-size:13pt }
-  .sheet h2 { font-size:12pt; margin:12pt 0 4pt }
+  .sheet h2 { font-size:12pt; margin:8pt 0 3pt }
   .sheet table { margin:0; font-size:10.5pt }
-  .sheet th, .sheet td { border:.65pt solid #888; padding:5pt 6pt; vertical-align:top }
+  .sheet th, .sheet td { border:.65pt solid #888; padding:4pt 5pt; vertical-align:top }
   .sheet tr > :nth-child(-n+2) { white-space:nowrap }
   .sheet tr > :last-child { text-align:left }
-  .sheet p:last-child { line-height:2.1 }
+  .sheet p:last-child { line-height:1.8 }
   .sheet p + p { margin-top:4pt }
   .sheet ul { padding-left:1.5em }
   .sheet li { margin-top:2pt }

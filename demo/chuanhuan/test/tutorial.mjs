@@ -13,7 +13,11 @@ async function setup(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'chuanhuan-video-'));
   const file = path.join(dir, 'tutorial.mp4');
   const studentFile = path.join(dir, '學生操作.mp4');
-  const server = createClassroom({ html: 'test', tutorialFile: file, studentFile });
+  const joinFile = path.join(dir, '報到操作.mp4');
+  const firstFlightFile = path.join(dir, '第一堂試飛.mp4');
+  const introFile = path.join(dir, '第一堂主控.mp4');
+  const leagueFile = path.join(dir, '班級單循環.mp4');
+  const server = createClassroom({ html: 'test', tutorialFile: file, studentFile, joinFile, introFile, leagueFile, firstFlightFile });
   t.after(async () => {
     await server.close();
     await rm(dir, { recursive: true, force: true });
@@ -21,7 +25,7 @@ async function setup(t) {
   server.srv.listen(0, '127.0.0.1');
   await once(server.srv, 'listening');
   const origin = 'http://127.0.0.1:' + server.srv.address().port;
-  return { dir, file, studentFile, origin, url: origin + '/tutorial.mp4' };
+  return { dir, file, studentFile, joinFile, introFile, leagueFile, firstFlightFile, origin, url: origin + '/tutorial.mp4' };
 }
 
 test('教學影片只能讀固定檔案，沿用教室主機限制，缺檔回 404', async t => {
@@ -73,6 +77,21 @@ test('學生操作捷徑只播學生短片，重播與分段讀取不會進入�
   assert.equal(fragment.status, 206);
   assert.equal(await fragment.text(), 'ent');
   assert.equal(await (await fetch(origin + '/tutorial.mp4')).text(), 'teacher');
+});
+
+test('第一堂、報到和單循環操作短片可各自分段播放，網址參數不可越過路由換檔', async t => {
+  const { origin, joinFile, leagueFile, introFile, firstFlightFile } = await setup(t);
+  await writeFile(firstFlightFile, 'first-flight');
+  await writeFile(introFile, 'intro');
+  await writeFile(joinFile, 'join');
+  await writeFile(leagueFile, 'league');
+  for (const key of ['join', 'league', 'intro', 'first-flight']) {
+    const url = origin + '/' + key + '.mp4?file=tutorial.mp4';
+    const response = await fetch(url, { headers: { Range: 'bytes=1-3' } });
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get('content-type'), 'video/mp4');
+    assert.equal(await response.text(), key.slice(1, 4));
+  }
 });
 
 test('教學影片支援完整、開尾及尾端區段，錯誤或複數區段回 416', async t => {

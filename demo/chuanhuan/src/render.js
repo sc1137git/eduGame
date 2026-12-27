@@ -1,8 +1,21 @@
 import * as T from 'three';
 import { makeStadium, makeLift, makeRef, makePilot } from './stadium.js';
-import { ARENA as A, RING, BALL_R, attackDir, wrap } from './sim.js';
+import { ARENA as A, RING, BALL_R, attackDir, hasGoal, wrap } from './sim.js';
 export const COL = [0xff5b4a, 0x37a6ff];
 const lerp = (a, b, k) => a + (b - a) * k;
+
+// 直式螢幕的橫向視野很窄。依球機和藍環各自的深度取景，讓學生看得到要往哪裡移。
+export function framePortraitGoal(cam, me, cfg) {
+  const fov = 68, widthPerMeter = cam.aspect * Math.tan(fov * Math.PI / 360);
+  const x = me.x * 0.6, edge = cfg.inner + 2 * cfg.ring.tube;
+  const playerDistance = (Math.abs(me.x - x) + BALL_R + 0.08) / widthPerMeter;
+  // 平板接近正方形，飛到環後還需要留出垂直空間看到下緣。
+  const goalDistance = Math.max(2.7, (Math.abs(x) + edge + 0.1) / widthPerMeter);
+  const distance = Math.max(2.1, playerDistance, goalDistance - (me.z + cfg.ring.z));
+  cam.position.set(x, me.y + 0.95, me.z + distance);
+  cam.lookAt(x, me.y + 0.13, me.z - 1.35);
+  return fov;
+}
 
 // 一般球門與升降球門的網格都只屬於該座球門，不能套用到共用材質的球場。
 function releaseGoal(root) {
@@ -51,9 +64,10 @@ export class View {
   build() {
     const s = this.s, add = (g, m, x = 0, y = 0, z = 0, p = s) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
     s.add(new T.HemisphereLight(0xcfe8ff, 0x6b4a2a, 1.5)); const sun = (this.sun = new T.DirectionalLight(0xfff1dc, 2.4)); sun.position.set(3, 12, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 22 }); sun.shadow.bias = -0.002; s.add(sun);
-    const fl = add(new T.PlaneGeometry(A.hx * 2, A.hz * 2), new T.MeshLambertMaterial({ map: floorTex() })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true;
+    const fl = this.courtFloor = add(new T.PlaneGeometry(A.hx * 2, A.hz * 2), new T.MeshLambertMaterial({ map: floorTex() })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true;
     const out = add(new T.PlaneGeometry(60, 60), new T.MeshLambertMaterial({ color: 0x24414b }), 0, -0.02); out.rotation.x = -Math.PI / 2;
-    // 護網
+    // 護網和場地單獨縮放，保持球機、球門、裁判的實際尺寸。
+    const cageStart = s.children.length;
     const pts = [], step = 0.5, X = A.hx, Z = A.hz, H = A.h, L = (...a) => pts.push(...a);
     for (const x of [-X, X]) { for (let z = -Z; z <= Z; z += step) L(x, 0, z, x, H, z); for (let y = 0; y <= H; y += step) L(x, y, -Z, x, y, Z); }
     for (const z of [-Z, Z]) { for (let x = -X; x <= X; x += step) L(x, 0, z, x, H, z); for (let y = 0; y <= H; y += step) L(-X, y, z, X, y, z); }
@@ -61,6 +75,9 @@ export class View {
     const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); s.add(new T.LineSegments(ng, new T.LineBasicMaterial({ color: 0xbfe0e8, transparent: true, opacity: 0.13 })));
     const pm = new T.MeshLambertMaterial({ color: 0xe9eef0 }); for (const x of [-X, X]) for (const z of [-Z, 0, Z]) add(new T.CylinderGeometry(0.03, 0.03, H, 8), pm, x, H / 2, z);
     for (const x of [-X, X]) { const b = add(new T.CylinderGeometry(0.05, 0.05, Z * 2, 8), pm, x, H, 0); b.rotation.x = Math.PI / 2; } for (const z of [-Z, 0, Z]) { const b = add(new T.CylinderGeometry(0.05, 0.05, X * 2, 8), pm, 0, H, z); b.rotation.z = Math.PI / 2; }
+    this.fence = new T.Group();
+    for (const part of s.children.slice(cageStart)) this.fence.add(part);
+    s.add(this.fence);
     // 體育館牆面：讓人飛到哪裡都分得出方向，紅隊那頭偏紅、藍隊那頭偏藍
     const wall = (w, h, col, x, z, ry) => { const o = add(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ color: col }), x, h / 2 - 0.02, z); o.rotation.y = ry; };
     wall(26, 9, 0x4f7f8f, 0, -13, 0); wall(26, 9, 0x8f6258, 0, 13, Math.PI); wall(26, 9, 0x3a6169, -13, 0, Math.PI / 2); wall(26, 9, 0x3a6169, 13, 0, -Math.PI / 2);
@@ -101,7 +118,8 @@ export class View {
       this.stadOn = st; if (st && !this.stad) this.s.add((this.stad = makeStadium(this.bm))); if (this.stad) this.stad.visible = st; this.arena.visible = !st; this.fref.g.visible = st && this.set.ref;
       const c = st ? 0xa9d4ea : 0x0d1b24; this.s.background.set(c); this.s.fog.color.set(c); const o = this.sun.shadow.camera, q = st ? 17 : 9; Object.assign(o, { left: -q, right: q, top: q, bottom: -q, far: st ? 34 : 22 }); o.updateProjectionMatrix(); this.sun.position.set(...(st ? [7, 18, 9] : [3, 12, 4])); this.snapCam = 1;
     }
-    this.rings.forEach((r) => { r.g.visible = !st; }); const live = st ? S.cfg.rings : [];
+    this.rings.forEach((r, team) => { r.g.visible = !st && hasGoal(S.cfg, team); });
+    const live = st ? S.cfg.rings : [];
     for (const [g, l] of this.lifts) if (!live.includes(g)) { releaseGoal(l.root); this.lifts.delete(g); }
     for (const g of live) { let l = this.lifts.get(g); if (!l) { l = makeLift(g, COL[g.team]); this.lifts.set(g, l); this.s.add(l.root); if (!g.ref) { g.ref = 1; const c = Math.cos(g.yaw), q = Math.sin(g.yaw), k = g.x * c - g.z * q > 0 ? -1 : 1, e = g.inner + 1.5; this.fref.g.position.set(g.x + c * e * k, 0, g.z - q * e * k); this.fref.g.rotation.y = g.yaw + (g.team === 0 ? Math.PI : 0); } } l.set(g); if (g.up < 1 && !g.down && Math.random() < 0.5) this.burst(g.x + Math.random() - 0.5, 0.05, g.z + Math.random() - 0.5, 1, 0xe9dfc0, 0.8, 1); }
     this.refs.forEach((r, i) => { r.g.visible = this.set.ref || !!S.brief; const team = 1 - i; if (!st) r.tick(this.dt, this.clock, i < 2 && S.view.some((d) => !d.bench && !d.armed && d.team === team)); });
@@ -109,11 +127,22 @@ export class View {
     if (st) { this.fref.g.visible = this.set.ref; this.fref.tick(this.dt, this.clock); }
   }
   refWave(where, color, kind) { (this.stadOn ? this.fref : this.refs[where]).wave(color, kind); }
-  setRings(inner) {
-    if (this.inner === inner) return; this.inner = inner; this.rings.forEach((r) => releaseGoal(r.g));
-    this.rings = [0, 1].map((t) => { const g = new T.Group(), z = -attackDir(t) * RING.z, m = new T.MeshLambertMaterial({ color: COL[t], emissive: COL[t], emissiveIntensity: 0.7, transparent: true }); const r = new T.Mesh(new T.TorusGeometry(inner + RING.tube, RING.tube, 14, 56), m); r.castShadow = true; g.add(r);
-      const h = new T.Mesh(new T.CircleGeometry(inner, 40), new T.MeshBasicMaterial({ color: COL[t], transparent: true, opacity: 0.1, side: T.DoubleSide, depthWrite: false })); g.add(h); for (const x of [-0.3, 0.3]) { const len = A.h - RING.y - inner - 0.1; const w = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, len, 5), new T.MeshLambertMaterial({ color: 0xffffff })); w.position.set(x, inner + 0.14 + len / 2, 0); g.add(w); }
-      g.position.set(0, RING.y, z); this.s.add(g); return { g, m, h }; });
+  setRings(inner, ring = RING, field = A) {
+    if (this.inner === inner && this.ring === ring && this.field === field) return;
+    this.inner = inner;
+    this.ring = ring;
+    this.field = field;
+    this.courtFloor.scale.set(field.hx / A.hx, field.hz / A.hz, 1);
+    this.fence.scale.set(field.hx / A.hx, field.h / A.h, field.hz / A.hz);
+    this.refs.forEach(({ g }, i) => {
+      g.position.x = (i === 0 ? 1 : -1) * (field.hx + 0.85);
+      g.position.z = i === 2 ? 0 : (i ? -1 : 1) * ring.z;
+    });
+    this.snapCam = 1;
+    this.rings.forEach(r => releaseGoal(r.g));
+    this.rings = [0, 1].map((t) => { const g = new T.Group(), z = -attackDir(t) * ring.z, m = new T.MeshLambertMaterial({ color: COL[t], emissive: COL[t], emissiveIntensity: 0.7, transparent: true }); const r = new T.Mesh(new T.TorusGeometry(inner + ring.tube, ring.tube, 14, 56), m); r.castShadow = true; g.add(r);
+      const h = new T.Mesh(new T.CircleGeometry(inner, 40), new T.MeshBasicMaterial({ color: COL[t], transparent: true, opacity: 0.1, side: T.DoubleSide, depthWrite: false })); g.add(h); for (const x of [-0.3, 0.3]) { const len = field.h - ring.y - inner - 0.1; const w = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, len, 5), new T.MeshLambertMaterial({ color: 0xffffff })); w.position.set(x, inner + 0.14 + len / 2, 0); g.add(w); }
+      g.position.set(0, ring.y, z); this.s.add(g); return { g, m, h }; });
   }
   label(i, txt, star, me) {
     const k = txt + star + me; const D = this.drones[i]; if (D.label === k) return; D.label = k; const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '700 32px "Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -127,34 +156,53 @@ export class View {
     this.clock += dt; this.dt = dt;
     // 罰球時，停在地面上的四台改用轉播鏡頭，結束後恢復飛手原本的視角。
     const player = S.me(), defending = S.opt.mode === 'def' || (S.learn && S.opt.lv === 4);
-    const V = S.view, me = player?.off ? null : player, cam = this.cam, W = S.cfg.A || A; if (!S.cfg.stad) this.setRings(S.cfg.inner); this.world(S); this.s.fog.near = S.brief ? 26 : S.cfg.stad ? 45 : me ? 14 : 26; this.s.fog.far = S.brief ? 60 : S.cfg.stad ? 130 : me ? 40 : 60;
+    const V = S.view, me = player?.off ? null : player, cam = this.cam, W = S.cfg.A || A, ring = S.cfg.ring || RING;
+    if (!S.cfg.stad) this.setRings(S.cfg.inner, ring, W); this.world(S); this.s.fog.near = S.brief ? 26 : S.cfg.stad ? 45 : me ? 14 : 26; this.s.fog.far = S.brief ? 60 : S.cfg.stad ? 130 : me ? 40 : 60;
     // 自動降畫質：連續掉格就降解析度
     if (this.set.gfx === 'auto' && dt > 0.028 && dt < 0.2) { if (++this.slow > 70 && this.q > 0.5) { this.q -= 0.2; this.slow = 0; this.resize(); } } else this.slow = Math.max(0, this.slow - 0.3);
     for (const d of V) { const o = this.drones[d.id], vis = !d.bench; o.g.visible = vis; o.drop.visible = o.dot.visible = vis; if (!vis) continue; const wob = d.stun > 0 ? Math.sin(this.clock * 38) * 0.35 * Math.min(1, d.stun * 2) : 0; o.g.position.set(d.x, d.y, d.z); o.tilt.rotation.set(-d.pit + wob, d.yaw, -d.rol + wob * 0.7); o.cm.emissiveIntensity = d.stun > 0 ? (Math.sin(this.clock * 50) > 0 ? 0.9 : 0.05) : d.armed ? 0.5 : 0.08; o.gl.material.opacity = d.bt > 0 ? 0.95 : d.armed ? 0.4 : 0.1; o.gl.scale.setScalar(d.bt > 0 ? 1.2 : 0.75); if (o.isOff !== !!d.off) { o.isOff = !!d.off; o.discs.forEach((x) => { x.visible = !d.off; }); } if (d.off) { o.gl.material.opacity = 0; o.cm.emissiveIntensity = 0.12; } if (o.band) o.band.visible = S.opt.mode === 'standard'; o.drop.position.copy(o.g.position); o.drop.scale.y = Math.max(0.01, d.y - 0.02); o.dot.position.set(d.x, 0.015, d.z);
       if (d.bt > 0 && Math.random() < 0.7) this.burst(d.x, d.y, d.z, 1, 0xffd58a, 0.5); }
     for (const [g, l] of this.lifts) { const q = me && this.mode === 'chase' ? Math.hypot(cam.position.x - g.x, cam.position.y - g.y, cam.position.z - g.z) : 9, own1 = me && this.mode === 'pilot' && defending; l.m.opacity = lerp(l.m.opacity, q < 1.7 ? 0.25 : own1 ? 0.55 : 1, 0.15); l.m.emissiveIntensity = 0.45 + 0.25 * Math.sin(this.clock * 3); }
-    this.rings.forEach((r, t) => { this.ringF[t] = Math.max(0, this.ringF[t] - dt * 0.7); const f = this.ringF[t], b = f > 0 ? Math.abs(Math.sin(this.clock * 16)) * f : 0; r.m.emissiveIntensity = 0.65 + 2 * b; const near = me && this.mode === 'chase' ? Math.hypot(cam.position.x, cam.position.y - RING.y, cam.position.z - r.g.position.z) : 9; r.m.opacity = lerp(r.m.opacity, near < 1.9 && (me.z - r.g.position.z) * (cam.position.z - r.g.position.z) < 0.3 ? 0.22 : 1, 0.15); r.h.material.opacity = 0.1 + 0.5 * b; });
+    this.rings.forEach((r, t) => { this.ringF[t] = Math.max(0, this.ringF[t] - dt * 0.7); const f = this.ringF[t], b = f > 0 ? Math.abs(Math.sin(this.clock * 16)) * f : 0; r.m.emissiveIntensity = 0.65 + 2 * b; const near = me && this.mode === 'chase' ? Math.hypot(cam.position.x, cam.position.y - ring.y, cam.position.z - r.g.position.z) : 9;
+      // 小場在己方球門後起飛，跟隨視角先淡化自家門框，保留對方球門的視線。
+      const start = S.cfg.small && !S.learn && me && t === me.team && this.mode === 'chase'
+        && attackDir(t) * me.z <= -ring.z + 0.8;
+      const through = near < 1.9 && (me.z - r.g.position.z) * (cam.position.z - r.g.position.z) < 0.3;
+      r.m.opacity = S.learn && defending ? 0.2 : start ? 0.25 : lerp(r.m.opacity, through ? 0.22 : 1, 0.15);
+      r.h.material.opacity = start ? 0.03 : 0.1 + 0.5 * b;
+    });
     const P = this.P; for (let i = 0; i < P.n; i++) { if (P.life[i] <= 0) continue; P.life[i] -= dt; const j = i * 3; P.v[j + 1] -= 5 * dt; for (let k = 0; k < 3; k++) P.pos[j + k] += P.v[j + k] * dt; if (P.life[i] <= 0) P.pos[j + 1] = -99; } this.pg.attributes.position.needsUpdate = true; this.pg.attributes.color.needsUpdate = true;
     this.cheer = Math.max(0, (this.cheer || 0) - dt * 0.35); if (this.cheer > 0) { const m = new T.Matrix4(); this.pp.forEach((p, i) => { m.setPosition(p[0], p[1] + Math.abs(Math.sin(this.clock * 9 + i)) * 0.22 * this.cheer, p[2]); this.ppl.setMatrixAt(i, m); }); this.ppl.instanceMatrix.needsUpdate = true; }
     // 鏡頭
-    let fov = 66; const own = me ? -attackDir(me.team) : 1; this.drones.forEach((o, i) => { o.g.visible = o.g.visible && !(me && this.mode === 'fpv' && i === me.id); o.nm.visible = !(me && i === me.id && !/pilot|side/.test(this.mode)); });
+    let fov = 66; const own = me ? -attackDir(me.team) : 1; this.drones.forEach((o, i) => { o.g.visible = o.g.visible && !(me && this.mode === 'fpv' && i === me.id); o.nm.visible = !S.learn && !(me && i === me.id && !/pilot|side/.test(this.mode)); });
     if (S.brief) { const c = S.cam, k = S.camCut ? 1 : 1 - Math.exp(-dt * 2.6); S.camCut = false; cam.position.lerp(new T.Vector3(...c.pos), k); this.look.lerp(new T.Vector3(...c.look), k); cam.lookAt(this.look); fov = c.fov; if (k === 1) this.fov = fov; }
+    else if (S.learn && me && S.opt.lv === 0) {
+      // 固定鏡頭，真的看得出上升與停穩。沿場內斜角拍，避開裁判與白色網柱。
+      cam.position.set(1.9, 1.65, me.z + 2.4);
+      cam.lookAt(0, 1.5, me.z);
+      this.fov = fov = 61;
+      this.snapCam = 1;
+    }
     else if (S.learn && me && (S.opt.lv === 1 || S.opt.lv === 3 && S.meta.lesson.stage)) {
       // 前推朝畫面上方，後退朝下。直立螢幕也同時看得到球機和中線。
       const home = S.opt.lv === 3, middle = me.z * 0.5;
-      const extra = home ? 0 : Math.max(0, Math.abs(me.z) - 4) * 0.8;
-      cam.position.set(0, home ? 10 : 6.5 + extra, middle + (home ? 6.5 : 5.2 + extra));
+      const extra = Math.max(0, Math.abs(me.z) - (home ? 3.4 : 2.5)) * 0.7;
+      cam.position.set(0, (home ? 6.8 : 5.6) + extra, middle + (home ? 4.6 : 4.0) + extra);
       cam.lookAt(0, me.y + (home ? -0.5 : 0.2), middle);
       fov = home ? 60 : 56;
       this.fov = fov;
       this.snapCam = 1;
     }
+    else if (S.learn && me && S.opt.lv === 2 && cam.aspect < 1) {
+      this.fov = fov = framePortraitGoal(cam, me, S.cfg);
+      this.snapCam = 1;
+    }
     else if (S.learn && defending && me) {
       // 守門練習看向球門前方。就算往場邊飛，直立手機也能同時看見球機和攔截點。
-      const x = me.x / 2, target = S.cfg.rings[0].z - 1.4;
-      const distance = Math.max(5.6, (Math.abs(x) + 0.7) / (0.55 * cam.aspect));
-      cam.position.set(x, 4.1, target + distance);
-      cam.lookAt(x, 2.9, 2);
+      const x = 0, target = S.cfg.rings[0].z - 1.4;
+      const distance = Math.max(3.65, (Math.abs(me.x) + 0.46) / (0.55 * cam.aspect));
+      cam.position.set(x, 2.95, target + distance);
+      cam.lookAt(x, 2.1, target - 1.3);
       this.fov = fov = 62;
       this.snapCam = 1;
     }
@@ -165,10 +213,10 @@ export class View {
         const def = S.cfg.stad && S.opt.mode === 'def', pos = this.mode === 'side' ? (S.cfg.stad ? [W.hx + 3.5, 4.2, def ? 7 : me.z * 0.35] : [W.hx + 3.9, 5.7, own * 1.5]) : def ? [0, 4.1, W.hz + 0.2] : [me.x * 0.25, S.cfg.stad ? 2.3 : 2.5, own * (W.hz + (S.cfg.stad ? 1.5 : 2.4))], k = this.snapCam ? 1 : 1 - Math.exp(-dt * 4);
         cam.position.set(lerp(cam.position.x, pos[0], k), lerp(cam.position.y, pos[1], k), lerp(cam.position.z, pos[2], k)); const front = def && this.mode === 'pilot'; this.look.lerp(front ? new T.Vector3(me.x * 0.3, 2.9 + (me.y - 3) * 0.2, 2) : new T.Vector3(me.x * 0.85, lerp(me.y, 2.4, 0.3), me.z), this.snapCam ? 1 : 1 - Math.exp(-dt * 7)); cam.lookAt(this.look);
         const dist = Math.hypot(me.x - cam.position.x, me.y - cam.position.y, me.z - cam.position.z); fov = front ? 62 : Math.max(this.mode === 'side' ? 42 : 24, Math.min(58, 2 * Math.atan(3.1 / dist) * 57.3)); }
-      else { this.cy = wrap(this.cy + wrap(me.yaw - this.cy) * (this.snapCam ? 1 : 1 - Math.exp(-dt * 7))); const s = Math.sin(this.cy), c = Math.cos(this.cy), D = 1.75; const px = me.x + s * D, py = Math.min(W.h - 0.1, me.y + 0.62), pz = me.z + c * D, k = this.snapCam ? 1 : 1 - Math.exp(-dt * 13); cam.position.set(lerp(cam.position.x, px, k), lerp(cam.position.y, py, k), lerp(cam.position.z, pz, k)); cam.lookAt(me.x - s * 1.6, me.y + 0.22, me.z - c * 1.6); fov = me.bt > 0 ? 80 : 68; }
+      else { this.cy = wrap(this.cy + wrap(me.yaw - this.cy) * (this.snapCam ? 1 : 1 - Math.exp(-dt * 7))); const s = Math.sin(this.cy), c = Math.cos(this.cy), D = 1.75; const px = me.x + s * D, py = Math.min(W.h - 0.1, me.y + 0.62), pz = me.z + c * D, k = this.snapCam ? 1 : 1 - Math.exp(-dt * 13); cam.position.set(lerp(cam.position.x, px, k), lerp(cam.position.y, py, k), lerp(cam.position.z, pz, k)); cam.lookAt(me.x - s * 1.6, me.y + 0.22, me.z - c * 1.6); fov = me.bt > 0 ? 80 : S.cfg.small && cam.aspect >= 1 ? 59 : 68; }
       this.snapCam = 0;
     } else { // 觀戰：轉播鏡頭跟著最接近球門的人
-      this.last = ''; this.dirT -= dt; if (this.dirT <= 0) { this.dirT = 7; this.dir = (this.dir + 1) % 3; } let f = V[0], best = 99; for (const d of V) { if (d.bench || d.off) continue; const g = Math.abs(Math.abs(d.z) - RING.z) + (d.armed ? 0 : 4) + (d.id === this.fol ? -1 : 0); if (g < best) { best = g; f = d; } } this.fol = f.id; const side = this.side || 1;
+      this.last = ''; this.dirT -= dt; if (this.dirT <= 0) { this.dirT = 7; this.dir = (this.dir + 1) % 3; } let f = V[0], best = 99; for (const d of V) { if (d.bench || d.off) continue; const g = Math.abs(Math.abs(d.z) - ring.z) + (d.armed ? 0 : 4) + (d.id === this.fol ? -1 : 0); if (g < best) { best = g; f = d; } } this.fol = f.id; const side = this.side || 1;
       const spot = this.dir === 1 ? [side * 7.2, 5.2, f.z * 0.5 + 2.5] : this.dir === 2 ? [side * 5.4, 2.6, f.z * 0.85] : [side * 8.6, 4.4, Math.sin(this.clock * 0.12) * 4], k = 1 - Math.exp(-dt * 1.3); cam.position.lerp(new T.Vector3(...spot), k); this.look.lerp(new T.Vector3(f.x * 0.4, 1.4 + f.y * 0.4, f.z * 0.65), 1 - Math.exp(-dt * 2)); cam.lookAt(this.look); fov = 60; }
     this.shake = Math.max(0, this.shake - dt * 2.6); if (this.shake > 0 && this.set.shake) { const a = this.shake * this.shake * 0.05; cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.rotation.z += (Math.random() - 0.5) * a; }
     this.fov = lerp(this.fov, fov, 1 - Math.exp(-dt * 8)); if (Math.abs(cam.fov - this.fov) > 0.05) { cam.fov = this.fov; cam.updateProjectionMatrix(); }

@@ -66,6 +66,26 @@ try {
   school.srv.listen(0, '127.0.0.1');
   await once(school.srv, 'listening');
   const origin = 'http://127.0.0.1:' + school.srv.address().port;
+  // 唯一進行的比賽是罰球，未得分前沒有 flags，0.75 秒內仍須看得到舉旗。
+  const penBoard = await browser.newPage();
+  await penBoard.clock.install({ time: new Date('2026-04-12T06:00:00Z') });
+  await penBoard.clock.pauseAt(new Date('2026-04-12T06:00:05Z'));
+  const before = sample(2, 1, 'play');
+  Object.assign(before.rooms[0], { p: 'pen', pn: { team: 0, live: 1, so: 0, t: 2 } });
+  let polls = 0;
+  await penBoard.route('**/api/scoreboard', route => {
+    polls++;
+    return route.fulfill({ json: before });
+  });
+  await penBoard.goto(origin + '/scoreboard?show=all');
+  await penBoard.waitForSelector('#connection.ok', { timeout: 5000 });
+  assert.equal(polls, 1);
+  before.rooms[0].flags = [{ angle: 180, pending: 0 }, { angle: 0, pending: 0 }];
+  Object.assign(before.rooms[0].pn, { live: 0, done: 1, ok: 1 });
+  await penBoard.clock.runFor(500);
+  await penBoard.getByText('紅 180° 進球', { exact: true }).first().waitFor({ state: 'attached', timeout: 4000 });
+  assert.equal(polls, 2);
+  await penBoard.close();
   await p.goto(origin + '/scoreboard?show=join&auto=1');
   await p.waitForSelector('#welcome');
   assert.ok(await p.isHidden('#league'));

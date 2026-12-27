@@ -2,7 +2,8 @@ import { drawPad, CARDS } from './flight-pad.js';
 import frames from './controls/frames.json';
 
 const $ = id => document.getElementById(id);
-if (location.protocol === 'file:' || !location.pathname.startsWith('/controls')) $('movie').href = '學生操作.mp4';
+// /controls 是教室路由。靜態備課包的 /controls.html 使用同目錄的中文檔名。
+if (/^https?:$/.test(location.protocol) && /^\/controls\/?$/.test(location.pathname)) $('movie').href = '/student.mp4';
 $('print').onclick = () => window.print();
 const panels = CARDS.map(([title, move, tip, lv, frame], i) => {
   const data = frames[i];

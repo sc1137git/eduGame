@@ -17,9 +17,12 @@ const lobby = { classId: '', teacher: false, roster: [], waiting: [], assignment
 let intro = '';
 // 第一堂、學生入口、所有教室比賽與教學練習固定使用美國手，與投影手把同步。
 const controls = {
+  get fixedLayout() {
+    return !!(intro || directEntry || screen === 'learn' || screen === 'manual' ||
+      S && (!S.local || S.fromEntry || S.learn || S.train || S.cfg.manual));
+  },
   get layout() {
-    return intro || directEntry || screen === 'learn' || screen === 'manual' ||
-      S && (!S.local || S.fromEntry || S.learn || S.train || S.cfg.manual) ? 'us' : set.layout;
+    return this.fixedLayout ? 'us' : set.layout;
   },
   get manual() { return !!S?.cfg.manual; },
   get learn() { return !!S?.learn; },
@@ -409,7 +412,15 @@ const relabel = () => demo && demo.names.forEach((n, i) => view.label(i, n, fals
 const names = () => { if (S) S.names.forEach((n, i) => view.label(i, n, S.opt.mode === 'standard' && i % 3 === 0, i === S.slot)); };
 
 // ── 設定與手把測試 ──
-function setScreen() { seg($('lay'), Object.entries(LAYOUT).map(([k, v]) => [k, v.name, `左：${v.left}<br>右：${v.right}`]), set.layout, (v) => { set.layout = v; set.customLayout = true; save(); }); seg($('gfx'), [['auto', '自動'], ['low', '省電'], ['mid', '一般'], ['high', '精緻']], set.gfx, (v) => { set.gfx = v; if (view) { view.q = 1; view.resize(); } save(); }); }
+function setScreen() {
+  $('layoutOptions').hidden = controls.fixedLayout;
+  $('layoutNote').textContent = controls.fixedLayout
+    ? (directEntry ? '學生入口全程使用美國手 Mode 2。' : '本次飛行固定使用美國手 Mode 2。') +
+      '左手升降和轉向，右手前後和橫移。只有進階油門要手動控高。'
+    : '新手任務、進階油門與教室固定使用美國手。只有進階油門要手動控高。';
+  if (!controls.fixedLayout) seg($('lay'), Object.entries(LAYOUT).map(([k, v]) => [k, v.name, `左：${v.left}<br>右：${v.right}`]), set.layout, (v) => { set.layout = v; set.customLayout = true; save(); });
+  seg($('gfx'), [['auto', '自動'], ['low', '省電'], ['mid', '一般'], ['high', '精緻']], set.gfx, (v) => { set.gfx = v; if (view) { view.q = 1; view.resize(); } save(); });
+}
 document.querySelectorAll('[data-s]').forEach((e) => { const k = e.dataset.s, up = () => document.querySelectorAll(`[data-s=${k}]`).forEach((x) => { x.value = set[k]; x.nextElementSibling.textContent = set[k] ? set[k] + '%' : '關'; }); up(); e.oninput = () => { set[k] = +e.value; up(); save(); if (k === 'rumble') { rum.clear(); if (set.rumble > 0) rum.pulse(180, 0.7, 0.6); } else { snd.unlock(); snd.blip(); } }; });
 document.querySelectorAll('[data-c]').forEach((e) => { e.checked = set[e.dataset.c]; e.onchange = () => { set[e.dataset.c] = e.checked; save(); }; });
 $('rec').innerHTML = Object.entries(RECIPES).map(([k, r]) => `<button data-k="${k}">${r.name}<small>${r.hint}</small></button>`).join('');

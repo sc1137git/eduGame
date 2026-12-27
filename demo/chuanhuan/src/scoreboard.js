@@ -399,11 +399,11 @@ async function refresh() {
   }
 }
 refresh();
-// 進球舉旗持續 0.75 秒。比賽中每半秒查看一次，集合及未開賽時維持每秒一次。
+// 進球舉旗持續 0.75 秒。罰球與點球在進球前沒有 flags，也要每半秒查看一次。
 let even = false;
 setInterval(() => {
   even = !even;
-  if (!document.hidden && (even || (online && !data?.held && data?.rooms.some(r => r.flags)))) refresh();
+  if (!document.hidden && (even || (online && !data?.held && data?.rooms.some(r => r.flags || r.p === 'pen')))) refresh();
 }, 500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('online', refresh);

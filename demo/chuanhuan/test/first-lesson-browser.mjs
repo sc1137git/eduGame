@@ -340,6 +340,15 @@ async function cards(viewport) {
   assert.ok(await p.isDisabled('#back'));
   await p.emulateMedia({ media: 'print' });
   assert.equal(await p.locator('#cards article:visible').count(), hand.length);
+  const labels = await p.locator('#cards h2').evaluateAll(list => list.map(h => getComputedStyle(h, '::before').content));
+  assert.equal(labels.length, hand.length);
+  for (const label of labels) assert.match(label, /美國手 Mode 2/);
+  await p.route('**/controls.html', async route => {
+    const response = await route.fetch({ url: origin + '/controls' });
+    await route.fulfill({ response });
+  });
+  await p.goto(origin + '/controls.html');
+  assert.equal(await p.getAttribute('#movie', 'href'), '學生操作.mp4');
   await p.close();
   console.log(viewport.width + 'px 九張實機圖卡、左右手、回中和列印通過。');
 }

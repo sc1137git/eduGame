@@ -53,6 +53,17 @@ try {
   await p.goto(url + '/student');
   await p.waitForSelector('#entryManual');
   assert.equal(await p.evaluate(() => window.__game.set.layout), 'us');
+  await p.click('#entryHome');
+  await p.click('#bSet');
+  assert.ok(await p.isHidden('#layoutOptions'));
+  assert.match(await p.innerText('#layoutNote'), /學生入口全程使用美國手 Mode 2/);
+  assert.ok(await p.isVisible('#set [data-s="volume"]'));
+  await p.goto(url + '/');
+  await p.click('#bSet');
+  await p.click('#lay [data-v="jp"]');
+  assert.equal(await p.evaluate(() => window.__game.inp.set.layout), 'jp');
+  await p.goto(url + '/student');
+  await p.waitForSelector('#entryManual');
   await p.evaluate(() => {
     const { set } = window.__game;
     set.layout = 'jp';

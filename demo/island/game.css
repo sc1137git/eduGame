@@ -314,3 +314,26 @@ select { padding: 6px 8px; }
   button, .switch::before { transition: none; }
 }
 kbd.held { color: var(--ink); background: var(--accent); }
+.pad-tip, .pad-on .keys, .pad-on #start .icon { display: none; }
+.pad-on #start button::before {
+  content: attr(data-pad);
+  padding: .12em .33em;
+  border: 1px solid currentColor;
+  border-radius: .42em;
+  font: bold .76em/1.2 Arial, sans-serif;
+  letter-spacing: 0;
+}
+.pad-on #start button { padding-inline: .7em; white-space: nowrap; }
+#pad-status, #pad-pause { font-size: 14px; color: #a9e9ff; }
+#help-page h3 { font-size: 16px; margin: 16px 0 0; color: var(--accent); }
+.pad-on dialog :is(button,select):focus { outline: 3px solid var(--accent); outline-offset: 4px; }
+@media (min-width: 761px) and (min-height: 551px) and (pointer: fine) {
+  .pad-on .pad-tip { display: block; font-size: 13px; text-shadow: 0 1px 4px #012337; }
+  .pad-tip kbd { display: inline-block; width: 42px; }
+}
+@media (max-width: 520px) {
+  .pad-on #start button { padding-inline: .38em; gap: .28em; }
+}
+@media (max-width: 365px), (max-width: 460px) and (orientation: landscape) {
+  .pad-on #start button { font-size: 13px; }
+}

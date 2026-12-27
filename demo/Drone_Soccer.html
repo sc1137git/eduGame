@@ -15,6 +15,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0d3147">
     <title>無人機足球｜海島訓練場 · eduGame</title>
+    <meta name="description" content="駕駛無人機穿越海上球門，挑戰三分鐘得分紀錄，或自由飛越燈塔與群島。支援鍵盤、觸控和標準雙搖桿手把。">
+    <meta property="og:title" content="海島無人機足球｜eduGame">
+    <meta property="og:description" content="飛越碧藍海面，對準紅白球門！選擇三分鐘計時挑戰，或自由繞島飛行。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://sc1137git.github.io/eduGame/demo/Drone_Soccer.html">
+    <meta property="og:image" content="https://sc1137git.github.io/eduGame/demo/island/flight.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="無人機朝海上的紅白球門飛行，遠方島嶼有棕櫚樹和燈塔">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" href="island/game.css">
     <link rel="icon" href="data:,">
 </head>
@@ -70,6 +80,7 @@
         </div>
         <div class="stick-label">升降 · 轉向</div>
         <div class="keys"><kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd></div>
+        <div class="pad-tip"><kbd>Y / △</kbd> 切換視角</div>
       </div>
       <div class="stick">
         <div id="joy-right" class="joystick" aria-label="右搖桿，前進後退與左右平移">
@@ -77,13 +88,14 @@
         </div>
         <div class="stick-label">前後 · 平移</div>
         <div class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></div>
+        <div class="pad-tip"><kbd>B / ○</kbd> 返回起點</div>
       </div>
     </div>
     <div id="mission">
       <div id="game-msg" role="status">正向穿環得分，退回中線再進攻</div>
       <div id="start" class="choices">
-        <button id="btn-start" class="primary"><svg class="icon"><use href="#play"/></svg>計時挑戰</button>
-        <button id="btn-free" class="secondary"><svg class="icon"><use href="#compass"/></svg>自由飛行</button>
+        <button id="btn-start" class="primary" data-pad="A / ×"><svg class="icon"><use href="#play"/></svg>計時挑戰</button>
+        <button id="btn-free" class="secondary" data-pad="X / □"><svg class="icon"><use href="#compass"/></svg>自由飛行</button>
       </div>
       <div id="setup" class="choices" hidden>
         <button id="btn-prop" class="primary">1. 安裝螺旋槳</button>
@@ -103,6 +115,7 @@
       <button class="round" id="btn-close" aria-label="關閉"><svg class="icon"><use href="#close"/></svg></button>
     </div>
     <section id="settings-page" hidden>
+      <p id="pad-status" role="status">實體手把尚未連線。連接後請在遊戲中按一下手把按鍵。</p>
       <div class="row">
         <div>守門員<small>加上兩架會攔截進攻的防守機</small></div>
         <button type="button" id="btn-goalie" class="switch" role="switch" aria-checked="false" aria-label="守門員"></button>
@@ -132,11 +145,16 @@
         <dt>Esc</dt><dd>暫停或繼續</dd>
       </dl>
       <p>也可以雙手拖動搖桿。紅燈是機尾，藍燈是機頭。跟隨視角可用滾輪或雙指縮放。</p>
+      <h3>實體手把</h3>
+      <p>用 USB 或藍牙連接標準雙搖桿手把，按一下按鍵啟用。左搖桿升降、轉向，右搖桿前後、平移。</p>
+      <p>A／× 計時挑戰，X／□ 自由飛行。Y／△ 切換視角，B／○ 返回起點。左右肩鍵縮放，Start／Options 暫停或繼續。</p>
+      <p>十字鍵 ↑ 開設定、↓ 看說明。在選單用 ↑ ↓ 選擇，A／× 確認，B／○ 返回。</p>
       <p>自由飛行不限時，可以飛出球場探索群島。接近陸地時，無人機會自動爬升。</p>
       <button id="btn-got-it" class="primary">知道了</button>
     </section>
     <section id="pause-page" hidden>
       <p id="result" hidden></p>
+      <p id="pad-pause" hidden></p>
       <button id="btn-continue" class="primary">繼續飛行</button>
       <button id="btn-reset" class="secondary">重置場地</button>
       <button id="btn-exit" class="secondary">返回主選單</button>
@@ -148,6 +166,7 @@
   </div>
   <script src="island/vendor/three.r128.min.js"></script>
   <script src="island/flight.js"></script>
+  <script src="island/gamepad.js"></script>
   <script src="island/geometry.js"></script>
   <script src="island/land.js"></script>
   <script src="island/water.js"></script>

@@ -29,6 +29,7 @@
 
   const { Flight, axes, clamp } = Island;
   const game = new Flight(), pressed = new Set(), joy = axes(), tilt = axes();
+  const pad = new Island.FlightPad();
   const releases = [];
   const state = {
     screen: 'ready', manual: false, props: true, battery: true,
@@ -62,6 +63,7 @@
 
   function flightHint() {
     const { PAD, GATE } = Island;
+    if (pad.connected && pad.centerFirst) return '請先將手把兩支搖桿回中';
     if (game.pad && game.y < .2 && Math.hypot(game.x, game.z - PAD.z) < PAD.radius + .06) {
       return '上推左搖桿或按 W 起飛';
     }
@@ -95,6 +97,7 @@
 
   function clearControls() {
     pressed.clear();
+    pad.release();
     for (const release of releases) release();
     state.tiltBase = null;
     tilt.pitch = tilt.roll = 0;
@@ -182,11 +185,17 @@
     $('btn-build').parentElement.hidden = state.screen !== 'ready';
     $('btn-goalie').parentElement.hidden = game.mode === 'free';
     if (!dialog.open) dialog.showModal();
+    $('pad-pause').hidden = !pad.connected;
+    if (pad.connected) {
+      $('pad-pause').textContent = '十字鍵 ↑ ↓ 選擇，A／× 確認';
+      if (page === 'pause') $(ended ? 'btn-reset' : 'btn-continue').focus();
+    }
     dialog.scrollTop = 0;
     dirty = true;
   }
   function closePage() {
     if (dialog.open) dialog.close();
+    pad.release();
     last = 0;
     dirty = true;
     state.tiltBase = null;
@@ -277,8 +286,8 @@
     const caps = zone.parentNode.querySelectorAll('kbd');
     let pointer = null, cx, cy, radius;
     function render() {
-      const x = joy[xAxis] + pressed.has(positive) - pressed.has(negative);
-      const y = joy[yAxis] + pressed.has(up) - pressed.has(down);
+      const x = joy[xAxis] + pad.input[xAxis] + pressed.has(positive) - pressed.has(negative);
+      const y = joy[yAxis] + pad.input[yAxis] + pressed.has(up) - pressed.has(down);
       const scale = 32 / .36 / Math.max(1,Math.hypot(x,y));
       knob.style.transform = 'translate(' + x * scale + '%, ' + -y * scale + '%)';
       zone.classList.toggle('active', Boolean(x || y));
@@ -318,6 +327,89 @@
 
   const sticks = [joystick('left','yaw','throttle','a','d','w','s'),
     joystick('right','roll','pitch','arrowleft','arrowright','arrowup','arrowdown')];
+
+  function padMenu(action) {
+    if (action === 'pause' || action === 'back') {
+      if (state.screen === 'ended') reset();
+      else closePage();
+      return;
+    }
+    const items = [...dialog.querySelectorAll('section:not([hidden]) :is(button,select):enabled')];
+    const index = items.indexOf(document.activeElement);
+    if (action === 'up' || action === 'down') {
+      const next = index < 0 ? 0 : (index + (action === 'up' ? -1 : 1) + items.length) % items.length;
+      items[next]?.focus();
+    } else if (items[index] === $('quality')) {
+      const select = $('quality');
+      if (['confirm','left','right'].includes(action)) {
+        const n = select.options.length;
+        select.selectedIndex = (select.selectedIndex + n + (action === 'left' ? -1 : 1)) % n;
+        select.onchange();
+      }
+    } else if (action === 'confirm') {
+      (items[index] || $('btn-close')).click();
+    }
+  }
+
+  function padAction(action) {
+    if (dialog.open) return padMenu(action);
+    const ready = state.screen === 'ready';
+    if (action === 'up') openPage('settings');
+    else if (action === 'down') openPage('help');
+    else if (action === 'view') changeView();
+    else if (action === 'back') home();
+    else if (action === 'pause' && !ready) pause();
+    else if (ready && (action === 'confirm' || action === 'pause')) {
+      if (!state.props) $('btn-prop').click();
+      else if (!state.battery) $('btn-batt').click();
+      else reset('match');
+    } else if (ready && action === 'alt') reset('free');
+    else if (!view.fixed && (action === 'zoomIn' || action === 'zoomOut')) {
+      view.setZoom(view.zoom * (action === 'zoomIn' ? .8 : 1.25));
+      dirty = true;
+    }
+  }
+
+  function padChanged(lost) {
+    const messages = {
+      waiting: '尚未偵測到手把。連接後在遊戲中按一下手把按鍵。',
+      connected: '實體手把已連線。請將雙搖桿回中，按 Start／Options 暫停。',
+      unsupported: '手把沒有標準雙搖桿配置。可嘗試切換至 XInput 模式。',
+      unavailable: '此瀏覽器未開放手把功能。請用支援手把的瀏覽器開啟 HTTPS 網頁。'
+    };
+    document.body.classList.toggle('pad-on', pad.connected);
+    updateText('pad-status', messages[pad.status]);
+    if (lost) {
+      suspend();
+      if (dialog.open && !$('pause-page').hidden && state.screen === 'playing') {
+        $('pad-pause').hidden = false;
+        $('pad-pause').textContent = '手把已斷線。可重新連接或改用螢幕搖桿，再按繼續。';
+      } else if (!dialog.open) notice('手把已斷線');
+    } else if (pad.connected && !dialog.open) {
+      notice('手把已連線 · Start 暫停', 'status', 2.5);
+    } else if (pad.connected && !$('pause-page').hidden) {
+      $('pad-pause').hidden = false;
+      $('pad-pause').textContent = '手把已連線。十字鍵 ↑ ↓ 選擇，A／× 確認';
+      $(state.screen === 'ended' ? 'btn-reset' : 'btn-continue').focus();
+    }
+  }
+
+  function pollPad() {
+    if (pad.status === 'unavailable' || !document.hasFocus()) return;
+    const before = pad.status;
+    let pads;
+    // Some embedded browsers deny access through Permissions Policy.
+    try { pads = navigator.getGamepads?.(); } catch { pads = null; }
+    const sample = pad.sample(pads);
+    if (before !== pad.status) padChanged(before === 'connected');
+    if (sample?.action) padAction(sample.action);
+    if (sample?.moved && !dialog.open) sticks.forEach(render => render());
+  }
+  window.addEventListener('gamepaddisconnected', e => {
+    if (e.gamepad.index !== pad.index) return;
+    pad.disconnect();
+    padChanged(true);
+  });
   const keys = new Set(['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright']);
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
@@ -383,6 +475,7 @@
 
   function suspend() {
     clearControls();
+    pad.ignoreHeldButtons();
     touches.clear();
     if (state.screen === 'playing' && !dialog.open) openPage('pause');
     last = 0;
@@ -409,10 +502,10 @@
       state.noticeLeft -= dt;
       if (state.noticeLeft <= 0) $('notice').hidden = true;
       if (playing) {
-        control.throttle = joy.throttle + keyAxis('w','s');
-        control.yaw = joy.yaw + keyAxis('d','a');
-        control.pitch = joy.pitch + keyAxis('arrowup','arrowdown') + tilt.pitch;
-        control.roll = joy.roll + keyAxis('arrowright','arrowleft') + tilt.roll;
+        control.throttle = joy.throttle + pad.input.throttle + keyAxis('w','s');
+        control.yaw = joy.yaw + pad.input.yaw + keyAxis('d','a');
+        control.pitch = joy.pitch + pad.input.pitch + keyAxis('arrowup','arrowdown') + tilt.pitch;
+        control.roll = joy.roll + pad.input.roll + keyAxis('arrowright','arrowleft') + tilt.roll;
         game.update(dt, control, flightEvent, view.clearance);
         telemetry();
         updateText('game-msg', flightHint());
@@ -425,6 +518,8 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
+    // Poll while paused as well, so the same button can resume the game.
+    if (!document.hidden) pollPad();
     if (document.hidden || (!dirty && (dialog.open || stepMode))) { last = 0; return; }
     const dt = last ? Math.max(0, now - last) * .001 : 0;
     if (!dirty && state.screen === 'ready' && dt < 1 / (fineMotion ? 31 : 6)) return;

@@ -1,6 +1,8 @@
 # 無人機足球｜海島訓練場
 
-從 eduGame 首頁點選「海島無人機足球」，或直接開啟 [Drone_Soccer.html](../Drone_Soccer.html)。遊戲使用 Three.js r128 和 WebGL，可直接放在靜態網站。上傳時請保留 `demo/island` 的相對位置。
+從 eduGame 首頁點選「海島無人機足球」，或直接開啟[海島版](../Drone_Soccer.html)。遊戲使用 Three.js r128 和 WebGL，可直接放在靜態網站。上傳時請保留 `demo/island` 的相對位置。
+
+分享時可以先開啟[升級前後對照頁](../Drone_Soccer_Compare.html)。拖曳分隔線比較兩版的開場截圖，再選擇下方任一版試飛。[經典版 v0.23](../Drone_Soccer_Classic.html) 完整保留升級前的綠色球場、裝機流程與原始操作，需連線載入 Three.js。以下操作說明適用於海島版。
 
 ## 飛行練習
 
@@ -19,18 +21,35 @@
 
 體感控制需要支援方向感測器的裝置，部分瀏覽器要求 HTTPS 和授權。開啟後，在關閉設定選單時保持舒適握姿以校正。改用雙搖桿不需要感測器。
 
+## 實體手把
+
+用 USB 或藍牙連接標準雙搖桿手把，在支援 Gamepad API 的瀏覽器開啟 HTTPS 遊戲頁，按一下手把按鍵再放開。「飛行設定」會顯示連線狀態。瀏覽器需要將手把辨識為 `standard` 配置，部分多模式手把可切到 XInput 再連接。
+
+| 操作 | Xbox 配置 | PlayStation 配置 |
+| --- | --- | --- |
+| 升降、轉向 | 左搖桿 | 左搖桿 |
+| 前後、左右平移 | 右搖桿 | 右搖桿 |
+| 計時挑戰、確認、逐步裝機 | A | × |
+| 自由飛行 | X | □ |
+| 切換視角 | Y | △ |
+| 飛行中返回起點、關閉選單 | B | ○ |
+| 拉遠、拉近 | LB、RB | L1、R1 |
+| 暫停或繼續 | Start / Menu | Options |
+
+十字鍵 ↑ 開啟設定，↓ 查看說明。選單內按 ↑ ↓ 選擇項目，← → 可更改畫質。飛行中手把斷線會自動暫停，保留時間和分數。恢復後先讓兩支搖桿回中再操作，也能改用鍵盤或螢幕搖桿。
+
 ## 離線版及測試
 
 在專案根目錄執行以下指令即可用 Node.js 產生內含樣式、程式和授權的單一 HTML。離線版不載入網站的 Google 代碼。測試與匯出都不需要安裝 npm 套件。
 
 ```sh
 node tools/export-drone-soccer.cjs > Drone-Soccer-Island.html
-node --test tests/drone-soccer.test.cjs
+node --test tests/*.test.cjs
 ```
 
 ## 場景維護
 
-- `flight.js` 負責飛行、過環判定、守門和倒數。`game.js` 處理選單、輸入與儀表。`scene.js` 控制相機和繪圖品質。
+- `flight.js` 負責飛行、過環判定、守門和倒數。`gamepad.js` 讀取標準手把的搖桿和按鍵狀態。`game.js` 處理選單、輸入與儀表。`scene.js` 控制相機和繪圖品質。
 - `geometry.js`、`land.js` 和 `equipment.js` 建立島嶼、機身及球場。`water.js` 用解析波形、深度著色、菲涅耳反射及岸邊泡沫繪製海面。海床與沙灘共用高度資料，浮標使用相同的波形。
 - 預設自動調整畫質。流暢模式會略過平面鏡射並減少細波，保留相同的飛行及計分規則。
 - [固定時間的場景](../Drone_Soccer.html?inspect=final&t=2.4&seed=317&clean) 可重複取景。把 `inspect` 改成 `normals`、`height`、`depth`、`fresnel`、`reflection`、`transmission`、`foam` 或 `glint` 可分別檢視水面。也支援 `clay`、`albedo`、`direct`。移除 `clean` 可顯示介面，移除 `t` 可恢復動畫。

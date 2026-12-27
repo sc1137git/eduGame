@@ -1,14 +1,14 @@
 // 投影用的受力示意圖。機頭向右，圖中向上為正，先忽略阻力。和遊戲的飛行控制分開。
 const lessons = [
   {
-    name: '看旋翼', prompt: '從上往下看，哪一支槳跟甲轉同一個方向？',
-    guess: ['乙，右上角', '丁，右下角'], answer: 1,
+    name: '看旋翼', prompt: '從上往下看，左上角的甲順時針轉。哪支槳跟它同向？',
+    guess: ['乙 右上', '丙 左下', '丁 右下'], answer: 2,
     cue: '找找看四個馬達，每一個都帶動一支螺旋槳。圖中省略了外面的保護籠。',
-    view: '從上往下看，甲順時針轉。', initial: 2, result: 2,
+    view: '從上往下看，機頭朝上。左上角的甲順時針轉。', initial: 2, result: 2,
     scenes: [
       ['看馬達', '找金色的圓心。四個馬達分別帶動四支螺旋槳。'],
       ['看槳葉', '每支螺旋槳都有槳葉。圖中一支槳有兩片槳葉，兩片一起轉。'],
-      ['看轉向', '這種裝法，對角同向，相鄰反向。穩定懸停時，兩對槳扭轉機身的作用剛好抵消。'],
+      ['看轉向', '右下角的丁和甲同向。圖中對角同向，相鄰反向。穩定懸停時，兩對槳扭轉機身的作用互相抵消。'],
     ],
     game: '今天只用模擬器。遊戲裡球形的保護籠，包住了馬達和螺旋槳。',
   },
@@ -181,6 +181,7 @@ function diagram(step, scene, seen) {
 }
 
 export function mountScience(root) {
+  const guessSlots = Math.max(...lessons.map(lesson => lesson.guess.length));
   const buttons = (type, labels) => labels.map((name, i) =>
     `<button type="button" data-${type}="${i}">${name}</button>`).join('');
   root.innerHTML = `
@@ -199,7 +200,7 @@ export function mountScience(root) {
         <div id="sciCounter"></div>
         <h3 id="sciPrompt"></h3>
         <div class="sci-options" role="group" aria-labelledby="sciPrompt">
-          ${buttons('guess', ['', ''])}
+          ${buttons('guess', Array(guessSlots).fill(''))}
         </div>
         <div id="sciExplain" role="status" aria-atomic="true"></div>
         <div class="sci-controls">
@@ -229,8 +230,9 @@ export function mountScience(root) {
     get('sciCounter').textContent = `第 ${i + 1} 題 ／ 共 ${lessons.length} 題`;
     get('sciPrompt').textContent = item.prompt;
     guesses.forEach((b, n) => {
-      b.textContent = item.guess[n];
-      b.disabled = false;
+      b.hidden = n >= item.guess.length;
+      b.disabled = b.hidden;
+      b.textContent = item.guess[n] ?? '';
       delete b.dataset.result;
     });
     reveal.textContent = '直接看結果';

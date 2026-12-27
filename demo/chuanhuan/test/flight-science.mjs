@@ -72,11 +72,13 @@ function lesson() {
 test('四題可預測、改看比較圖、再猜、直接看結果與循環，鍵盤焦點跟隨操作', () => {
   const l = lesson(), key = { detail: 0 };
   assert.equal(l.step.length, 4);
-  for (const [i, answer] of [1, 0, 1, 0].entries()) {
+  for (const [i, answer] of [2, 0, 1, 0].entries()) {
     assert.equal(l.step[i]['aria-pressed'], 'true');
     assert.equal(l.scenes().length, 0);
-    l.guess[1 - answer].onclick(key);
-    assert.equal(l.guess[1 - answer].dataset.result, 'wrong');
+    assert.equal(l.guess.filter(b => !b.hidden).length, i === 0 ? 3 : 2);
+    const wrong = i === 0 ? 1 : 1 - answer;
+    l.guess[wrong].onclick(key);
+    assert.equal(l.guess[wrong].dataset.result, 'wrong');
     assert.equal(l.guess[answer].dataset.result, 'right');
     assert.ok(l.guess.every(b => b.disabled));
     assert.equal(l.scenes().length, 3);
@@ -90,7 +92,7 @@ test('四題可預測、改看比較圖、再猜、直接看結果與循環，�
     assert.equal(views.size, 3);
     l.reveal.onclick(key);
     assert.equal(l.focused(), l.guess[0]);
-    assert.ok(l.guess.every(b => !b.disabled && !b.dataset.result));
+    assert.ok(l.guess.every(b => b.disabled === b.hidden && !b.dataset.result));
     l.guess[answer].onclick();
     assert.match(l.explain(), /猜對了/);
     l.step[i].onclick();
@@ -104,6 +106,15 @@ test('四題可預測、改看比較圖、再猜、直接看結果與循環，�
 test('轉向先只揭示甲，對角成對。氣流與推力可分開看，手把說明符合直覺配置', () => {
   const l = lesson();
   assert.equal(l.diagram().match(/sci-spin/g).length, 1);
+  assert.match(l.diagram(), /左上角的甲順時針轉/);
+  assert.deepEqual(l.guess.map(b => b.textContent), ['乙 右上', '丙 左下', '丁 右下']);
+  for (const b of l.guess.slice(0, 2)) {
+    b.onclick();
+    assert.equal(b.dataset.result, 'wrong');
+    assert.equal(l.guess[2].dataset.result, 'right');
+    assert.match(l.explain(), /右下角的丁和甲同向/);
+    l.reveal.onclick();
+  }
   l.reveal.onclick();
   assert.deepEqual([...l.diagram().matchAll(/>(.時針)</g)].map(m => m[1]), ['順時針', '逆時針', '逆時針', '順時針']);
   assert.equal(l.diagram().match(/sci-reverse/g).length, 2);

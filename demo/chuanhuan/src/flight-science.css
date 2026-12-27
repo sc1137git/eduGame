@@ -29,8 +29,8 @@
 #science .sci-class{display:flex;flex-direction:column;padding:18px clamp(20px,2.1vw,32px) 14px}
 #science #sciCounter{font-size:1rem;font-weight:800;color:#086958;letter-spacing:.04em}
 #science #sciPrompt{font-size:clamp(1.3rem,1.95vw,1.68rem);line-height:1.46;margin-top:4px;text-wrap:pretty}
-#science .sci-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
-#science .sci-options button{padding:10px 6px;border:1.5px solid #a5bab6;font-size:1.18rem;background:#f8fbf9;min-height:50px}
+#science .sci-options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin:15px 0}
+#science .sci-options button{padding:10px 6px;border:1.5px solid #a5bab6;font-size:1.18rem;background:#f8fbf9;min-height:50px;text-wrap:balance}
 #science .sci-options button:enabled:hover, #science .sci-options button[data-result=right]{background:#ddfbf0;color:#025943;border-color:#13886f}
 #science .sci-options button[data-result=wrong]{background:#fff1ee;color:#a6372b;border-color:#d77367}
 #science #sciExplain{padding:12px 17px 14px;background:#fff6d6;color:#3d3213;border-radius:10px;font-size:1.14rem;line-height:1.55;margin-bottom:16px;text-wrap:pretty}

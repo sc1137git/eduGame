@@ -93,15 +93,23 @@ async function plan(p) {
   assert.equal(await p.innerText('#digits'), '06:00');
 }
 async function science(p) {
-  const answers = [1, 0, 1, 0];
+  const answers = [2, 0, 1, 0];
   for (const [i, answer] of answers.entries()) {
     if (i === 1) await p.click('#routeNext');
     else if (i > 1) await p.click('#sciNext');
     await panel(p, 'science');
     assert.equal(await p.getAttribute('#science [data-step][aria-pressed=true]', 'data-step'), String(i));
     assert.equal(await p.locator('#science [data-scene]').count(), 0);
-    await p.click('#science [data-guess="' + (1 - answer) + '"]');
+    const guesses = p.locator('#science [data-guess]:visible');
+    assert.equal(await guesses.count(), i === 0 ? 3 : 2);
+    if (i === 0) {
+      assert.match(await p.innerText('#sciPrompt'), /左上角的甲順時針轉/);
+      assert.deepEqual(await guesses.allTextContents(), ['乙 右上', '丙 左下', '丁 右下']);
+    }
+    await guesses.nth(i === 0 ? 1 : 1 - answer).click();
+    assert.ok(await guesses.evaluateAll(nodes => nodes.every(b => b.scrollWidth <= b.clientWidth + 1)));
     assert.equal(await p.getAttribute('#science [data-result=right]', 'data-guess'), String(answer));
+    if (i === 0) assert.match(await p.innerText('#sciExplain'), /右下角的丁和甲同向/);
     await p.click('#sciReveal');
     await p.click('#science [data-guess="' + answer + '"]');
     assert.match(await p.innerText('#sciExplain'), /猜對/);
@@ -198,8 +206,7 @@ async function route(viewport) {
   await p.click('#showScience');
   await panel(p, 'science');
   assert.match(await p.innerText('#routeHint'), /1 \/ 6/);
-  if (desktop) await science(p);
-  else await p.click('#routeNext');
+  await science(p);
   assert.match(await p.innerText('#routeHint'), /2 \/ 6/);
   assert.equal(await p.innerText('#routeDigits'), '08:00');
   let n = 2;

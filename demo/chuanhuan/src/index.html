@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>穿環！無人機足球</title>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>穿環！無人機足球</title><link rel="icon" href="data:,">
 <style>
 :root{--ink:#0d1b24;--pan:#12262f;--pan2:#1b3540;--line:#2f515d;--tx:#eef6f6;--mut:#a3bdc4;--y:#ffd23e;--r:#ff6d5d;--b:#4bb0ff;--ok:#5fdc9a;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--tx);font:16px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #gl{position:fixed;inset:0}#gl canvas{display:block}[hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--pan2);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:700}button:hover{background:#25444f}button:disabled{opacity:.45;cursor:default}
 button.go{background:var(--y);color:#1a1a10;border-color:var(--y)}button.go:hover{background:#ffde6e}button.txt{background:none;border-color:transparent;color:var(--mut)}button.txt:hover{color:var(--tx)}
-:focus-visible{outline:3px solid #fff;outline-offset:2px}input[type=text]{background:#0b171e;border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;user-select:text;-webkit-user-select:text}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}input[type=text],input[type=password]{background:#0b171e;border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;user-select:text;-webkit-user-select:text}
 .scr{position:fixed;inset:0;overflow:auto;padding:max(24px,env(safe-area-inset-top)) clamp(16px,4vw,56px) 24px;background:rgba(9,20,27,.82)}
 #home{background:linear-gradient(90deg,rgba(9,20,27,.94) 0,rgba(9,20,27,.8) 34%,rgba(9,20,27,0) 66%);display:flex;flex-direction:column;justify-content:safe center}
 #home .in{width:min(380px,100%)}h1{font-size:clamp(64px,11vw,112px);line-height:1;margin:0 0 6px -4px;font-weight:900;letter-spacing:-.02em}h1 i{font-style:normal;color:var(--y)}h2{font-size:28px;margin:0 0 4px;font-weight:900}h3{font-size:17px;margin:22px 0 8px}p{margin:0 0 12px;color:var(--mut)}
@@ -25,47 +25,269 @@ button.go{background:var(--y);color:#1a1a10;border-color:var(--y)}button.go:hove
 .edge{position:absolute;opacity:0;background:var(--g)}#eL{inset:0 auto 0 0;width:22vw;--g:linear-gradient(90deg,rgba(255,80,60,.8),transparent)}#eR{inset:0 0 0 auto;width:22vw;--g:linear-gradient(270deg,rgba(255,80,60,.8),transparent)}#eT{inset:0 0 auto 0;height:22vh;--g:linear-gradient(180deg,rgba(255,80,60,.8),transparent)}#eB{inset:auto 0 0 0;height:22vh;--g:linear-gradient(0deg,rgba(255,80,60,.8),transparent)}
 #feed{position:absolute;left:16px;top:16px;display:grid;gap:4px;font-size:14px;max-width:32vw}#feed div{background:rgba(9,20,27,.75);border-radius:6px;padding:3px 10px;width:fit-content;animation:fd 5s forwards}@keyframes fd{80%{opacity:1}100%{opacity:0}}
 #tr1{position:absolute;top:12px;right:12px;display:flex;gap:8px}#tr1 button{pointer-events:auto;background:rgba(9,20,27,.85)}
-#refc{position:absolute;right:12px;top:70px;display:flex;gap:10px;align-items:center;background:rgba(9,20,27,.9);border-radius:10px;padding:6px 16px 0 8px;max-width:300px;--f:var(--y);translate:120% 0;transition:translate .25s}#refc.on{translate:0 0}#refc svg{flex:none;display:block}#refc b{display:block;font-size:13px;color:var(--mut)}#refc span{font-weight:700;font-size:18px;line-height:1.3}#refc .cl{fill:var(--f)}#refc.on .fl{transform-origin:58px 54px;animation:wv .45s ease-in-out infinite alternate}#refc.warn .fl{animation:none}@keyframes wv{from{rotate:-26deg}to{rotate:26deg}}
+#refc{position:absolute;right:12px;top:70px;display:flex;gap:10px;align-items:center;background:rgba(9,20,27,.9);border-radius:10px;padding:10px 16px;max-width:300px;--f:var(--y);translate:120% 0;transition:translate .25s}#refc.on{translate:0 0}#refc svg{flex:none;display:block}#refc b{display:block;font-size:13px;color:var(--mut)}#refc span{font-weight:700;font-size:18px;line-height:1.3}#refc b{color:var(--f)}
 .lv{display:grid;gap:10px}.lv button{display:flex;justify-content:space-between;gap:14px;align-items:center;text-align:left;padding:12px 18px;font-size:18px}.lv small{display:block;font-weight:400;font-size:15px;color:var(--mut)}.st3{flex:none;font-size:24px;letter-spacing:2px;color:var(--y)}.stars{font-size:72px;line-height:1.2;color:var(--y)}.stars i,.st3 i{font-style:normal;color:#48666f}
 #tch{position:absolute;inset:auto 0 0 0;height:46vh;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 24px}.stk{width:138px;height:138px;border-radius:50%;background:rgba(9,20,27,.4);border:2px solid rgba(255,255,255,.55);display:grid;place-items:center;pointer-events:auto;touch-action:none}.stk i{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.85);pointer-events:none}#tb{position:absolute;right:40px;bottom:178px;width:76px;height:60px;pointer-events:auto;touch-action:none;background:var(--y);color:#1a1a10}.tc #map,.tc #bot .kh{display:none}.tc #bot{bottom:14px}
 table{border-collapse:collapse;width:100%;background:var(--pan);border-radius:10px;overflow:hidden}th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:700;font-size:14px}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}tr.r td:first-child{box-shadow:inset 5px 0 var(--r)}tr.b td:first-child{box-shadow:inset 5px 0 var(--b)}tr.me{background:#3a3a1e}.tw{overflow-x:auto}
 .sticks{display:flex;gap:22px;align-items:center;flex-wrap:wrap;background:var(--pan);border-radius:10px;padding:16px}.pv{width:104px;height:104px;border-radius:50%;border:2px solid var(--line);position:relative;background:#0b171e}.pv i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:var(--y)}.vu{display:flex;gap:10px;align-items:flex-end;height:104px}.vu div{width:26px;height:80px;background:#0b171e;border-radius:5px;position:relative;overflow:hidden}.vu i{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:var(--r)}.vu span{font-size:12px;color:var(--mut);display:block;text-align:center}
 .rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.rec button{text-align:left}.rec small{display:block;color:var(--mut);font-weight:400}
 label.rg{display:grid;grid-template-columns:120px 1fr 46px;gap:12px;align-items:center;margin:8px 0}input[type=range]{accent-color:var(--y);width:100%}label.ck{display:flex;gap:10px;align-items:center;margin:10px 0}input[type=checkbox]{width:20px;height:20px;accent-color:var(--y)}
+.gate{display:grid;place-items:center}.gate .box{max-width:430px;background:var(--pan);padding:24px;border-radius:14px}.gate form{display:grid;gap:14px}#teacherCode{font:700 24px monospace;text-transform:uppercase;letter-spacing:3px}#authHint{color:var(--y);min-height:1.6em;margin:0}.rules{font-size:14px;color:var(--mut);margin:12px 0;line-height:1.65}
 #host{background:rgba(9,20,27,.93)}#host .g{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:28px;align-items:start}#qr{background:#fff;border-radius:10px;padding:14px;width:min(100%,300px)}#qr svg{display:block;width:100%;height:auto}.url{font-size:clamp(22px,2.4vw,32px);font-weight:900;color:var(--y);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere;line-height:1.3}
 #toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#fff;color:#10222b;font-weight:700;border-radius:8px;padding:10px 18px;z-index:9;max-width:92vw}
 @media(max-width:700px){#tr1{top:76px}#msg{top:128px}#refc{top:176px}#tr1 button{padding:8px 10px;font-size:14px}#host .g,.two{grid-template-columns:1fr}.teams{gap:8px}.team{padding:8px}.slot{padding:8px 10px;flex-direction:column;gap:0}#home{background:rgba(9,20,27,.75)}#feed{display:none}#alt{left:12px}#sc b{min-width:48px;font-size:26px}#sc div{padding:3px 10px;min-width:84px}label.rg{grid-template-columns:90px 1fr 40px}}
 @media(max-height:560px){#refc{top:62px;max-width:240px}#refc span{font-size:15px}#home{justify-content:flex-start}h1{font-size:52px}.stk{width:116px;height:116px}#tb{bottom:146px}#msg{top:70px}}
-@media(prefers-reduced-motion:reduce){#big.on{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#big.on{animation:announce 1.5s steps(1,end)}@keyframes announce{0%{opacity:1}100%{opacity:0}}}
 #brief{background:none;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:16px}.ch{display:flex;gap:8px;flex-wrap:wrap}.ch button{background:rgba(9,20,27,.85)}.ch button[aria-pressed=true]{background:#fff;color:#10222b}.cap{background:rgba(9,20,27,.93);border-radius:12px;padding:16px 22px;width:min(980px,100%);margin:0 auto}.ct{display:flex;gap:14px;align-items:center}.ct h2{font-size:clamp(24px,3vw,34px)}#bn{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums}#btag{background:var(--y);color:#1a1a10;font-weight:700;font-size:14px;border-radius:6px;padding:2px 10px}#btag:empty{display:none}#bx{color:var(--tx);font-size:clamp(17px,2vw,23px);line-height:1.5;margin:6px 0 12px;min-height:3em}.pg{height:5px;background:#0b171e;border-radius:3px;margin-bottom:12px}.pg i{display:block;height:100%;width:100%;background:var(--y);border-radius:3px;transform-origin:0 0;transform:scaleX(0)}.bb{display:flex;gap:10px;flex-wrap:wrap}#bCl{margin-left:auto}#bbig{align-self:center;font-weight:900;font-size:clamp(36px,6vw,76px);background:rgba(9,20,27,.82);border-radius:14px;padding:2px 28px}#bbig:empty{visibility:hidden}@media(max-height:560px){.cap{padding:8px 14px}#bx{min-height:0;font-size:16px;margin:2px 0 6px}.bb button{min-height:38px;padding:5px 12px}#brief{padding-top:8px}.ch button{padding:4px 12px;min-height:36px}}
+/*STYLE*/
 </style></head><body>
 <div id="gl"></div>
 <div id="hud" hidden>
  <div class="edge" id="eL"></div><div class="edge" id="eR"></div><div class="edge" id="eT"></div><div class="edge" id="eB"></div>
- <div id="sc"><b id="s0">0</b><div><div id="tm">3:00</div><div id="st"></div></div><b id="s1">0</b></div><div id="msg"></div><div id="big"></div><div id="feed"></div>
+ <div id="sc"><b id="s0">0</b><div><div id="tm">3:00</div><div id="st"></div></div><b id="s1">0</b></div><div id="msg"></div><div id="flightStatus" hidden></div><div id="big"></div><div id="feed"></div>
  <div id="alt"><em></em><i></i><span></span></div><div id="arw"><span></span></div><canvas id="map" width="208" height="416"></canvas>
  <div id="bot"><span id="gr"></span><span class="bw">衝刺</span><div id="bo" class="bw"><i></i></div></div>
- <div id="tr1"><button id="vbtn"></button><button id="mbtn">選單</button></div><div id="refc"><svg viewBox="0 0 90 96" width="72" height="77" aria-hidden="true"><g class="fl"><path d="M62 50 74 6" stroke="#fff" stroke-width="3"/><path class="cl" d="M74 6q-11-5-19 1t-19 0l-5 19q11 5 19-1t19 0z"/><path d="M52 58 63 46" stroke="#e3b08a" stroke-width="8" stroke-linecap="round"/></g><path d="M22 96V72q0-18 20-18t20 18v24z" fill="#e9f04a"/><path d="M32 56v40M52 56v40" stroke="#1d262a" stroke-width="5"/><circle cx="42" cy="39" r="14" fill="#e3b08a"/><path d="M27 37a15 15 0 0 1 30 0l5 2H27z" fill="#1d262a"/><circle cx="38" cy="42" r="1.8"/><circle cx="48" cy="42" r="1.8"/></svg><div><b>裁判</b><span id="rft"></span></div></div><div id="tch" hidden><div class="stk" id="tl"><i></i></div><div class="stk" id="trr"><i></i></div><button id="tb">衝刺</button></div>
+ <div id="missionHud" hidden>
+  <div id="missionCoach"><div class="missionMeta"><span id="lessonTitle"></span><span id="lessonMetric"></span></div>
+    <div class="missionLine" aria-live="polite"><kbd id="lessonAction"></kbd><b id="lessonHint"></b></div><div class="missionTrack"><i id="lessonFill"></i></div>
+  </div>
+  <div id="lessonMe" hidden></div><div id="lessonTarget"><i></i><span id="targetName"></span></div>
+  <div id="lessonTouch" hidden><span id="leftHelp"></span><span id="rightHelp"></span></div>
+ </div>
+ <div id="collect" hidden><div><b>全班集合</b><span>先放下手把，抬頭看老師。</span><small>比賽已暫停，老師會讓大家一起繼續。</small></div></div>
+ <div id="tr1"><button id="vbtn"></button><button id="mbtn">選單</button></div><div id="refc" role="status"><div><b>裁判</b><span id="rft"></span></div></div><div id="tch" hidden><div class="stk" id="tl"><i></i></div><div class="stk" id="trr"><i></i></div><button id="tb">衝刺</button></div>
 </div>
-<div id="home" class="scr"><div class="in"><h1>穿<i>環</i>！</h1><p>無人機足球 3 對 3。穿過對方的球門環就得分。</p>
- <label class="col"><span>你的名字</span><input type="text" id="nm" maxlength="10" autocomplete="off" placeholder="例如：小明"></label>
- <div class="menu"><button class="go" id="bJoin">教室比賽</button><button id="bBr">賽前說明動畫</button><div class="two"><button id="bAtk">練習攻球門</button><button id="bDef">練習守球門</button></div><div class="two"><button id="bSolo">自己比賽</button><button id="bFree">自由練習</button></div><div class="two"><button id="bPad">手把測試</button><button id="bSet">設定</button></div></div><p id="hn" style="margin-top:14px"></p></div></div>
-<div id="rooms" class="scr" hidden><div class="box"><div class="top"><div><h2>選一個房間</h2><p id="rn" style="margin:0"></p></div><button class="txt bk">返回</button></div><div class="rooms" id="rl"></div><h3>自己開一間</h3><div id="rc"></div><button class="go" id="bMk" style="margin-top:16px">開房間</button></div></div>
+<div id="home" class="scr">
+  <nav class="homeTop"><a id="teacherLink" href="teacher.html" target="_blank" rel="noopener">教師研習 ↗</a><a id="boardLink" href="/scoreboard" target="_blank" rel="noopener" hidden>比賽記分板 ↗</a></nav>
+  <div class="in">
+    <div class="sport"><i></i>無人機足球 <em>3 × 3</em></div>
+    <h1>穿<i>環</i>！</h1>
+    <p class="lead">飛過對方的球門，再回家守住自己的環。</p>
+    <label class="nameField"><span>座號或暱稱</span><input type="text" id="nm" maxlength="10" autocomplete="off" placeholder="例如  8 號小熊"></label>
+    <div class="mainRoutes">
+      <button class="go" id="bLearn"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 31V6m0 1c8-7 14 6 23 0v15c-9 6-15-7-23 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg><span>新手任務<small id="learnHomeNote">美國手 · 自動定高</small></span><b>›</b></button>
+      <button id="bJoin"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="8" ry="14"/><ellipse cx="18" cy="18" rx="14" ry="6"/><circle cx="18" cy="18" r="3" fill="currentColor"/></g></svg><span>教室比賽<small id="joinState">正在連線</small></span><b>›</b></button>
+    </div>
+    <div class="sideRoutes"><button id="bAtk">練習攻球門</button><button id="bDef">練習守球門</button><button id="bSolo">自己比賽</button><button id="bFree">自由練習</button></div>
+    <div class="minorRoutes"><button id="bManual">進階油門</button><button id="bBr">賽前說明</button><button id="bPad">手把測試</button><button id="bSet">設定</button></div>
+    <p id="hn"></p>
+  </div>
+</div>
+<!--STUDENT_ENTRY-->
+<div class="scr" id="manual" hidden>
+  <section class="box manualBox">
+    <div class="top"><div class="sport"><i></i>進階練習　／　美國手 Mode 2</div><button class="bk txt">返回</button></div>
+    <h2>手動油門</h2>
+    <p>左桿推過平衡點起飛。快到目標時，稍減油門再調回平衡點。<a id="manualFilm" href="進階油門與旗號.mp4" target="_blank" rel="noopener">看示範 ↗</a></p>
+    <div id="manualPad"></div>
+    <p>本模擬水平時，<b>55%</b> 可平衡重力。回中 50% 會下降，機身傾斜要補油門。</p>
+    <p>W 加油門，S 減油門，放開維持油門。觸控放手回中。離開後恢復自動定高。</p>
+    <button id="manualLaunch" class="go">開始手動練習</button>
+  </section>
+</div>
+<div id="learn" class="scr" hidden>
+  <div class="learnBox">
+    <div class="top"><div><div class="sport"><i></i>飛行教室</div><h2>新手任務</h2></div><button class="bk">回首頁</button></div>
+    <div class="learnLayout">
+      <div><div class="learnStats"><span>第一堂先練 1、2 關</span><span id="learnCount"></span></div><div id="learnList"></div></div>
+      <div class="learnFocus">
+        <div id="learnDiagram"></div>
+        <div class="learnCopy">
+          <h3 id="learnName"></h3><p id="learnGoal"></p><div id="learnKeys"></div>
+          <p id="learnTip"></p><button id="learnStart" class="go">出發</button>
+        </div>
+      </div>
+    </div>
+    <div class="learnFoot"><small id="progressNote">不限時間，任何一關都能再練。進度記在這台裝置上。</small><button class="txt" id="learnClear">清除我的進度</button></div>
+  </div>
+</div>
+<div id="lessonEnd" class="scr gate" hidden>
+  <div class="box">
+    <div id="earnedMark" aria-hidden="true">✓</div>
+    <div class="sport" id="earnedCount"></div><h2 id="earnedTitle"></h2><p id="earnedTip"></p><p id="temporary" hidden>這台裝置無法儲存進度，請保持這個分頁開啟。</p>
+    <div class="menu"><button class="go" id="learnNext">下一關</button><button id="learnRetry">再練一次</button>
+    <button id="learnBack">選擇任務</button><button id="learnExit">回首頁</button></div>
+  </div>
+</div>
+<div id="rooms" class="scr" hidden><div class="box">
+  <div class="top"><div><div class="sport"><i></i>教室比賽</div><h2>選一個場地</h2></div><button class="txt bk">返回</button></div>
+  <div id="quickArea" hidden><div><b id="seatCall"></b><p>按一下就會分好場地和隊伍。</p></div><button class="go" id="quickJoin">自動入座</button></div>
+  <p id="rn" role="status"></p><div class="rooms" id="rl"></div>
+  <div id="createOwn"><h3>自己開一間</h3><div id="rc"></div><button class="go" id="bMk" style="margin-top:16px">開房間</button></div>
+</div></div>
 <div id="solo" class="scr" hidden><div class="box"><div class="top"><h2>自己玩</h2><button class="txt bk">返回</button></div><div id="so"></div><h3>你的位置</h3><div class="seg" id="sp"></div><button class="go" id="bGo" style="margin-top:20px">開始比賽</button></div></div>
 <div id="brief" class="scr" hidden><div class="ch" id="bch"></div><div id="bbig"></div><div class="cap"><div class="ct"><h2 id="bt"></h2><span id="btag"></span><span id="bn"></span></div><p id="bx"></p><div class="pg"><i id="bp"></i></div><div class="bb"><button id="bPv">上一步</button><button id="bHo">暫停</button><button class="go" id="bNe">下一步</button><button id="bAg2">重播這段</button><button class="txt" id="bCl">關閉說明</button></div></div></div>
 <div id="train" class="scr" hidden><div class="box"><div class="top"><div><h2 id="th"></h2><p id="tp" style="margin:0"></p></div><button class="txt bk">返回</button></div><div class="lv" id="tl5"></div></div></div>
 <div id="tend" class="scr" hidden><div class="box" style="max-width:480px"><h2 id="te" style="font-size:40px"></h2><div class="stars" id="ts"></div><p id="tr" style="font-size:18px"></p><div class="menu"><button class="go" id="bNx">下一關</button><button id="bRe">再練一次</button><button id="bTl">選別的關卡</button><button class="txt" id="bTx">回首頁</button></div></div></div>
-<div id="room" class="scr" hidden><div class="box"><div class="top"><div><h2 id="ro"></h2><p id="ri" style="margin:0"></p></div><button class="txt" id="bLv">離開房間</button></div><div class="teams" id="tms"></div><p id="rh" style="margin:14px 0"></p><button class="go" id="bSt">開始比賽</button> <button id="bRb">先看賽前說明</button><div id="roo"></div></div></div>
+<div id="room" class="scr" hidden><div class="box">
+  <div class="top"><div><h2 id="ro"></h2><p id="ri" style="margin:0"></p></div><button class="txt" id="bLv">離開房間</button></div>
+  <div class="seatCall"><div><strong id="myRole"></strong><p id="roleTask"></p></div><button id="seatReady" class="go">我準備好了</button></div>
+  <div class="teams" id="tms"></div><p id="rh" style="margin:14px 0"></p>
+  <button class="go" id="bSt">開始比賽</button> <button id="bRb">先看賽前說明</button><div id="roo"></div>
+</div></div>
 <div id="pad" class="scr" hidden><div class="box"><div class="top"><div><h2>手把測試</h2><p id="pn" style="margin:0"></p></div><button class="txt bk">返回</button></div>
  <div class="sticks"><div class="pv"><i id="p1"></i></div><div class="pv"><i id="p2"></i></div><div class="vu"><span><div><i id="v0"></i></div>重</span><span><div><i id="v1"></i></div>細</span><span><div><i id="v2"></i></div>左扳機</span><span><div><i id="v3"></i></div>右扳機</span></div><div id="pl" style="flex:1 1 180px"></div></div>
  <h3>按按看，每一種手感都不一樣</h3><div class="rec" id="rec"></div><label class="rg" style="margin-top:18px"><span>震動強度</span><input type="range" min="0" max="100" step="5" data-s="rumble"><output></output></label></div></div>
-<div id="set" class="scr" hidden><div class="box"><div class="top"><h2>設定</h2><button class="txt bk">返回</button></div><h3>操作方式</h3><div class="seg" id="lay"></div>
+<div id="set" class="scr" hidden><div class="box"><div class="top"><h2>設定</h2><button class="txt bk">返回</button></div><div id="layoutOptions"><h3>單機自選操作</h3><div class="seg" id="lay"></div></div><p id="layoutNote"></p>
  <h3>回饋</h3><label class="rg"><span>震動強度</span><input type="range" min="0" max="100" step="5" data-s="rumble"><output></output></label><label class="rg"><span>音量</span><input type="range" min="0" max="100" step="5" data-s="volume"><output></output></label><label class="ck"><input type="checkbox" data-c="aim">對準球門時用震動提示</label><label class="ck"><input type="checkbox" data-c="shake">碰撞時畫面晃動</label>
- <h3>AI 裁判</h3><label class="ck"><input type="checkbox" data-c="ref">場邊有裁判，進球揮旗，沒回場會警告</label><label class="ck"><input type="checkbox" data-c="voice">裁判用語音喊話</label>
+ <h3>AI 裁判</h3><label class="ck"><input type="checkbox" data-c="ref">顯示地面裁判與語音提示，標準攻守看單旗回場</label><label class="ck"><input type="checkbox" data-c="voice">裁判用語音喊話</label>
  <h3>畫質</h3><div class="seg" id="gfx"></div><h3>按鍵</h3><p>Xbox 手把：RT 或 A 衝刺，B 一鍵轉身，LB／RB 換速度，Y 換視角，Start 開選單。<br>PS 手把：R2 或 ✕ 衝刺，○ 一鍵轉身，L1／R1 換速度，△ 換視角，Options 開選單。<br>鍵盤：WASD 控制高度和轉向，方向鍵移動，空白鍵衝刺，Q 轉身，1、2、3 換速度，V 換視角，Esc 開選單。</p></div></div>
-<div id="pause" class="scr" hidden><div class="box" style="max-width:360px"><h2>選單</h2><p id="pi"></p><h3>視角</h3><div class="seg" id="pv"></div><div class="menu"><button class="go" id="bRs">繼續</button><button id="bPs">設定</button><button id="bPp">手把測試</button><button id="bQt">離開比賽</button></div></div></div>
-<div id="end" class="scr" hidden><div class="box"><h2 id="eh" style="font-size:44px"></h2><p id="es"></p><div class="tw"><table><thead><tr><th>飛手</th><th>進球</th><th>阻擋</th><th id="ex">撞停</th></tr></thead><tbody id="et"></tbody></table></div><div class="seg" style="margin-top:18px"><button class="go" id="bAg">再來一場</button><button id="bEx">離開</button></div></div></div>
-<div id="host" class="scr" hidden><div class="top"><div><h2>老師大螢幕</h2><p id="hc" style="margin:0"></p></div><div class="seg"><button id="hBr" style="flex:none">播放賽前說明</button><button class="go" id="hAll" style="flex:none">全部開始</button></div></div><div class="g"><div><div id="qr"></div><p style="margin:14px 0 0">學生用 Chrome 或 Edge 開啟：</p><div class="url" id="hu"></div><div id="hu2"></div></div><div><div class="rooms" id="hr"></div><h3>開新房間</h3><div id="ho"></div><button class="go" id="hMk" style="margin-top:14px">開房間</button></div></div></div>
+<div id="pause" class="scr" hidden><div class="box" style="max-width:360px"><h2>選單</h2><p id="pi"></p><h3>視角</h3><div class="seg" id="pv"></div><div class="menu"><button class="go" id="bRs">繼續</button><button id="bPs">設定</button><button id="bPp">手把測試</button><button id="bAgain" hidden>從頭練這一關</button><button id="bSignIn" hidden>回學生登入</button><button id="bQt">離開比賽</button></div></div></div>
+<div id="end" class="scr" hidden><div class="box"><p id="leagueEnd" hidden></p><h2 id="eh" style="font-size:44px"></h2><p id="es"></p><div class="tw"><table><thead><tr><th>飛手</th><th>進球</th><th>阻擋</th><th id="ex">撞停</th></tr></thead><tbody id="et"></tbody></table></div><div class="seg" style="margin-top:18px"><button class="go" id="bAg">再來一場</button><button id="bEx">離開</button></div></div></div>
+<div id="recover" class="scr gate" hidden><div class="box"><h2>正在重新連線</h2><p>先不要離開。偵測到斷線後，座位會保留 25 秒，電腦會幫忙代打。請留在這裡等候，過久就告訴老師。</p><button id="cancelResume">離開房間</button></div></div>
+<div id="auth" class="scr gate" hidden><div class="box">
+  <div class="sport"><i></i>穿環！無人機足球</div>
+  <h2>老師主控台</h2><p>請在伺服器電腦輸入啟動視窗裡的 10 位控制碼。收起啟動視窗再投影。</p>
+  <form id="authForm"><label>本機老師控制碼<input id="teacherCode" type="password" maxlength="10" minlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p id="authHint" role="status"></p><button id="authGo" class="go">開啟主控台</button></form>
+  <div class="authLinks"><a href="/teacher" target="_blank" rel="noopener">教師研習 ↗</a><a href="/scoreboard" target="_blank" rel="noopener">記分板 ↗</a></div>
+</div></div>
+<div id="host" class="scr" hidden><div class="hostWrap">
+  <div class="top hostTop">
+    <div><div class="sport"><i></i>穿環！無人機足球</div><h2>老師主控台</h2></div>
+    <div class="toolbar"><a id="hTeacher" href="/teacher" target="_blank" rel="noopener">教師研習 ↗</a><button id="hBr">示範規則</button><a id="hJoinTop" class="projection" href="/scoreboard?show=join&amp;auto=1" target="_blank" rel="noopener">投影加入 ↗</a><a id="hBoard" class="projection" href="/scoreboard" target="_blank" rel="noopener">開啟記分板 ↗</a><button id="hLock" title="鎖定最後一個主控會讓校內入口暫時離線">鎖定</button></div>
+  </div>
+  <div id="hOffline" hidden role="alert">連線中斷，正在重連。請稍候再操作。</div>
+  <div class="classActions">
+    <div><b id="hStatus">準備上課</b><p id="hc" role="status"></p></div>
+    <div class="toolbar" id="hMatchActions"><button id="hShuffle" class="go" hidden>隨機分隊</button><button id="hRotate" disabled>隊內換位</button><button id="hHold" disabled>第一堂課</button><button class="go" id="hAll" disabled>全部開始</button></div>
+    <a id="hIntroTeacher" class="projection" href="/teacher" target="_blank" rel="noopener" hidden>開啟教師研習 ↗</a>
+  </div>
+  <div class="classLayout">
+    <div class="hostMain">
+      <section id="hIntro" aria-labelledby="hIntroHeading" hidden>
+        <div class="introScene" aria-live="polite">
+          <div>
+            <span class="sport"><i></i>學生畫面</span>
+            <h3 id="hIntroHeading"></h3>
+            <p id="hIntroGuide"></p>
+          </div>
+          <svg viewBox="0 0 156 122" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g class="introScreen" stroke="#9fd3e5" stroke-width="5">
+              <path d="M79 86V98M79 98L48 117M79 98L110 117"/>
+              <rect x="12" y="12" width="132" height="76" rx="7" fill="#091f31"/>
+              <path d="M7 10H149"/>
+              <path d="M34 53H63" stroke="#ffe088" stroke-width="4" stroke-dasharray="6 8"/>
+              <path d="M58 44L69 53 58 62" stroke="#ffe088"/>
+              <path d="M85 34L123 72M123 34L85 72" stroke="#77aabc" stroke-width="7"/>
+              <g stroke="#64edcc" stroke-width="4"><circle cx="85" cy="34" r="11"/><circle cx="123" cy="34" r="11"/><circle cx="85" cy="72" r="11"/><circle cx="123" cy="72" r="11"/></g>
+            </g>
+            <g class="introPad" stroke-width="5">
+              <path d="M33 37L28 15M123 37L128 15M78 38V8" stroke="#9fd3e5"/>
+              <path d="M10 54Q12 31 32 31H124Q144 31 146 54L151 94Q152 111 136 111H112L101 99H55L44 111H20Q4 111 5 94Z" fill="#183e55" stroke="#9fd3e5"/>
+              <circle cx="43" cy="65" r="24" fill="#091f31" stroke="#64edcc"/>
+              <circle cx="113" cy="65" r="24" fill="#091f31" stroke="#ffe088"/>
+              <circle cx="43" cy="65" r="8" fill="#64edcc"/>
+              <path d="M113 76V53M104 62L113 53 122 62" stroke="#ffe088"/>
+            </g>
+          </svg>
+        </div>
+        <div class="introButtons" role="group" aria-label="切換全班畫面">
+          <button id="hIntroListen" disabled>集合看老師</button>
+          <button id="hIntroPractice" disabled>開放前兩關</button>
+        </div>
+        <div class="introSteps">
+          <div><b>1</b><p><strong>先看投影</strong>學生開啟入口，不用選座號。請投影「教師研習」，主控台留在老師電腦。</p></div>
+          <div><b>2</b><p><strong>最後 6 分鐘試飛</strong>第 1 關用左桿上推，快到 1.5 公尺時回中。輪流試過，有時間再挑戰第 2 關停在中線。</p></div>
+          <div><b>3</b><p><strong>最後 1 分鐘集合</strong>按「集合看老師」，請孩子放下手把，說說怎麼讓球機停穩。</p></div>
+        </div>
+        <div class="introClose">
+          <p>結束後，學生回到自由入口。<br>最後一個主控離線也會結束第一堂。</p>
+          <button id="hIntroEnd">結束第一堂</button>
+        </div>
+      </section>
+      <section id="hPlan">
+        <div id="hSetup">
+        <div class="top"><h3>分配場地</h3><span>每場 3 對 3</span></div>
+        <div class="planRow">
+          <label for="hPlayers">同時操作的裝置數</label>
+          <div class="picker"><button id="hMinus" aria-label="減少一台">−</button><input id="hPlayers" type="number" inputmode="numeric" min="1" max="72" value="30" step="1"><button id="hPlus" aria-label="增加一台">＋</button></div>
+          <b id="hEstimate"></b>
+        </div>
+        <p id="hPlanNote"></p>
+        <div id="hAssignment" class="seg" role="group" aria-label="分隊方式">
+          <button data-mode="random" aria-pressed="true">老師隨機分隊<small>學生先報到，老師一次分好</small></button>
+          <button data-mode="manual" aria-pressed="false">學生自己選場<small>自選場地或快速入座</small></button>
+        </div>
+        <details id="hNamesBox">
+          <summary>學生名單　<span id="hNamesNote"></span></summary>
+          <label for="hNames">每行一個座號、暱稱或小組代號，最多 10 字。留空就用座號。</label>
+          <textarea id="hNames" rows="4" spellcheck="false" placeholder="小熊組&#10;小鹿組&#10;小虎組"></textarea>
+          <p>一台裝置選一個名字。名單會出現在教室網路的學生端，建議使用代號。</p>
+        </details>
+        <div class="leagueChoice">
+          <label><input type="checkbox" id="hLeague" aria-controls="hLeagueEstimate"><span>班級單循環 <small>進階 · 固定隊友，自動排賽與記分</small></span></label>
+          <div id="hLeagueEstimate" hidden>
+            <strong id="hLeaguePlan"></strong>
+            <p id="hLeagueSeats"></p>
+            <small>每輪自動換對手和位置。開賽後不能增刪名單或更改賽制。</small>
+          </div>
+        </div>
+        </div>
+        <details id="hOptions">
+          <summary>調整賽制　<span id="hFormat"></span></summary>
+          <div id="ho"></div>
+          <label class="timedChoice"><input id="hTimed" type="checkbox"><span>到點收場<small>課堂練習專用，單局結束直接記比分。</small></span></label>
+          <button class="go" id="hApply" hidden>套用至下一輪</button>
+        </details>
+        <div class="toolbar prepBtns" id="hPrepBtns"><button class="go" id="hPrepare">一鍵分場</button><button id="hMk">只開一場</button></div>
+      </section>
+      <section id="hLive" hidden>
+        <div class="top"><h3>場上狀況</h3><button id="hAdd">＋ 加開一場</button></div>
+        <div id="hLeagueLive" hidden>
+          <div><strong id="hLeagueRound" role="status"></strong><span id="hLeagueScore"></span></div>
+          <button class="go" id="hLeagueNext" disabled>下一輪</button>
+        </div>
+        <p id="hHelp"></p>
+        <div id="hWaiting" hidden><strong id="hWaitingCount"></strong><p id="hWaitList"></p></div>
+        <details id="hExtra" hidden>
+          <summary>臨時加入／補登名字</summary>
+          <label for="hMoreNames">請填尚未使用的代號，每行一位。若已滿場，請另按「加開一場」。</label>
+          <textarea id="hMoreNames" spellcheck="false" rows="2" placeholder="31 號&#10;32 號"></textarea>
+          <button id="hAppend">加入名單</button>
+        </details>
+        <details id="hRoster" hidden><summary id="hRosterTitle">查看各場名單</summary><div id="hSeating"></div></details>
+        <div class="rooms" id="hr"></div>
+      </section>
+      <div class="toolbar bottomOps" id="hBottomOps">
+        <button id="hCSV">下載賽果 CSV</button><button class="danger" id="hStop" disabled>全部停賽</button><button class="danger" id="hReset">結束課堂</button>
+      </div>
+    </div>
+    <aside class="hostSide">
+      <h3 id="hEntryTitle">學生入口</h3>
+      <p id="campusState" role="status"></p>
+      <details id="campusSetup">
+        <summary>設定校內固定入口</summary>
+        <form id="campusForm" autocomplete="off">
+          <p>首次請網管提供入口網址和配對碼。請勿投影這個畫面。</p>
+          <label for="campusUrl">校內入口網址</label>
+          <input id="campusUrl" type="url" required maxlength="280" placeholder="https://fly.school.edu.tw/" autocomplete="off" spellcheck="false">
+          <label for="campusKey">入口配對碼</label>
+          <input id="campusKey" type="password" required maxlength="40" placeholder="共 20 碼，與老師控制碼不同" autocomplete="off">
+          <button id="campusPair" class="go" type="submit">確認配對</button>
+          <button id="campusForget" type="button" hidden>解除配對</button>
+        </form>
+      </details>
+      <p id="campusError" role="alert" hidden></p>
+      <div id="qr" role="img" aria-label="學生入口 QR Code"></div>
+      <div class="url" id="hu"></div>
+      <select id="hLan" aria-label="選擇老師電腦的網路位址" hidden></select>
+      <div class="shareBtns"><button id="hCopy">複製學生連結</button></div>
+      <p id="hu2"></p>
+      <a id="hJoin" class="projection" href="/scoreboard?show=join&amp;auto=1" target="_blank" rel="noopener">投影加入畫面 ↗</a>
+      <details><summary>學生連不上？</summary>
+        <ol><li>老師可以用網路線，學生用學校的 Wi-Fi。先用一台學生裝置試開上方網址。</li>
+        <li>學生請用固定入口書籤。請確認入口主機在運作，老師已登入，主控顯示「校內入口已連線」。</li>
+        <li>請網管確認學生和老師能連校內入口，並讓入口主機連到老師電腦的 TCP 連接埠 <span id="hPort"></span>。不用關閉防火牆。</li></ol>
+      </details>
+      <details id="hIntroHelp"><summary>第一次帶班</summary><p>還沒分場時可按「第一堂課」，讓全班先看投影。開啟「教師研習」教四軸、安全和循環賽，最後再按「開放前兩關」。</p><p>下次要比賽時填裝置數，按「一鍵分場」。學生選座號後按「等老師分隊」。按「隨機分隊」，確認入座人數後按「全部開始」。</p><p>比賽中想講解可按「全班集合」。等比賽結束，友誼賽可按「隊內換位」再開下一輪。單循環排下一輪時會自動換位，等大家準備好，再按「全部開始」。共用裝置時請換下一位同學操作。</p></details>
+    </aside>
+  </div>
+</div></div>
+<dialog id="confirmAction"><form method="dialog">
+  <h2 id="confirmTitle"></h2><p id="confirmBody"></p>
+  <div class="toolbar"><button value="cancel" autofocus>取消</button><button id="confirmGo" class="go" value="confirm">確定</button></div>
+</form></dialog>
 <button id="hbk" hidden style="position:fixed;left:16px;bottom:16px;z-index:3">回到房間列表</button>
+<div id="loadingView" role="status" hidden><div><b>正在準備 3D 觀戰</b><p>首次載入需要一點時間，比賽會繼續進行。</p></div></div>
 <div id="toast" hidden></div>
 <script>/*BUNDLE*/</script></body></html>

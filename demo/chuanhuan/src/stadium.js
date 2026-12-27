@@ -1,3 +1,4 @@
+import { RING } from './sim.js';
 // 練習用體育場、從地上升起的球門、場邊裁判
 import * as T from 'three';
 import { FIELD as F } from './train.js';
@@ -11,7 +12,7 @@ export function makeStadium(board) {
   oval(21, 13); g.fillStyle = '#c9583f'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; for (let i = 0; i < 5; i++) { oval(21 - i * 1.5, 13); g.stroke(); }
   oval(15, 13); g.fillStyle = '#4c9a45'; g.fill(); g.save(); g.clip(); for (let z = -30; z < 30; z += 6) { g.fillStyle = '#57a84f'; g.fillRect(0, X(z), 1024, 3 * k); } g.restore();
   g.fillStyle = '#2f69a6'; g.fillRect(X(-F.hx), X(-F.hz), F.hx * 2 * k, F.hz * k); g.fillStyle = '#b5473c'; g.fillRect(X(-F.hx), 512, F.hx * 2 * k, F.hz * k);
-  g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.strokeRect(X(-F.hx), X(-F.hz), F.hx * 2 * k, F.hz * 2 * k); g.beginPath(); g.moveTo(X(-F.hx), 512); g.lineTo(X(F.hx), 512); g.stroke(); g.beginPath(); g.arc(512, 512, 3 * k, 0, 7); g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.strokeRect(X(-F.hx), X(-F.hz), F.hx * 2 * k, F.hz * 2 * k); g.beginPath(); g.moveTo(X(-F.hx), 512); g.lineTo(X(F.hx), 512); g.stroke(); g.beginPath(); g.arc(512, 512, F.hx * 0.30 * k, 0, 7); g.stroke();
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const fl = mesh(new T.PlaneGeometry(84, 84), new T.MeshLambertMaterial({ map: t }), 0, 0, 0, s); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true;
   // 看台：操場形狀的階梯
   const path = (r, n = 64) => { const o = []; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); o.push([ca * r, sa * r + (sa >= 0 ? 13 : -13)]); } return o; };
@@ -33,8 +34,8 @@ export function makeStadium(board) {
 // 一座升降球門：地面艙門＋立柱＋環。up 從 0 到 1。
 export function makeLift(g, color) {
   const root = new T.Group(), up = new T.Group(); root.add(up); const m = lam(color, { emissive: color, emissiveIntensity: 0.55, transparent: true });
-  const ring = mesh(new T.TorusGeometry(g.inner + 0.1, 0.1, 14, 56), m, 0, 0, 0, up); ring.castShadow = true; const h = mesh(new T.CircleGeometry(g.inner, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }), 0, 0, 0, up);
-  const len = 6, pole = mesh(new T.CylinderGeometry(0.07, 0.09, len, 12), lam(0xe9eef0), 0, -g.inner - 0.2 - len / 2, 0, up); pole.castShadow = true;
+  const ring = mesh(new T.TorusGeometry(g.inner + RING.tube, RING.tube, 14, 56), m, 0, 0, 0, up); ring.castShadow = true; const h = mesh(new T.CircleGeometry(g.inner, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }), 0, 0, 0, up);
+  const len = 6, pole = mesh(new T.CylinderGeometry(0.07, 0.09, len, 12), lam(0xe9eef0), 0, -g.inner - 2 * RING.tube - len / 2, 0, up); pole.castShadow = true;
   const hatch = mesh(new T.CircleGeometry(0.75, 32), new T.MeshBasicMaterial({ color: 0x15211f }), 0, 0.012, 0, root); hatch.rotation.x = -Math.PI / 2; const rim = mesh(new T.RingGeometry(0.72, 0.92, 32), new T.MeshBasicMaterial({ color: 0xffd23e }), 0, 0.016, 0, root); rim.rotation.x = -Math.PI / 2;
   return { root, up, m, h, set(q) { const e = 1 - (1 - q.up) ** 3; root.position.set(q.x, 0, q.z); root.rotation.y = q.yaw; up.position.y = -(q.inner + 0.4) + (q.y + q.inner + 0.4) * e; } };
 }
@@ -51,15 +52,35 @@ export function makePilot(color) {
   const q = makePerson(color), ctl = mesh(new T.BoxGeometry(0.24, 0.05, 0.15), lam(0x20272b), 0, 0.2, 0.42, q.top); for (const x of [-0.06, 0.06]) mesh(new T.CylinderGeometry(0.01, 0.01, 0.06, 6), lam(0xffd23e), x, 0.05, 0, ctl); let ph = 0;
   return { g: q.b, set(p, dt) { q.b.visible = !!p; if (!p) return; q.b.position.set(p.x, 0, p.z); q.b.rotation.y = p.yaw; ph += dt * 9; const w = p.walk ? Math.sin(ph) * 0.55 : 0; q.legs[0].rotation.x = w; q.legs[1].rotation.x = -w; q.b.position.y = p.walk ? Math.abs(Math.sin(ph)) * 0.03 : 0; q.top.rotation.x = (p.bend || 0) * 1.15; const f = p.carry > 0.5 || p.bend > 0.1 ? -1.15 : p.ctrl ? -1.0 : 0; q.l.rotation.x = f || -w; q.r.rotation.x = f || w; const z = f ? 0.22 : 0; q.l.rotation.z = z; q.r.rotation.z = -z; ctl.visible = !!p.ctrl; } };
 }
-// 裁判坐高椅。左手（靠中線）是得分旗，右手（靠底線）是違規旗。
-export function makeRef(chair) {
-  const g = new T.Group(), q = makePerson(0xe9f04a, true), y = chair ? 1.75 : 0; g.add(q.b); q.b.position.y = y;
-  if (chair) { const w = lam(0xdfe6e6); for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.3]) mesh(new T.CylinderGeometry(0.03, 0.03, y, 6), w, x, y / 2, z, g); mesh(new T.BoxGeometry(0.8, 0.07, 0.8), lam(0x2b6f8f), 0, y, 0, g); for (let i = 1; i < 5; i++) mesh(new T.BoxGeometry(0.6, 0.03, 0.05), w, 0, i * 0.35, -0.32, g); }
-  const flag = (arm, col, dir) => { const f = new T.Group(); f.position.y = -0.52; arm.add(f); mesh(new T.CylinderGeometry(0.014, 0.014, 1.15, 6), lam(0xffffff), 0, -0.45, 0, f); const cg = new T.PlaneGeometry(0.78, 0.52, 10, 4); cg.translate(0.39, 0, 0); const m = new T.MeshLambertMaterial({ color: col, side: T.DoubleSide, emissive: col, emissiveIntensity: 0.35 }), c = mesh(cg, m, 0, -0.74, 0, f); c.scale.x = dir; return { f, c, m, cg, dir, base: cg.attributes.position.array.slice() }; };
-  const fg = flag(q.l, 0xff5b4a, 1), fw = flag(q.r, 0xffd23e, -1); let kind = '', t = 0, hold = 0; const cur = [0, -0.12, 0, 0.12], up = Math.PI * 0.97;
-  return { g, wave(color, k, dur) { kind = k; t = dur || (k === 'goal' ? 2.6 : 2.4); hold = k === 'goal' ? 1 : 0; if (k === 'goal') { fg.m.color.set(color); fg.m.emissive.set(color); } }, stop() { t = 0; hold = 0; },
-    tick(dt, clock, keep) { t = Math.max(0, t - dt); const on = t > 0; if (!on && !keep) hold = 0; const s = Math.sin(clock * 9); // [左手 x, 左手 z, 右手 x, 右手 z]
-      let w = [0, -0.12, 0, 0.12]; if (on && kind === 'goal') w[1] = -Math.PI * 0.82 + s * 0.5; else if (hold) w[1] = -up; if (on && kind === 'warn') w[3] = up; if (on && kind === 'ready') w[3] = up; if (on && kind === 'pen') w = [0, -0.12, -1.55, 0]; if (on && kind === 'back') w = [0, -1.1 + Math.sin(clock * 5) * 0.75, 0, 0.12]; if (on && kind === 'end') w = [0, -Math.PI - 0.3, 0, Math.PI + 0.3];
-      const k = Math.min(1, dt * 13); for (let i = 0; i < 4; i++) cur[i] += (w[i] - cur[i]) * k; q.l.rotation.set(cur[0], 0, cur[1]); q.r.rotation.set(cur[2], 0, cur[3]); const hand = on && /ready|pen|back|end/.test(kind); fg.f.visible = fw.f.visible = !hand; q.b.position.y = y + (on && kind === 'goal' ? Math.abs(s) * 0.05 : 0);
-      for (const f of [fg, fw]) { const act = (f === fg && ((on && kind === 'goal') || hold)) || (f === fw && on && kind === 'warn'), p = f.cg.attributes.position.array; for (let i = 0; i < p.length; i += 3) p[i + 2] = Math.sin(f.base[i] * 9 - clock * (act ? 14 : 4)) * 0.07 * f.base[i]; f.cg.attributes.position.needsUpdate = true; f.c.scale.x = f.dir * (act ? 1 : 0.4); } } };
+// 地面裁判。每位計分裁判只握一支旗，主審不用旗。角度自垂直向下起算。
+export function makeRef(color = null) {
+  const person = makePerson(0xe9f04a, true);
+  const g = person.b;
+  // 即使關閉高成本的動態陰影，鞋底仍清楚接在場邊地面。
+  const shade = mesh(new T.CircleGeometry(0.26, 24),
+    new T.MeshBasicMaterial({ color: 0x071627, transparent: true, opacity: 0.46, depthWrite: false }),
+    0, -0.016, 0.04, g);
+  shade.rotation.x = -Math.PI / 2;
+  shade.scale.y = 0.74;
+  let flag = null;
+  if (color !== null) {
+    flag = new T.Group();
+    flag.name = 'signalFlag';
+    flag.position.y = -0.49;
+    person.l.add(flag);
+    mesh(new T.CylinderGeometry(0.013, 0.013, 0.68, 8), lam(0xffffff), 0, -0.26, 0, flag);
+    const fabric = new T.MeshLambertMaterial({
+      color, emissive: color, emissiveIntensity: 0.38, side: T.DoubleSide,
+    });
+    const cloth = mesh(new T.PlaneGeometry(0.40, 0.30), fabric, -0.20, -0.435, 0, flag);
+    cloth.rotation.y = 0.24;
+  }
+  let angle = 0;
+  function signal(degrees) {
+    angle = flag && (degrees === 180 || degrees === 90) ? degrees : 0;
+    // 兩位面向場內，朝局部 -X 平舉對應得分隊的半場。旗布始終在身體外側。
+    person.l.rotation.z = -angle * Math.PI / 180;
+    if (flag) flag.rotation.y = angle === 180 ? Math.PI : 0;
+  }
+  return { g, flag, get angle() { return angle; }, signal, stop: () => signal(0) };
 }

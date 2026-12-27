@@ -1,0 +1,107 @@
+<section class="scr" id="introClass" aria-labelledby="introTitle" hidden>
+  <div class="introDesk">
+    <div class="introCopy" aria-live="polite">
+      <p class="sport"><i></i>穿環！無人機足球　／　第一堂</p>
+      <h2 id="introTitle">抬頭看老師</h2>
+      <p id="introNote">先放下手把，一起看投影。輪到試飛時，這裡會出現黃色按鈕。</p>
+      <button type="button" class="go" id="introLaunch" hidden>新手任務</button>
+      <p id="introHint">已連上教室，請留在這一頁。</p>
+    </div>
+    <div class="introFigure">
+      <svg id="introQuad" viewBox="0 0 348 328" aria-label="俯視四軸無人機的四支螺旋槳">
+        <defs>
+          <g id="introRotor">
+            <circle r="70" fill="#0d2638" stroke="#446376" stroke-width="4"/>
+            <circle r="60" fill="none" stroke="currentColor" opacity=".48" stroke-width="4" stroke-dasharray="4 12"/>
+            <path d="M-52 0Q-42 -26 0 -6Q34 -6 52 0Q42 26 0 6Q-34 6 -52 0" fill="currentColor"/>
+            <circle r="12" fill="#243f54" stroke="currentColor" stroke-width="5"/>
+          </g>
+        </defs>
+        <path d="M83 81 265 247M83 247 265 81" stroke="#718fa0" stroke-width="23"/>
+        <g color="#59e2c2">
+          <use href="#introRotor" transform="translate(83 81) rotate(-33)"/>
+          <use href="#introRotor" transform="translate(265 247) rotate(-33)"/>
+        </g>
+        <g color="#f5cd68">
+          <use href="#introRotor" transform="translate(83 247) rotate(33)"/>
+          <use href="#introRotor" transform="translate(265 81) rotate(33)"/>
+        </g>
+        <rect x="139" y="118" width="70" height="92" rx="24" stroke="#bdd0df" stroke-width="4" fill="#1c4256"/>
+        <path d="M159 158 174 141 189 158 M174 142V177" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="6"/>
+        <circle cx="174" cy="193" r="5" fill="#59e2c2"/>
+      </svg>
+      <div id="introPad" hidden></div>
+    </div>
+  </div>
+</section>
+<div id="studentEntry" class="scr" aria-labelledby="entryTitle" hidden>
+  <div class="entryWrap">
+    <header class="entryTop">
+      <div>
+        <div class="sport"><i></i>無人機足球</div>
+        <h2 id="entryTitle">學生登入</h2>
+      </div>
+      <span id="entryStatus" role="status">連線中</span>
+    </header>
+    <p id="entryCampus" hidden>已在校內入口。下次用同一個書籤就好。<a href="/">重新偵測老師</a></p>
+    <div class="entryGrid">
+      <div>
+        <section class="entryPlayer" aria-label="我的位置">
+          <div id="entryIdentify">
+            <label id="entryLabel" for="entryName">你的暱稱</label>
+            <input id="entryName" type="text" maxlength="10" autocomplete="off" placeholder="例如　8 號小熊" aria-describedby="entryHint">
+            <select id="entryRoster" aria-describedby="entryHint" hidden>
+              <option value="" disabled selected>選擇你的座號和姓名</option>
+            </select>
+            <p id="entryHint" role="status">正在連線到老師的電腦。</p>
+            <button type="button" class="go" id="entryQuick" disabled>快速入座</button>
+            <button type="button" class="go" id="entryWait" hidden>等老師分隊</button>
+          </div>
+          <div id="entryWaiting" hidden>
+            <div class="sport"><i></i>我正在等候</div>
+            <h3 id="entryWho"></h3>
+            <p id="entryQueue" role="status"></p>
+            <button type="button" id="entryCancel">取消等候</button>
+          </div>
+          <p id="entryRule" class="entryRule">紅、藍兩隊各 3 人，空位由電腦補上。</p>
+        </section>
+        <nav class="entryLinks" aria-label="其他選擇">
+          <button type="button" id="entryLearn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3m0 2c6-5 10 4 16-1v10c-6 5-10-4-16 1"/></svg>
+            新手任務
+          </button>
+          <button type="button" id="entryAI" title="你當前鋒，其他 5 台交給電腦">和 AI 練習 1 分鐘</button>
+        </nav>
+        <div class="entryMore">
+          <a class="entryVideo" href="/student.mp4" target="_blank" rel="noopener">看手把影片 ↗</a>
+          <a class="entryVideo" href="/controls" target="_blank" rel="noopener">手把圖卡 ↗</a>
+          <a class="entryVideo" href="/join.mp4" target="_blank" rel="noopener">報到影片 ↗</a>
+          <button type="button" id="entryManual" class="txt">進階油門</button>
+          <button type="button" id="entryPad" class="txt">手把測試</button>
+          <button type="button" id="entryHome" class="txt">回遊戲首頁</button>
+        </div>
+      </div>
+      <section class="entryBoard" aria-labelledby="entryRoomTitle">
+        <div class="entryHeading"><h3 id="entryRoomTitle">比賽場地</h3><span id="entryCount"></span></div>
+        <div id="entryRooms"></div>
+        <div id="entryEmpty">
+          <svg viewBox="0 0 265 110" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="181" cy="61" rx="71" ry="43" stroke="#42667a" stroke-dasharray="4 7" transform="rotate(-9 181 61)"/>
+            <ellipse cx="205" cy="57" rx="23" ry="42" stroke="var(--b)" stroke-width="9" transform="rotate(16 205 57)"/>
+            <path d="M10 86Q42 85 76 60" stroke="var(--y)" stroke-width="3" stroke-dasharray="7 9"/>
+            <path d="M125 43Q159 26 198 47" stroke="var(--y)" stroke-width="3" stroke-dasharray="7 9"/>
+            <path d="m190 35 11 14-17 2" stroke="var(--y)" stroke-width="3"/>
+            <g stroke="var(--r)" stroke-width="3" transform="translate(99 51) rotate(-16)">
+              <circle r="35" fill="#112b3d"/><ellipse rx="19" ry="35"/><ellipse rx="35" ry="14"/>
+              <path d="m-24-24 48 48m-48 0 48-48"/>
+              <rect x="-11" y="-6" width="22" height="12" rx="4" fill="#112b3d"/>
+              <path d="M-4 0h8" stroke="white"/>
+            </g>
+          </svg>
+          <h3 id="entryEmptyTitle">連線中</h3>
+          <p id="entryEmptyNote"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

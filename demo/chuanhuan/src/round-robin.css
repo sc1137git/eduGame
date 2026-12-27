@@ -1,0 +1,124 @@
+/* 單循環賽獨立運作。列印另用文件，不更動帶課簡表。 */
+#league { --pine:#104a4b; --light:#e1f6ef; font-variant-numeric:tabular-nums }
+#league .rr-top, #league .rr-top>div, #league .rr-line, #league #rr-custom, #league .rr-files,
+#league .rr-presets, #league .rr-controls, #league #rr-scores>div { display:flex; align-items:center; gap:10px }
+#league .rr-top, #league .rr-line, #league #rr-custom, #league .rr-files { flex-wrap:wrap }
+#league .rr-top, #league .rr-line { justify-content:space-between }
+#league .rr-top>div:first-child { align-items:baseline; flex-wrap:wrap; gap:2px 18px }
+#league .rr-top p { font-size:18px }
+#league .rr-top .rr-presets { gap:3px; padding:3px; border-radius:9px; border:1px solid var(--line); background:white }
+#league button:not(.rr-kit) { padding:8px 14px; min-height:40px; border-radius:6px }
+#league button:disabled { opacity:.5 }
+#league button:not(.rr-kit):enabled:hover { text-decoration:underline; text-underline-offset:4px }
+#league .rr-presets button[aria-pressed=true] { background:var(--ink); color:var(--green) }
+#league select, #league input { border:1px solid #98ada9; border-radius:6px; background:white; color:var(--ink); font:inherit; font-weight:700; min-height:38px; padding:3px 6px }
+#league #rr-custom { margin-top:12px; gap:8px 24px }
+#league #rr-batch-note { color:var(--muted) }
+#league .rr-board { margin:14px 0 0; display:grid; grid-template-columns:1.2fr 1fr; overflow:hidden; border-radius:14px; background:white; border:1px solid var(--line) }
+#league .rr-play { display:flex; flex-direction:column; background:var(--ink); color:white; padding:15px 22px }
+#league .rr-path { padding:13px 22px; display:flex; flex-direction:column; justify-content:center; min-width:0 }
+#league .rr-play h3 { font-size:26px }
+#league .rr-controls button { border:1px solid #a3b7c5; font-size:16px; padding-inline:16px }
+#league #rr-next { background:var(--green); color:var(--ink); border-color:var(--green) }
+#league .rr-play :focus-visible { outline-color:var(--yellow) }
+#league #rr-matches { flex:1; display:grid; gap:9px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); margin:12px 0 8px }
+#league .rr-match { position:relative; display:grid; align-content:center; gap:4px; text-align:center; overflow:hidden; min-height:126px; padding:8px 4px 12px; border-radius:9px; background:var(--pine); border:1px solid #76ddbd75 }
+#league .rr-match::before, #league .rr-match::after { pointer-events:none; content:""; position:absolute; left:50%; border-left:1px solid #d6fcf82d }
+#league .rr-match::before { top:0; bottom:0 }
+#league .rr-match::after { top:58%; transform:translate(-50%,-50%); width:44px; height:44px; border:1px solid #d6fcf840; border-radius:50% }
+#league .rr-match>span { position:relative; justify-self:center; font-size:15px; font-weight:700; color:#c8f2e7; line-height:1.3; background:var(--pine); padding-inline:8px }
+#league .rr-match>div { position:relative; display:flex; align-items:center; justify-content:space-evenly }
+#league .rr-kit { position:relative; display:grid; place-items:center; min-width:0; width:34%; max-width:86px; aspect-ratio:86/76; color:var(--ink); line-height:1; border-radius:8px }
+#league .rr-kit svg { display:block; width:100%; overflow:visible; stroke:transparent; stroke-width:3; stroke-linejoin:round }
+#league .rr-red svg { fill:#ff8d80 }
+#league .rr-blue svg { fill:#77c4ff }
+#league .rr-kit[aria-pressed=true] svg { stroke:var(--yellow) }
+#league .rr-kit:hover:not([aria-pressed=true]) svg { stroke:white }
+#league .rr-kit b { position:absolute; font:900 clamp(21px,2.5vw,32px)/1 Arial,sans-serif; top:57%; transform:translateY(-50%) }
+#league .rr-match em { font:800 18px/1.5 var(--font); background:var(--pine); padding-inline:3px; z-index:1 }
+#league #rr-bye { font-size:16px; text-align:center; color:#e1f4f9 }
+#league #rr-total { font-size:clamp(20px,1.85vw,25px); line-height:1.35; color:var(--teal); font-weight:900; margin-bottom:9px }
+#league .rr-path label { font-weight:700; font-size:17px }
+#league #rr-team { background:#fff8d8; border-color:#c2a444; padding:1px 6px }
+#league #rr-each { color:var(--muted) }
+#league #rr-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(74px,1fr)); gap:6px; margin:11px 0 }
+#league #rr-steps button { background:#eef3f0; border:1.5px solid transparent; color:#495e68; font-size:14px; min-height:56px; padding:5px 2px }
+#league #rr-steps button[aria-pressed=true] { background:var(--light); border-color:var(--teal); color:var(--teal) }
+#league #rr-steps b { display:block; color:var(--ink); font-size:21px; margin-top:2px }
+#league #rr-ask { background:#fff5d4; border-radius:7px; padding:2px 6px 2px 12px; color:#4b3813; font-weight:700; line-height:1.55 }
+#league #rr-prompt { flex:1; min-width:10em }
+#league #rr-reveal { color:#78500a; padding:6px 8px; font-size:15px; text-decoration:underline; text-underline-offset:4px }
+#league #rr-answer { border-top:1px dashed #cfb977; padding:8px 6px 9px 0 }
+#league .rr-play:has(.rr-many) { padding-block:10px }
+#league #rr-matches.rr-many { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:6px; margin-block:7px 4px }
+#league .rr-many .rr-match { min-height:82px; padding:6px 3px; gap:1px }
+#league .rr-many .rr-kit { max-width:55px }
+#league .rr-many .rr-kit b, #league #rr-steps.rr-many b { font-size:18px }
+#league .rr-many .rr-match>span, #league .rr-many .rr-match em { font-size:14px }
+#league .rr-many .rr-match::after { width:31px; height:31px }
+#league #rr-steps.rr-many { grid-template-columns:repeat(auto-fit,minmax(68px,1fr)); margin:6px 0 }
+#league #rr-steps.rr-many button { padding:3px 0; min-height:50px }
+#league .rr-help { display:flex; justify-content:space-between; flex-wrap:wrap; gap:7px 14px; padding:10px 1px 6px }
+#league .rr-help b { color:var(--teal); margin-right:10px }
+#league .rr-note, #league #rr-storage, #league .rr-entry p { color:var(--muted); font-size:15px; line-height:1.6 }
+#league #rr-info { margin-top:7px; border-block:1px solid var(--line) }
+#league #rr-info>summary { padding:10px 0 }
+#league #rr-progress { font-size:14px; color:var(--teal) }
+#league .rr-entry { display:grid; grid-template-columns:minmax(310px,.7fr) minmax(0,1.3fr); gap:18px; margin:4px 0 0 }
+#league .rr-entry>div { min-width:0; background:white; border-radius:10px; padding:15px 18px }
+#league .rr-entry h3 { font-size:21px }
+#league .rr-entry p { margin-top:5px }
+#league #rr-scores>div { border-top:1px solid var(--line); padding:8px 0; margin-top:4px; gap:9px; font-size:15px }
+#league #rr-scores>div span:first-child { margin-right:auto; color:var(--muted); overflow-wrap:anywhere }
+#league #rr-scores input { width:3.2em; text-align:center; font-size:17px }
+#league #rr-scores input[aria-invalid=true] { border-color:#a63026; background:#fff0ef }
+#league #rr-scores b { font-size:19px }
+#league #rr-scores b:first-of-type { color:#a63026 }
+#league #rr-scores b:last-of-type { color:#0f598a }
+#league #rr-feedback { font-weight:700; color:#9e3b20 }
+#league #rr-ranking { overflow:auto; margin-top:9px }
+#league #rr-ranking table { margin:0; white-space:nowrap; font-size:16px }
+#league #rr-ranking th, #league #rr-ranking td { padding:6px }
+#league #rr-ranking td:last-child { background:var(--light); color:var(--teal); font-weight:800 }
+#league .rr-files { justify-content:flex-end; padding:10px 0 0 }
+#league #rr-info .rr-files { padding:10px 0 12px }
+#league .rr-files button { border:1px solid #839791; font-size:15px }
+#league #rr-print { color:white; border-color:var(--ink); background:var(--ink) }
+#league #rr-storage { margin-right:auto }
+#league #rr-clear { color:#96392b; border-color:#ac766d }
+#league .rr-print { position:fixed; width:0; height:0; border:0; left:0; top:0 }
+@media (max-width:990px) {
+  #league .rr-play, #league .rr-path { padding:14px }
+  #league #rr-matches { grid-template-columns:repeat(auto-fit,minmax(152px,1fr)) }
+  #league .rr-help { font-size:15px }
+  #league .rr-entry { grid-template-columns:1fr }
+}
+@media (max-width:805px) {
+  #league .rr-board { grid-template-columns:minmax(0,1fr) }
+  #league .rr-play h3 { font-size:22px }
+  #league #rr-matches { margin-top:8px; grid-template-columns:repeat(auto-fit,minmax(126px,1fr)); gap:6px }
+  #league .rr-match { min-height:96px; padding:7px 0 }
+  #league .rr-kit { max-width:66px }
+  #league .rr-match em { font-size:15px }
+  #league .rr-match::after { width:29px; height:29px }
+  #league .rr-match>span { font-size:14px }
+  #league .rr-help { flex-direction:column }
+  #league .rr-top .rr-presets { display:grid; grid-template-columns:repeat(4,auto); width:100% }
+  #league .rr-presets button { font-size:15px; padding:6px }
+  #league #rr-steps { grid-template-columns:repeat(auto-fit,minmax(58px,1fr)) }
+  #league #rr-steps b { font-size:18px }
+  #league #rr-progress { font-size:13px }
+}
+@media (max-width:520px) {
+  #league .rr-top p { font-size:16px }
+  #league .rr-top .rr-presets { grid-template-columns:repeat(2,1fr) }
+  #league .rr-match em.rr-wide { font:700 13px/1.4 Arial,sans-serif }
+  #league .rr-controls { gap:6px }
+  #league .rr-controls button { padding-inline:9px }
+  #league .rr-help { gap:3px }
+  #league .rr-entry>div { padding:12px }
+  #league .rr-files button { flex:1 1 100% }
+  #league #rr-scores>div { gap:6px }
+  #league #rr-scores>div span:first-child { max-width:4.5em }
+  #league #rr-scores input { width:2.8em; padding-inline:2px }
+}

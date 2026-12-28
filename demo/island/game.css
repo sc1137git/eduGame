@@ -54,11 +54,25 @@ header {
   justify-content: space-between;
   align-items: center;
 }
-.brand, .brand p, nav, .glass, .glass > div, .choices, .keys { display: flex; align-items: center; }
+.brand, nav, .glass, .glass > div, .choices, .keys { display: flex; align-items: center; }
 .brand { gap: 13px; text-shadow: 0 2px 6px #04234366; }
 .logo { width: 52px; color: var(--accent); filter: drop-shadow(0 2px 3px #09223160); transform: rotate(-12deg); }
 h1 { font-size: clamp(22px, 3.1vh, 31px); font-weight: 900; letter-spacing: .065em; margin: 0; line-height: 1.22; }
-.brand p { margin: 5px 0 0; font-size: 14px; font-weight: 650; letter-spacing: .14em; gap: 4px; }
+#btn-worlds {
+  height: 30px;
+  margin: 5px 0 0 -3px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  padding: 0 9px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .055em;
+  gap: 4px;
+  background: rgba(5, 34, 55, .67);
+  white-space: nowrap;
+}
+#btn-worlds .icon:last-child { color: #fff; }
+#btn-worlds:hover, #btn-worlds:focus-visible { background: #0a405c; }
 .brand .icon { width: 1.06em; height: 1.06em; color: var(--accent); stroke-width: 2.6; }
 .round, .glass, .secondary, .joystick {
   background: var(--panel);
@@ -239,7 +253,7 @@ select { padding: 6px 8px; }
   .brand { gap: 8px; }
   .logo { width: 42px; }
   h1 { font-size: 20px; }
-  .brand p { margin-top: 2px; font-size: 12px; }
+  #btn-worlds { margin-top: 3px; font-size: 12px; height: 26px; padding: 0 7px; }
   #notice { top: calc(max(env(safe-area-inset-top),var(--space)) + 55px); font-size: 14px; }
   #mission { gap: 9px; }
   .choices { gap: 9px; }
@@ -269,7 +283,7 @@ select { padding: 6px 8px; }
 }
 @media (max-width: 369px) {
   .brand h1 { font-size: 17px; }
-  .brand p { font-size: 11px; }
+  #btn-worlds { font-size: 11px; height: 24px; padding: 0 6px; }
   .brand .logo { width: 32px; }
   nav { gap: 4px; }
   .round { width: 36px; height: 36px; }
@@ -277,7 +291,7 @@ select { padding: 6px 8px; }
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --stick: clamp(86px, 28vh, 136px); --space: 10px; }
   .brand h1 { font-size: 17px; }
-  .brand p { font-size: 11px; }
+  #btn-worlds { font-size: 11px; height: 24px; padding: 0 6px; }
   .brand .logo { width: 33px; }
   .round { width: 36px; height: 36px; }
   #scoreboard { font-size: 19px; height: 40px; padding: 0 13px; }
@@ -292,7 +306,8 @@ select { padding: 6px 8px; }
   #notice, #notice[data-kind=goal] { top: 55px; padding: 4px 11px; font-size: 13px; }
 }
 @media (orientation: landscape) and (max-width: 580px) {
-  .logo, .brand p { display: none; }
+  .brand .logo, .brand h1 { display: none; }
+  #btn-worlds { margin: 0; height: 32px; }
   .choices button { padding: 0 10px; min-width: 100px; font-size: 14px; }
   .round { width: 32px; height: 32px; }
   #scoreboard { font-size: 16px; height: 36px; }
@@ -336,4 +351,112 @@ kbd.held { color: var(--ink); background: var(--accent); }
 }
 @media (max-width: 365px), (max-width: 460px) and (orientation: landscape) {
   .pad-on #start button { font-size: 13px; }
+}
+
+/* Flight destination picker uses live game captures. Each tile is a single
+   focus target so keyboard, D-pad and direct touch share the same ordering. */
+dialog.choosing {
+  width: min(1140px, 94vw);
+  max-height: 94vh;
+  max-height: 94dvh;
+  background: linear-gradient(135deg,#0e3a52,#061d2f 78%);
+  padding: clamp(19px, 2.1vw, 30px);
+}
+.choosing .dialog-head { margin: 0 0 20px; }
+.choosing .dialog-head h2 {
+  font-size: clamp(21px, 2.25vw, 28px);
+  letter-spacing: .04em;
+  font-weight: 850;
+}
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: clamp(10px, 1.1vw, 16px);
+}
+.destinations button {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0;
+  overflow: hidden;
+  background: #17425b;
+  box-shadow: 0 5px 16px #00182799;
+  border: 2px solid #ffffff20;
+  border-radius: 17px;
+}
+.destinations img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.36;
+  object-fit: cover;
+  background: #0b2735;
+}
+.destinations span { padding: 13px 11px 15px; }
+.destinations b { font-size: clamp(17px,1.7vw,21px); font-weight: 800; }
+.destinations small {
+  display: block;
+  margin-top: 7px;
+  line-height: 1.35;
+  font-size: clamp(12px,1vw,14px);
+  font-weight: 500;
+  color: #c1e1f4;
+}
+.destinations [aria-current] { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.destinations [aria-current] small { color: #233e4f; }
+.destinations [aria-current]::after {
+  content: "✓";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--accent);
+  width: 25px;
+  height: 25px;
+  text-align: center;
+  line-height: 25px;
+  border-radius: 50%;
+  font: bold 17px/25px Arial,sans-serif;
+  box-shadow: 0 2px 9px #011d3759;
+}
+#worlds-note { font-size: 14px; margin: 16px 0 0; }
+@media (hover: hover) {
+  .destinations button:hover { transform: translateY(-3px); border-color: #e0f6ff; }
+}
+.choosing .destinations button:focus-visible,
+.pad-on .choosing .destinations button:focus { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 969px) {
+  .destinations span { padding: 11px 7px 12px; }
+  .destinations small { font-size: 11px; }
+  .destinations b { font-size: 15px; }
+}
+@media (max-width: 790px) and (min-height: 541px) {
+  dialog.choosing { width: min(515px,93vw); padding: 18px; }
+  .destinations { grid-template-columns: 1fr; gap: 9px; }
+  .destinations button { flex-direction: row; align-items: center; }
+  .destinations img { width: 34%; max-height: 11.5vh; aspect-ratio: 1.56; }
+  .destinations span { padding: 8px 12px; }
+  .destinations b { font-size: 17px; }
+  .destinations small { margin-top: 4px; font-size: 12px; }
+  .destinations [aria-current]::after { right: 7px; top: 6px; width: 19px; height: 19px; font: bold 14px/19px Arial,sans-serif; }
+  .choosing .dialog-head { margin-bottom: 14px; }
+}
+@media (max-height: 540px) {
+  dialog.choosing { padding: 13px; }
+  .destinations { gap: 7px; }
+  .destinations button { border-radius: 12px; }
+  .destinations img { aspect-ratio: 1.4; max-height: 41vh; }
+  .destinations b { font-size: clamp(12px,1.98vw,17px); }
+  .destinations small { display: none; }
+  .destinations span { padding: 10px 2px; text-align: center; }
+  .destinations [aria-current]::after { font: bold 13px/19px Arial,sans-serif; width: 19px; height: 19px; top: 4px; right: 4px; }
+  .choosing .dialog-head { margin-bottom: 12px; }
+  #worlds-note { margin-top: 10px; font-size: 12px; }
+}
+@media (max-width: 370px) and (min-height: 541px) {
+  dialog.choosing { padding: 13px; }
+  .destinations b { font-size: 15px; }
+  .destinations span { padding: 7px 9px; }
+  .destinations small { font-size: 11px; }
+  #worlds-note { margin-top: 9px; font-size: 12px; }
 }

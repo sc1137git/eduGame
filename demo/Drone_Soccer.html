@@ -15,17 +15,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0d3147">
     <title>無人機足球｜海島訓練場 · eduGame</title>
-    <meta name="description" content="駕駛無人機穿越海上球門，挑戰三分鐘得分紀錄，或自由飛越燈塔與群島。支援鍵盤、觸控和標準雙搖桿手把。">
-    <meta property="og:title" content="海島無人機足球｜eduGame">
-    <meta property="og:description" content="飛越碧藍海面，對準紅白球門！選擇三分鐘計時挑戰，或自由繞島飛行。">
+    <meta name="description" content="飛越台北 101、碧潭、沙漠、星空與海島。挑戰三分鐘穿環紀錄或自由飛行，支援鍵盤、觸控和標準雙搖桿手把。">
+    <meta property="og:title" content="無人機足球・五大飛行場景｜eduGame">
+    <meta property="og:description" content="在月面追流星、穿越沙漠石拱、飛越台北 101、鑽過碧潭吊橋，或回到海島挑戰穿環。">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://sc1137git.github.io/eduGame/demo/Drone_Soccer.html">
-    <meta property="og:image" content="https://sc1137git.github.io/eduGame/demo/island/flight.jpg">
+    <meta property="og:image" content="https://sc1137git.github.io/eduGame/demo/island/worlds/flight-worlds.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="無人機朝海上的紅白球門飛行，遠方島嶼有棕櫚樹和燈塔">
+    <meta property="og:image:alt" content="無人機足球新增星空、沙漠、台北 101 與新店碧潭四個場景">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="island/game.css">
+    <link rel="stylesheet" href="island/game.css?v=worlds1">
     <link rel="icon" href="data:,">
 </head>
 <body data-state="ready">
@@ -43,6 +42,8 @@
     <symbol id="home" viewBox="0 0 24 24"><path d="M3 10v-7m0 7h7m-7-1a9 9 0 1 1 1 9"/></symbol>
     <symbol id="altitude" viewBox="0 0 24 24"><path d="M3 21h18M12 3v14M6 9l6-6 6 6"/></symbol>
     <symbol id="speed" viewBox="0 0 24 24"><path d="M3.4 18a10 10 0 1 1 17.2 0zM12 14l4-5M5 12h1m6-7v1m6 6h1"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
   </svg>
 
   <main id="canvas-container" aria-label="海島無人機足球場"></main>
@@ -58,7 +59,13 @@
           <rect x="20" y="14" width="16" height="24" rx="6" fill="currentColor"/>
           <path d="M24 23l4-4 4 4" fill="none" stroke="#183348" stroke-linecap="round" stroke-width="2.3"/>
         </svg>
-        <div><h1>無人機足球</h1><p><svg class="icon"><use href="#pin"/></svg>海島訓練場</p></div>
+        <div>
+          <h1>無人機足球</h1>
+          <button type="button" id="btn-worlds" aria-haspopup="dialog" title="切換飛行場景 (M)">
+            <svg class="icon"><use href="#pin"/></svg><span id="world-name">海島訓練場</span>
+            <svg class="icon"><use href="#chevron"/></svg>
+          </button>
+        </div>
       </div>
       <div id="scoreboard" class="glass">
         <div id="clock-group"><svg class="icon"><use href="#clock"/></svg><span id="timer-val" aria-label="剩餘時間">03:00</span></div>
@@ -102,7 +109,7 @@
         <button id="btn-batt" class="primary">2. 安裝電池</button>
       </div>
       <div id="instruments" class="glass" hidden>
-        <div title="海面高度"><svg class="icon"><use href="#altitude"/></svg><span id="height">1.2</span><small>m</small></div>
+        <div title="飛行高度"><svg class="icon"><use href="#altitude"/></svg><span id="height">1.2</span><small>m</small></div>
         <div title="速度"><svg class="icon"><use href="#speed"/></svg><span id="speed-val">0.0</span><small>m/s</small></div>
         <button id="btn-home" aria-label="返回起點" title="返回起點 (R)"><svg class="icon"><use href="#home"/></svg></button>
       </div>
@@ -114,6 +121,31 @@
       <h2 id="dialog-title"></h2>
       <button class="round" id="btn-close" aria-label="關閉"><svg class="icon"><use href="#close"/></svg></button>
     </div>
+    <section id="worlds-page" hidden>
+      <div class="destinations">
+        <button type="button" data-scene="stars">
+          <img loading="lazy" src="island/worlds/stars.webp" alt="">
+          <span><b>星空觀測站</b><small>星環、銀河與月面基地</small></span>
+        </button>
+        <button type="button" data-scene="desert">
+          <img loading="lazy" src="island/worlds/desert.webp" alt="">
+          <span><b>金色沙漠</b><small>沙丘、石拱與駱駝商隊</small></span>
+        </button>
+        <button type="button" data-scene="taipei">
+          <img loading="lazy" src="island/worlds/taipei.webp" alt="">
+          <span><b>台北 101</b><small>黃昏天際線與高架列車</small></span>
+        </button>
+        <button type="button" data-scene="bitan">
+          <img loading="lazy" src="island/worlds/bitan.webp" alt="">
+          <span><b>新店碧潭</b><small>吊橋、青山與天鵝船</small></span>
+        </button>
+        <button type="button" data-scene="island">
+          <img loading="lazy" src="island/cover.webp" alt="">
+          <span><b>海島訓練場</b><small>棕櫚樹、白沙與燈塔</small></span>
+        </button>
+      </div>
+      <p id="worlds-note" hidden>切換場景會結束本局。關閉選單即可繼續飛行。</p>
+    </section>
     <section id="settings-page" hidden>
       <p id="pad-status" role="status">實體手把尚未連線。連接後請在遊戲中按一下手把按鍵。</p>
       <div class="row">
@@ -142,14 +174,15 @@
         <dt>↑ / ↓</dt><dd>前進 / 後退</dd>
         <dt>← / →</dt><dd>向左 / 向右平移</dd>
         <dt>V / R</dt><dd>切換視角 / 返回起點</dd>
+        <dt>M</dt><dd>切換飛行場景</dd>
         <dt>Esc</dt><dd>暫停或繼續</dd>
       </dl>
       <p>也可以雙手拖動搖桿。紅燈是機尾，藍燈是機頭。跟隨視角可用滾輪或雙指縮放。</p>
       <h3>實體手把</h3>
       <p>用 USB 或藍牙連接標準雙搖桿手把，按一下按鍵啟用。左搖桿升降、轉向，右搖桿前後、平移。</p>
       <p>A／× 計時挑戰，X／□ 自由飛行。Y／△ 切換視角，B／○ 返回起點。左右肩鍵縮放，Start／Options 暫停或繼續。</p>
-      <p>十字鍵 ↑ 開設定、↓ 看說明。在選單用 ↑ ↓ 選擇，A／× 確認，B／○ 返回。</p>
-      <p>自由飛行不限時，可以飛出球場探索群島。接近陸地時，無人機會自動爬升。</p>
+      <p>十字鍵 ↑ 開設定、↓ 看說明、← → 選場景。在選單用 ↑ ↓ 選擇，A／× 確認，B／○ 返回。</p>
+      <p>自由飛行不限時，可以飛出球場探索。靠近地標時，無人機會自動爬升。想從碧潭吊橋下通過，請對準河道中央低飛。</p>
       <button id="btn-got-it" class="primary">知道了</button>
     </section>
     <section id="pause-page" hidden>
@@ -158,20 +191,25 @@
       <button id="btn-continue" class="primary">繼續飛行</button>
       <button id="btn-reset" class="secondary">重置場地</button>
       <button id="btn-exit" class="secondary">返回主選單</button>
+      <button id="btn-choose" class="secondary"><svg class="icon"><use href="#map"/></svg>切換場景</button>
     </section>
   </dialog>
   <div id="loading" role="status">
-    <div class="spinner"></div><span>正在準備海島訓練場</span>
+    <div class="spinner"></div><span>正在準備飛行場景</span>
     <noscript>請開啟 JavaScript 來進行飛行練習。</noscript>
   </div>
   <script src="island/vendor/three.r128.min.js"></script>
-  <script src="island/flight.js"></script>
+  <script src="island/flight.js?v=worlds1"></script>
   <script src="island/gamepad.js"></script>
   <script src="island/geometry.js"></script>
   <script src="island/land.js"></script>
-  <script src="island/water.js"></script>
-  <script src="island/equipment.js"></script>
-  <script src="island/scene.js"></script>
-  <script src="island/game.js"></script>
+  <script src="island/water.js?v=worlds1"></script>
+  <script src="island/equipment.js?v=worlds1"></script>
+  <script src="island/scene.js?v=worlds1"></script>
+  <script src="island/worlds/stars.js"></script>
+  <script src="island/worlds/desert.js"></script>
+  <script src="island/worlds/taipei.js"></script>
+  <script src="island/worlds/bitan.js"></script>
+  <script src="island/game.js?v=worlds1"></script>
 </body>
 </html>

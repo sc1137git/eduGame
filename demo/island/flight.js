@@ -36,13 +36,13 @@
 
     // Bound integration steps on slow devices. Events are emitted at the actual
     // crossing, even if the next displayed frame lies beyond the plane.
-    update(seconds, control, onEvent, floorHeight) {
+    update(seconds, control, onEvent, floorHeight, ceilingHeight) {
       const span = this.mode === 'match' ? Math.min(seconds, this.remaining) : seconds;
       // Split evenly. A nearly zero last substep would corrupt the speedometer
       // when the frame duration is a multiple of the integration interval.
       const steps = Math.ceil(span * 90);
       for (let i = 0; i < steps && !this.ended; i++) {
-        this.step(span / steps, control, onEvent, floorHeight);
+        this.step(span / steps, control, onEvent, floorHeight, ceilingHeight);
       }
       if (!this.ended && this.mode === 'match' && this.remaining < 1e-7) {
         this.elapsed = ARENA.duration;
@@ -51,7 +51,7 @@
       }
     }
 
-    step(dt, control, onEvent, floorHeight) {
+    step(dt, control, onEvent, floorHeight, ceilingHeight) {
       this.elapsed += dt;
       const x0 = this.x, y0 = this.y, z0 = this.z;
       const stick = this.input;
@@ -71,7 +71,19 @@
         const scale = Math.max(1, Math.hypot(this.x, this.z) / 27);
         this.x /= scale;
         this.z /= scale;
-        this.y = clamp(this.y, floorHeight(this.x, this.z), 12);
+        // Select the underpass or the open sky from the incoming altitude.
+        // Holding climb below a bridge must not teleport the drone through it.
+        let floor = floorHeight(this.x, this.z, y0);
+        if (ceilingHeight && floor > y0 + .48 && ceilingHeight(x0, z0, y0) < 12) {
+          // A support at the edge of an underpass is a wall. Slide along it
+          // instead of switching the pilot to the roof in one physics step.
+          if (floorHeight(x0, this.z, y0) <= y0 + .48) this.x = x0;
+          else if (floorHeight(this.x, z0, y0) <= y0 + .48) this.z = z0;
+          else { this.x = x0; this.z = z0; }
+          floor = floorHeight(this.x, this.z, y0);
+        }
+        const top = ceilingHeight ? ceilingHeight(this.x, this.z, y0) : 12;
+        this.y = clamp(this.y, floor, top);
       } else {
         this.x = clamp(this.x, -ARENA.width / 2, ARENA.width / 2);
         this.z = clamp(this.z, -ARENA.length / 2, ARENA.length / 2);

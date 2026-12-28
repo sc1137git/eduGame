@@ -57,7 +57,7 @@
   const pad = new Island.FlightPad();
   const releases = [];
   const state = {
-    screen: 'ready', manual: false, props: true, battery: true,
+    screen: 'ready', manual: false, ground: params.get('takeoff') === 'pad', props: true, battery: true,
     tilt: false, tiltBase: null, snap: true, noticeLeft: 0
   };
   const toggled = (id, active) => $(id).setAttribute('aria-checked', String(active));
@@ -156,7 +156,7 @@
     $('btn-batt').disabled = state.battery;
     $('btn-prop').textContent = state.props ? '已安裝螺旋槳' : '1. 安裝螺旋槳';
     $('btn-batt').textContent = state.battery ? '已安裝電池' : '2. 安裝電池';
-    msg.textContent = fitted ? (state.manual ? '裝機完成，開始後上推左搖桿起飛' : help) : '完成兩項裝機練習，再選擇飛行模式';
+    msg.textContent = fitted ? (game.pad ? '從 H 起飛，開始後按 W 或上推左搖桿' : help) : '完成兩項裝機練習，再選擇飛行模式';
     dirty = true;
   }
 
@@ -165,6 +165,7 @@
     if (play && (!state.props || !state.battery)) return;
     closePage();
     clearControls();
+    game.pad = state.manual || state.ground;
     game.reset(mode);
     state.screen = play ? 'playing' : 'ready';
     document.body.dataset.state = state.screen;
@@ -193,7 +194,7 @@
     clearControls();
     game.x = game.yaw = 0;
     game.z = Island.PAD.z;
-    game.y = Island.GATE.height;
+    game.y = game.pad ? Island.PAD.top + Island.PAD.skids : Island.GATE.height;
     game.canScore = true;
     view.setZoom(1);
     state.snap = true;
@@ -218,6 +219,9 @@
     $('btn-reset').textContent = ended ? '再挑戰一次' : '重置場地';
     $('btn-goalie').disabled = game.mode === 'free';
     $('btn-build').disabled = state.screen !== 'ready';
+    $('btn-ground').parentElement.hidden = state.screen !== 'ready';
+    $('btn-ground').disabled = state.manual;
+    toggled('btn-ground', state.ground || state.manual);
     $('btn-build').parentElement.hidden = state.screen !== 'ready';
     $('btn-goalie').parentElement.hidden = game.mode === 'free';
     if (!dialog.open) dialog.showModal();
@@ -276,9 +280,25 @@
   $('btn-free').onclick = () => reset('free');
   $('btn-prop').onclick = () => { state.props = true; updateSetup(); };
   $('btn-batt').onclick = () => { state.battery = true; updateSetup(); };
+  $('btn-ground').onclick = () => {
+    state.ground = !state.ground;
+    game.pad = state.ground;
+    game.reset();
+    state.snap = true;
+    toggled('btn-ground', state.ground);
+    const url = new URL(location.href);
+    if (state.ground) url.searchParams.set('takeoff', 'pad');
+    else url.searchParams.delete('takeoff');
+    if (location.protocol.startsWith('http')) {
+      try { history.replaceState(history.state, '', url.href); } catch { /* Embedded view */ }
+    }
+    updateSetup();
+  };
   $('btn-build').onclick = () => {
     state.manual = !state.manual;
-    game.pad = state.manual;
+    game.pad = state.manual || state.ground;
+    $('btn-ground').disabled = state.manual;
+    toggled('btn-ground', game.pad);
     game.reset();
     state.snap = true;
     state.props = state.battery = !state.manual;
@@ -349,14 +369,24 @@
   // One captured pointer per stick. Releasing either finger leaves the other intact.
   function joystick(name, xAxis, yAxis, negative, positive, up, down) {
     const zone = $('joy-' + name), knob = $('knob-' + name);
+    // The Mode 2 transmitter mirrors the same inputs, even without a Gamepad API device.
+    const preview = $('preview-' + name), shaft = $('shaft-' + name);
     const caps = zone.parentNode.querySelectorAll('kbd');
     let pointer = null, cx, cy, radius;
     function render() {
       const x = joy[xAxis] + pad.input[xAxis] + pressed.has(positive) - pressed.has(negative);
       const y = joy[yAxis] + pad.input[yAxis] + pressed.has(up) - pressed.has(down);
-      const scale = 32 / .36 / Math.max(1,Math.hypot(x,y));
+      const length = Math.max(1, Math.hypot(x,y));
+      const scale = 32 / .36 / length;
       knob.style.transform = 'translate(' + x * scale + '%, ' + -y * scale + '%)';
       zone.classList.toggle('active', Boolean(x || y));
+      const px = 32 * x / length, py = -32 * y / length;
+      shaft.setAttribute('x2', px);
+      shaft.setAttribute('y2', py);
+      preview.setAttribute('transform', 'translate(' + px + ' ' + py + ')');
+      preview.classList.toggle('active', Boolean(x || y));
+      updateText('controller-source', pad.connected ? '已連線' :
+        joy.throttle || joy.yaw || joy.pitch || joy.roll ? '螢幕搖桿' : '鍵盤');
       [up,down,negative,positive].forEach((key, i) => caps[i].classList.toggle('held', pressed.has(key)));
     }
     function move(e) {
@@ -454,6 +484,7 @@
       unavailable: '此瀏覽器未開放手把功能。請用支援手把的瀏覽器開啟 HTTPS 網頁。'
     };
     document.body.classList.toggle('pad-on', pad.connected);
+    sticks.forEach(render => render());
     updateText('pad-status', messages[pad.status]);
     if (lost) {
       suspend();

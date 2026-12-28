@@ -53,8 +53,11 @@
       } else {
         followAngle = snap ? game.yaw : ease(followAngle, game.yaw, 15, dt);
         const overview = game.mode === 'free' ? .69 * I.smooth(1.6, 11.5, game.y) : 0;
-        const distance = zoom * (1 - .19 * narrow);
-        const rise = (.256 + .098 * narrow) * zoom;
+        // Raise the camera near the H so the aircraft and landing mark both fit.
+        const padView = (1 - I.smooth(.2, .88, game.y)) *
+          (1 - I.smooth(.55,1.5,Math.hypot(game.x,game.z-I.PAD.z)));
+        const distance = zoom * (1 - .19 * narrow + 1.25 * padView);
+        const rise = (.256 + .098 * narrow + .451 * padView) * zoom;
         const backwards = distance * Math.cos(overview) - rise * Math.sin(overview);
         const up = rise * Math.cos(overview) + distance * Math.sin(overview);
         destination.set(Math.sin(followAngle) * backwards + game.x, game.y + up,
@@ -67,7 +70,7 @@
         mount.position.copy(destination);
         // Keep the level horizon independent of banking, even when turning.
         const correction = Math.atan2(mount.position.y - game.y - up, backwards);
-        const lowFlight = .065 * (1 - I.smooth(.16,.94,game.y));
+        const lowFlight = .065 * (1 - I.smooth(.16,.94,game.y)) - .11 * padView;
         mount.rotation.set(-(.129 + .066 * narrow + overview) - correction + lowFlight, followAngle, 0, 'YXZ');
       }
       const amount = snap ? 1 : 1 - Math.exp(-dt * (fixed ? 15 : 28));

@@ -14,7 +14,7 @@ const context = vm.createContext({ THREE, Island });
 
 const html = readFileSync(join(directory, '../Drone_Soccer.html'), 'utf8');
 for (const [, script] of html.matchAll(/src="island\/([\w/-]+\.js)(?:\?v=[\w-]+)?"/g)) {
-  if (['game.js', 'flight.js', 'gamepad.js', 'equipment.js'].includes(script)) continue;
+  if (['game.js', 'flight.js', 'gamepad.js'].includes(script)) continue;
   vm.runInContext(readFileSync(join(directory, script), 'utf8'), context, { filename: script });
 }
 
@@ -36,6 +36,8 @@ test('every menu entry has a renderer, cover and standalone launch option', () =
   const output = renderOffline('scenes');
   assert.match(renderOffline(), /data-start="island"/);
   assert.throws(() => renderOffline('unknown'), /Unknown destination/);
+  assert.ok(output.includes('id="preview-left"') && output.includes('id="preview-right"'));
+  assert.ok(output.includes('MODE 2') && output.includes('id="btn-ground"'));
   assert.match(output, /data-start="scenes"/);
   assert.equal((output.match(/src="data:image\/webp;base64,/g) || []).length, names.length);
   assert.doesNotMatch(output, /<script\b[^>]*\bsrc=|<link rel="stylesheet"|googletagmanager\.com/i);
@@ -50,6 +52,19 @@ for (const name of names) {
   test(name + ' has an unobstructed court and a navigable free flight area', () => {
     const { scene, world } = build(name);
     assert.ok(scene.children.length > 0);
+    const equipment = Island.makeEquipment(scene, world.wave);
+    const game = new Island.Flight();
+    equipment.sync(game, 2.4, false, true, true, false, true);
+    const mark = scene.getObjectByName('H · takeoff and landing');
+    assert.ok(mark.visible && mark.parent.visible);
+    assert.equal(mark.parent.name, world.wave ? 'Floating launch pad' : 'Launch pad');
+    game.pad = true;
+    game.reset('free');
+    assert.equal(game.y, Island.PAD.top + Island.PAD.skids);
+    game.update(.5, { ...Island.axes(), pitch: 1 }, assert.fail, world.clearance, world.ceiling);
+    assert.equal(game.z, Island.PAD.z);
+    game.update(.5, { ...Island.axes(), throttle: 1 }, assert.fail, world.clearance, world.ceiling);
+    assert.ok(game.y > 1);
     // Inspect both low approaches and arrivals above a landmark.
     for (const altitude of [1.2, 6]) {
       for (let z = -27; z <= 27; z += .5) {

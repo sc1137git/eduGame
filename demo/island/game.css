@@ -460,3 +460,45 @@ dialog.choosing {
   .destinations small { font-size: 11px; }
   #worlds-note { margin-top: 9px; font-size: 12px; }
 }
+
+/* The classroom preview follows the available space, even with no Gamepad API. */
+#controller-preview { display: none; pointer-events: none; }
+@media (min-width: 960px) and (min-height: 600px) {
+  #controller-preview {
+    --offset: calc(var(--left) + 4vw + var(--stick));
+    position: absolute;
+    display: grid;
+    justify-items: center;
+    left: var(--offset);
+    bottom: var(--bottom);
+    width: min(21vw, 31vh, calc(50vw - var(--offset) - 202px));
+    gap: 4px;
+    grid-template-columns: minmax(0,1fr);
+  }
+  #controller-preview svg {
+    width: 100%;
+    filter: drop-shadow(0 3px 5px #031b3280);
+  }
+  #controller-preview > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 20px;
+    padding: 3px 10px;
+    background: #07263de0;
+    color: white;
+    font-size: clamp(12px, 1.04vw, 15px);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #controller-source { color: #ffdd55; }
+  .pad-on #controller-source { color: #72f2d4; }
+  #preview-left, #preview-right { color: #f35536; }
+  #preview-left.active, #preview-right.active { color: var(--accent); }
+}
+@media (min-width: 960px) and (max-width: 1199px) and (min-height: 600px) {
+  :root { --stick: 112px; --space: 16px; }
+  #controls { left: var(--left); right: var(--right); }
+  #controller-preview { --offset: calc(var(--left) + 14px + var(--stick)); }
+  #mission .choices button { min-width: 150px; padding-inline: 14px; font-size: 17px; }
+}

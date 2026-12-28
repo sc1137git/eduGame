@@ -241,17 +241,25 @@
     return root;
   }
 
-  function launchPad(scene) {
-    const base = new Batch(), at = v(0,0,I.PAD.z);
+  function launchPad(scene, floating) {
+    const base = new Batch(), paint = new Batch(), at = v(0,0,I.PAD.z);
     const r = I.PAD.radius, h = I.PAD.top;
-    base.turn(at,[[-.09,0],[-.09,r*.88],[-.04,r],[h-.033,r],[h,r-.022],[h,0]],carbon,56);
-    base.turn(at,[[.038,r+.0025],[.07,r+.0025]],amber,56);
-    base.add(new T.RingGeometry(r-.065,r-.051,56).rotateX(-Math.PI/2),enamel,v(0,h+.0025,I.PAD.z));
+    base.turn(at,[[floating ? -.09 : -.01,0],[-.01,r*.94],[.024,r],[h-.024,r],[h,r-.019],[h,0]],carbon,72);
+    base.turn(at,[[.034,r+.002],[.072,r+.002]],floating ? amber : alloy,72);
+    const ring = (inside, outside, tint, begin = 0, arc = TAU) => {
+      paint.add(new T.RingGeometry(inside,outside,Math.ceil(80*arc/TAU),1,begin,arc)
+        .rotateX(-Math.PI/2),tint,v(0,h+.003,I.PAD.z));
+    };
+    ring(.361,.389,enamel);
+    for (let i = 0; i < 20; i++) ring(.432,.489,i%5 ? amber : enamel,i*TAU/20+.02,TAU/20-.04);
+    // Raised, double-sided H painted on the real landing surface.
     for (const sign of [-1,1]) {
-      base.add(new T.BoxGeometry(.035,.006,.255),amber,v(sign*.081,h,I.PAD.z));
+      paint.add(new T.BoxGeometry(.079,.006,.48),0xffd13d,v(sign*.153,h+.002,I.PAD.z));
     }
-    base.add(new T.BoxGeometry(.127,.006,.032),amber,v(0,h,I.PAD.z));
-    return base.mesh('Launch pad', scene);
+    paint.add(new T.BoxGeometry(.228,.006,.08),0xffd13d,v(0,h+.002,I.PAD.z+.041));
+    const deck = base.mesh(floating ? 'Floating launch pad' : 'Launch pad', scene);
+    deck.receiveShadow = true;
+    paint.mesh('H · takeoff and landing',deck,unlit());
   }
 
   // A fixed-size history buffer keeps the exercise trace in the fixed view.
@@ -283,13 +291,13 @@
   }
 
   I.makeEquipment = function (scene, wave) {
-    const trace = flightTrail(scene), deck = launchPad(scene);
+    const trace = flightTrail(scene);
+    launchPad(scene, Boolean(wave));
     const drone = makeDrone(scene), goal = makeGate(scene, !wave);
     const keepers = [-.2,.2].map(x => defender(scene, x));
     const { buoys, drift } = markers(scene, wave);
     function sync(game, time, flying, fitted, charged, fixed, snap) {
       trace(game, fixed && !snap);
-      deck.visible = game.pad;
       const body = drone.root, input = game.input;
       body.position.set(game.x,game.y + (flying ? Math.sin(time * 2.3) * .004 : 0),game.z);
       body.rotation.set(-input.pitch * .18,game.yaw,-input.roll * .24 - input.yaw * .09, 'YXZ');

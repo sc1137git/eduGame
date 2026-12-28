@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const GATE = Object.freeze({ z: -2.5, height: 1.2, radius: 0.35 });
-  const PAD = Object.freeze({ z: 2.25, top: .12, skids: .056, radius: .365 });
+  const PAD = Object.freeze({ z: 2.25, top: .12, skids: .056, radius: .52 });
   const ARENA = Object.freeze({ width: 4, length: 6, ceiling: 3, duration: 180 });
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
   const ease = (x, target, frequency, dt) => x + (target - x) * (1 - Math.exp(-frequency * dt));
@@ -62,8 +62,8 @@
       this.yaw -= stick.yaw * 2.7 * dt;
       const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
       const free = this.mode === 'free';
-      const onDeck = this.pad && Math.hypot(this.x, this.z - PAD.z) < PAD.radius + .06;
-      const distance = onDeck && this.y <= PAD.top + PAD.skids + .01 ? 0 : dt * (free ? 4.6 : 3);
+      const onDeck = Math.hypot(this.x, this.z - PAD.z) < PAD.radius + .06;
+      const distance = this.pad && onDeck && this.y <= PAD.top + PAD.skids + .01 ? 0 : dt * (free ? 4.6 : 3);
       this.x += (stick.roll * c - stick.pitch * s) * distance;
       this.z -= (stick.roll * s + stick.pitch * c) * distance;
       this.y += stick.throttle * (free ? 3.2 : 2) * dt;
@@ -91,7 +91,7 @@
         if (this.defence) this.defend(dt, z0, onEvent);
         this.checkGate(x0, y0, z0, onEvent);
       }
-      if (this.pad && Math.hypot(this.x, this.z - PAD.z) < PAD.radius + .06) {
+      if (Math.hypot(this.x, this.z - PAD.z) < PAD.radius + .06) {
         this.y = Math.max(this.y, PAD.top + PAD.skids);
       }
       this.speed = Math.hypot(this.x - x0, this.y - y0, this.z - z0) / dt;

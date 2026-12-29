@@ -124,7 +124,7 @@
     return { root, animate };
   }
 
-  function makeGate(scene) {
+  function makeGate(scene, grounded) {
     const frame = group(scene, 'Goal', 0, GATE.height, GATE.z);
     const shell = new Batch(), supports = new Batch();
     // The physical inside of the ring matches the scoring aperture.
@@ -152,6 +152,7 @@
       supports.turn(v(x,0,GATE.z), [[.038,.159],[.074,.157]], enamel);
     }
     const legs = supports.mesh('Goal pontoons',scene,glossy());
+    legs.castShadow = rim.castShadow = grounded;
     const pulse = new T.Mesh(new T.RingGeometry(.457,.472,80),
       new T.MeshBasicMaterial({ transparent:true, depthWrite:false, side:T.DoubleSide, color:0xffeb62 }));
     frame.add(pulse);
@@ -176,7 +177,7 @@
     return { rim, lamp, pulse, occlusion };
   }
 
-  function markers(scene) {
+  function markers(scene, wave) {
     const buoys = [], lanes = [], rope = new Batch();
     for (const sign of [-1,1]) {
       for (const z of [-3, 0, 3]) {
@@ -193,26 +194,32 @@
           unit.tri(front[2], front[1], front[0], color(amber));
         }
         const buoy = unit.mesh(z === 0 ? 'Midfield flag' : 'Boundary buoy', scene, glossy());
+        buoy.castShadow = !wave;
         buoy.position.set(sign * (z === 0 ? 1.03 : 2),0,z);
         buoys.push(buoy);
       }
       for (let i = -9; i < 10; i++) {
         if (i === 0) continue;
         const z = i * .3;
-        lanes.push({ x: 2 * sign, z, start: rope.positions.length });
-        rope.beam(v(2*sign,0,z - .075),v(2*sign,0,z + .075),.047,.047, i % 2 ? enamel : red,9);
+        if (wave) {
+          lanes.push({ x: 2 * sign, z, start: rope.positions.length });
+          rope.beam(v(2*sign,0,z - .075),v(2*sign,0,z + .075),.047,.047, i % 2 ? enamel : red,9);
+        } else {
+          rope.add(new T.BoxGeometry(.072,.018,.19), i % 2 ? enamel : red, v(2 * sign,.006,z));
+        }
       }
     }
     // The line is one draw call. Keep the vertices of each little float
     // together, using the same wave phases as the water beneath its centre.
-    const floats = rope.mesh('Lane floats', scene);
+    const floats = rope.mesh(wave ? 'Lane floats' : 'Lane paint', scene);
+    if (!wave) return { buoys, drift: null };
     const positions = floats.geometry.attributes.position.setUsage(T.DynamicDrawUsage);
     const rest = positions.array.slice();
     function drift(time) {
       for (let i = 0; i < lanes.length; i++) {
         const { x, z, start } = lanes[i];
         const end = lanes[i + 1]?.start ?? rest.length;
-        const level = I.waveHeight(x, z, time) + .011;
+        const level = wave(x, z, time) + .011;
         for (let j = start + 1; j < end; j += 3) positions.array[j] = rest[j] + level;
       }
       positions.needsUpdate = true;
@@ -234,17 +241,25 @@
     return root;
   }
 
-  function launchPad(scene) {
-    const base = new Batch(), at = v(0,0,I.PAD.z);
+  function launchPad(scene, floating) {
+    const base = new Batch(), paint = new Batch(), at = v(0,0,I.PAD.z);
     const r = I.PAD.radius, h = I.PAD.top;
-    base.turn(at,[[-.09,0],[-.09,r*.88],[-.04,r],[h-.033,r],[h,r-.022],[h,0]],carbon,56);
-    base.turn(at,[[.038,r+.0025],[.07,r+.0025]],amber,56);
-    base.add(new T.RingGeometry(r-.065,r-.051,56).rotateX(-Math.PI/2),enamel,v(0,h+.0025,I.PAD.z));
+    base.turn(at,[[floating ? -.09 : -.01,0],[-.01,r*.94],[.024,r],[h-.024,r],[h,r-.019],[h,0]],carbon,72);
+    base.turn(at,[[.034,r+.002],[.072,r+.002]],floating ? amber : alloy,72);
+    const ring = (inside, outside, tint, begin = 0, arc = TAU) => {
+      paint.add(new T.RingGeometry(inside,outside,Math.ceil(80*arc/TAU),1,begin,arc)
+        .rotateX(-Math.PI/2),tint,v(0,h+.003,I.PAD.z));
+    };
+    ring(.361,.389,enamel);
+    for (let i = 0; i < 20; i++) ring(.432,.489,i%5 ? amber : enamel,i*TAU/20+.02,TAU/20-.04);
+    // Raised, double-sided H painted on the real landing surface.
     for (const sign of [-1,1]) {
-      base.add(new T.BoxGeometry(.035,.006,.255),amber,v(sign*.081,h,I.PAD.z));
+      paint.add(new T.BoxGeometry(.079,.006,.48),0xffd13d,v(sign*.153,h+.002,I.PAD.z));
     }
-    base.add(new T.BoxGeometry(.127,.006,.032),amber,v(0,h,I.PAD.z));
-    return base.mesh('Launch pad', scene);
+    paint.add(new T.BoxGeometry(.228,.006,.08),0xffd13d,v(0,h+.002,I.PAD.z+.041));
+    const deck = base.mesh(floating ? 'Floating launch pad' : 'Launch pad', scene);
+    deck.receiveShadow = true;
+    paint.mesh('H · takeoff and landing',deck,unlit());
   }
 
   // A fixed-size history buffer keeps the exercise trace in the fixed view.
@@ -275,14 +290,14 @@
     };
   }
 
-  I.makeEquipment = function (scene) {
-    const trace = flightTrail(scene), deck = launchPad(scene);
-    const drone = makeDrone(scene), goal = makeGate(scene);
+  I.makeEquipment = function (scene, wave) {
+    const trace = flightTrail(scene);
+    launchPad(scene, Boolean(wave));
+    const drone = makeDrone(scene), goal = makeGate(scene, !wave);
     const keepers = [-.2,.2].map(x => defender(scene, x));
-    const { buoys, drift } = markers(scene);
+    const { buoys, drift } = markers(scene, wave);
     function sync(game, time, flying, fitted, charged, fixed, snap) {
       trace(game, fixed && !snap);
-      deck.visible = game.pad;
       const body = drone.root, input = game.input;
       body.position.set(game.x,game.y + (flying ? Math.sin(time * 2.3) * .004 : 0),game.z);
       body.rotation.set(-input.pitch * .18,game.yaw,-input.roll * .24 - input.yaw * .09, 'YXZ');
@@ -299,11 +314,13 @@
         g.position.x = game.goalieX[i];
         g.rotation.set(time*1.7, time*2.5,0);
       });
-      buoys.forEach((b,i) => {
-        b.position.y = I.waveHeight(b.position.x, b.position.z, time);
-        b.rotation.z = .045 * Math.cos(time*2.3+i);
-      });
-      drift(time);
+      if (wave) {
+        buoys.forEach((b,i) => {
+          b.position.y = wave(b.position.x, b.position.z, time);
+          b.rotation.z = .045 * Math.cos(time*2.3+i);
+        });
+        drift(time);
+      }
     }
     return { drone: drone.root, goal, sync };
   };

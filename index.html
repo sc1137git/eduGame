@@ -244,6 +244,13 @@
       position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
     }
     .thumb .split-before{clip-path:inset(0 62% 0 0)}
+    .thumb .destinations{
+      position:absolute;inset:0;display:grid;gap:2px;
+      grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);
+    }
+    .thumb .destinations img{position:static;min-width:0;min-height:0;}
+    .card:has(.destinations) .body{container-type:inline-size;}
+    .card:has(.destinations) .name{font-size:clamp(17px,8cqw,28px);text-wrap:balance;}
     .thumb .split-line{
       position:absolute;left:38%;top:0;bottom:0;width:3px;background:white;
     }
@@ -386,6 +393,10 @@
     ======================================================================
     */
     const THUMBNAILS = {
+      worlds: '<span class="destinations" aria-hidden="true">' +
+        ['stars','desert','taipei','bitan'].map(scene =>
+          '<img src="demo/island/worlds/' + scene + '.webp" alt="" width="760" height="492">'
+        ).join('') + '</span>',
       island: '<img src="demo/island/cover.webp" alt="" width="960" height="540">',
       classic: '<img src="demo/island/before.webp" alt="" width="1440" height="810">',
       comparison: `<img src="demo/island/after.webp" alt="" width="1440" height="810">
@@ -595,6 +606,16 @@
     ======================================================================
     */
     const CARD_DATA = [
+      {
+        title: '無人機足球・五大場景',
+        href: 'demo/Drone_Soccer.html?scenes',
+        tag: 'tool',
+        badge: '新增 4 個場景',
+        description: '夜訪星空觀測站、穿越沙漠石拱、飛越台北 101、低飛穿過碧潭吊橋，或回到海島練習。',
+        chips: ['場景選擇', '實體手把'],
+        keywords: ['無人機2', 'drone soccer', '自由飛行', '三分鐘', '星空觀測站', '金色沙漠', '台灣101', '台北101', '臺北101', '新店碧潭', '海島'],
+        thumbnail: 'worlds',
+      },
       {
         title: '海島無人機足球',
         href: 'demo/Drone_Soccer.html',

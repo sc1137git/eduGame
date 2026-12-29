@@ -2,6 +2,11 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
+  const start = document.body.dataset.start;
+  if (start && !params.has('scene') && !params.has('scenes')) {
+    if (start === 'scenes') params.set('scenes', '');
+    else params.set('scene', start);
+  }
   const help = '正向穿環得分，退回中線再進攻';
   const dialog = $('dialog');
   const msg = $('game-msg');
@@ -27,12 +32,32 @@
     return;
   }
 
+  const destinations = [...document.querySelectorAll('button[data-scene]')];
+  const explore = {
+    island: '自由探索群島', stars: '自由探索月面基地', desert: '自由探索沙丘與石拱',
+    taipei: '自由探索信義區', bitan: '沿河低飛，穿過碧潭吊橋'
+  };
+  let current;
+  function showDestination() {
+    current?.removeAttribute('aria-current');
+    current = destinations.find(button => button.dataset.scene === view.destinationId);
+    const name = current.querySelector('b').textContent;
+    document.title = '無人機足球｜' + name + ' · eduGame';
+    document.body.dataset.world = view.destinationId;
+    $('canvas-container').setAttribute('aria-label', name + '無人機足球場');
+    $('world-name').textContent = name;
+    $('btn-worlds').setAttribute('aria-label', name + '，切換飛行場景');
+    current.setAttribute('aria-current', 'true');
+  }
+  showDestination();
+  let openedFromPause = false;
+
   const { Flight, axes, clamp } = Island;
   const game = new Flight(), pressed = new Set(), joy = axes(), tilt = axes();
   const pad = new Island.FlightPad();
   const releases = [];
   const state = {
-    screen: 'ready', manual: false, props: true, battery: true,
+    screen: 'ready', manual: false, ground: params.get('takeoff') === 'pad', props: true, battery: true,
     tilt: false, tiltBase: null, snap: true, noticeLeft: 0
   };
   const toggled = (id, active) => $(id).setAttribute('aria-checked', String(active));
@@ -68,7 +93,12 @@
       return '上推左搖桿或按 W 起飛';
     }
     if (game.mode === 'free') {
-      return Math.hypot(game.x,game.z) > 26.9 ? '已到飛行邊界，請轉向' : '自由探索群島';
+      if (Math.hypot(game.x,game.z) > 26.9) return '已到飛行邊界，請轉向';
+      if (view.destinationId === 'desert' && Math.hypot(game.x,game.z - PAD.z) < 2) {
+        return '朝右側石拱低飛，從拱下穿過';
+      }
+      if (view.destinationId === 'bitan' && game.z < -14) return '已抵達吊橋北側';
+      return explore[view.destinationId];
     }
     if (!game.canScore) return '退回黃旗中線，再次進攻';
     if (game.z < GATE.z) return '先退到球門前，再向前穿環';
@@ -126,7 +156,7 @@
     $('btn-batt').disabled = state.battery;
     $('btn-prop').textContent = state.props ? '已安裝螺旋槳' : '1. 安裝螺旋槳';
     $('btn-batt').textContent = state.battery ? '已安裝電池' : '2. 安裝電池';
-    msg.textContent = fitted ? (state.manual ? '裝機完成，開始後上推左搖桿起飛' : help) : '完成兩項裝機練習，再選擇飛行模式';
+    msg.textContent = fitted ? (game.pad ? '從 H 起飛，開始後按 W 或上推左搖桿' : help) : '完成兩項裝機練習，再選擇飛行模式';
     dirty = true;
   }
 
@@ -135,6 +165,7 @@
     if (play && (!state.props || !state.battery)) return;
     closePage();
     clearControls();
+    game.pad = state.manual || state.ground;
     game.reset(mode);
     state.screen = play ? 'playing' : 'ready';
     document.body.dataset.state = state.screen;
@@ -163,7 +194,7 @@
     clearControls();
     game.x = game.yaw = 0;
     game.z = Island.PAD.z;
-    game.y = Island.GATE.height;
+    game.y = game.pad ? Island.PAD.top + Island.PAD.skids : Island.GATE.height;
     game.canScore = true;
     view.setZoom(1);
     state.snap = true;
@@ -174,14 +205,23 @@
   function openPage(page) {
     clearControls();
     const ended = state.screen === 'ended';
-    for (const name of ['help','settings','pause']) $(name + '-page').hidden = name !== page;
-    $('dialog-title').textContent = { help: '操作說明', settings: '飛行設定', pause: ended ? '時間到！' : '飛行暫停' }[page];
+    const choosing = page === 'worlds';
+    openedFromPause = choosing && dialog.open && !$('pause-page').hidden;
+    dialog.classList.toggle('choosing', choosing);
+    for (const name of ['help','settings','pause','worlds']) $(name + '-page').hidden = name !== page;
+    $('dialog-title').textContent = { worlds: '選擇飛行場景', help: '操作說明', settings: '飛行設定', pause: ended ? '時間到！' : '飛行暫停' }[page];
+    $('worlds-note').hidden = state.screen !== 'playing';
+    $('worlds-note').textContent = openedFromPause ? '切換場景會結束本局。關閉選單可返回暫停畫面。' : '切換場景會結束本局。關閉選單即可繼續飛行。';
     $('result').hidden = !ended;
     $('btn-reset').className = ended ? 'primary' : 'secondary';
-    $('btn-continue').hidden = $('btn-close').hidden = ended;
+    $('btn-continue').hidden = ended;
+    $('btn-close').hidden = ended && !choosing;
     $('btn-reset').textContent = ended ? '再挑戰一次' : '重置場地';
     $('btn-goalie').disabled = game.mode === 'free';
     $('btn-build').disabled = state.screen !== 'ready';
+    $('btn-ground').parentElement.hidden = state.screen !== 'ready';
+    $('btn-ground').disabled = state.manual;
+    toggled('btn-ground', state.ground || state.manual);
     $('btn-build').parentElement.hidden = state.screen !== 'ready';
     $('btn-goalie').parentElement.hidden = game.mode === 'free';
     if (!dialog.open) dialog.showModal();
@@ -191,6 +231,7 @@
       if (page === 'pause') $(ended ? 'btn-reset' : 'btn-continue').focus();
     }
     dialog.scrollTop = 0;
+    if (choosing) current.focus({preventScroll:true});
     dirty = true;
   }
   function closePage() {
@@ -201,6 +242,34 @@
     state.tiltBase = null;
     tilt.roll = tilt.pitch = 0;
   }
+  function dismissPage() {
+    if (openedFromPause) openPage('pause');
+    else if (state.screen !== 'ended') closePage();
+  }
+  function moveDestination(direction) {
+    const index = destinations.indexOf(document.activeElement);
+    const count = destinations.length;
+    destinations[index < 0 ? 0 : (index + direction + count) % count].focus();
+  }
+  // Keep the same canvas, controller and settings, including in the offline file.
+  for (const button of destinations) button.onclick = () => {
+    const id = button.dataset.scene;
+    if (button === current) dismissPage();
+    else {
+      view.select(id);
+      showDestination();
+      time = stepMode ? Number(params.get('t')) : 0;
+      sampleTime = sampleFrames = 0;
+      openedFromPause = false;
+      reset();
+    }
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('scenes');
+      url.searchParams.set('scene', id);
+      try { history.replaceState(history.state, '', url.href); } catch { /* Embedded view */ }
+    }
+  };
   function pause() {
     if (dialog.open && state.screen !== 'ended') closePage();
     else if (state.screen === 'playing') openPage('pause');
@@ -211,9 +280,25 @@
   $('btn-free').onclick = () => reset('free');
   $('btn-prop').onclick = () => { state.props = true; updateSetup(); };
   $('btn-batt').onclick = () => { state.battery = true; updateSetup(); };
+  $('btn-ground').onclick = () => {
+    state.ground = !state.ground;
+    game.pad = state.ground;
+    game.reset();
+    state.snap = true;
+    toggled('btn-ground', state.ground);
+    const url = new URL(location.href);
+    if (state.ground) url.searchParams.set('takeoff', 'pad');
+    else url.searchParams.delete('takeoff');
+    if (location.protocol.startsWith('http')) {
+      try { history.replaceState(history.state, '', url.href); } catch { /* Embedded view */ }
+    }
+    updateSetup();
+  };
   $('btn-build').onclick = () => {
     state.manual = !state.manual;
-    game.pad = state.manual;
+    game.pad = state.manual || state.ground;
+    $('btn-ground').disabled = state.manual;
+    toggled('btn-ground', game.pad);
     game.reset();
     state.snap = true;
     state.props = state.battery = !state.manual;
@@ -226,15 +311,16 @@
     dirty = true;
   };
   $('btn-help').onclick = () => openPage('help');
+  $('btn-choose').onclick = $('btn-worlds').onclick = () => openPage('worlds');
   $('btn-settings').onclick = () => openPage('settings');
   $('btn-pause').onclick = pause;
   $('btn-home').onclick = home;
   $('btn-exit').onclick = () => reset();
   $('btn-reset').onclick = () => reset(game.mode);
-  for (const id of ['btn-continue','btn-close','btn-apply','btn-got-it']) $(id).onclick = closePage;
+  for (const id of ['btn-continue','btn-close','btn-apply','btn-got-it']) $(id).onclick = dismissPage;
   dialog.addEventListener('cancel', e => {
     e.preventDefault();
-    if (state.screen !== 'ended') closePage();
+    dismissPage();
   });
   $('quality').onchange = () => {
     view.setQuality($('quality').value);
@@ -283,14 +369,24 @@
   // One captured pointer per stick. Releasing either finger leaves the other intact.
   function joystick(name, xAxis, yAxis, negative, positive, up, down) {
     const zone = $('joy-' + name), knob = $('knob-' + name);
+    // The Mode 2 transmitter mirrors the same inputs, even without a Gamepad API device.
+    const preview = $('preview-' + name), shaft = $('shaft-' + name);
     const caps = zone.parentNode.querySelectorAll('kbd');
     let pointer = null, cx, cy, radius;
     function render() {
       const x = joy[xAxis] + pad.input[xAxis] + pressed.has(positive) - pressed.has(negative);
       const y = joy[yAxis] + pad.input[yAxis] + pressed.has(up) - pressed.has(down);
-      const scale = 32 / .36 / Math.max(1,Math.hypot(x,y));
+      const length = Math.max(1, Math.hypot(x,y));
+      const scale = 32 / .36 / length;
       knob.style.transform = 'translate(' + x * scale + '%, ' + -y * scale + '%)';
       zone.classList.toggle('active', Boolean(x || y));
+      const px = 32 * x / length, py = -32 * y / length;
+      shaft.setAttribute('x2', px);
+      shaft.setAttribute('y2', py);
+      preview.setAttribute('transform', 'translate(' + px + ' ' + py + ')');
+      preview.classList.toggle('active', Boolean(x || y));
+      updateText('controller-source', pad.connected ? '已連線' :
+        joy.throttle || joy.yaw || joy.pitch || joy.roll ? '螢幕搖桿' : '鍵盤');
       [up,down,negative,positive].forEach((key, i) => caps[i].classList.toggle('held', pressed.has(key)));
     }
     function move(e) {
@@ -329,6 +425,15 @@
     joystick('right','roll','pitch','arrowleft','arrowright','arrowup','arrowdown')];
 
   function padMenu(action) {
+    if (!$('worlds-page').hidden) {
+      if (action === 'pause' || action === 'back') dismissPage();
+      else if (action === 'confirm') {
+        if (destinations.includes(document.activeElement)) document.activeElement.click();
+        else dismissPage();
+      } else if (action === 'left' || action === 'up') moveDestination(-1);
+      else if (action === 'right' || action === 'down') moveDestination(1);
+      return;
+    }
     if (action === 'pause' || action === 'back') {
       if (state.screen === 'ended') reset();
       else closePage();
@@ -356,6 +461,7 @@
     const ready = state.screen === 'ready';
     if (action === 'up') openPage('settings');
     else if (action === 'down') openPage('help');
+    else if (action === 'left' || action === 'right') openPage('worlds');
     else if (action === 'view') changeView();
     else if (action === 'back') home();
     else if (action === 'pause' && !ready) pause();
@@ -378,6 +484,7 @@
       unavailable: '此瀏覽器未開放手把功能。請用支援手把的瀏覽器開啟 HTTPS 網頁。'
     };
     document.body.classList.toggle('pad-on', pad.connected);
+    sticks.forEach(render => render());
     updateText('pad-status', messages[pad.status]);
     if (lost) {
       suspend();
@@ -415,6 +522,10 @@
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     const key = e.key.toLowerCase();
     if (dialog.open) {
+      if (!$('worlds-page').hidden && key.startsWith('arrow')) {
+        e.preventDefault();
+        moveDestination(key === 'arrowleft' || key === 'arrowup' ? -1 : 1);
+      } else if (key === 'm' && !e.repeat && !$('worlds-page').hidden) dismissPage();
       if (key === 'p' && !e.repeat && !$('pause-page').hidden && state.screen === 'playing') {
         e.preventDefault();
         closePage();
@@ -430,6 +541,7 @@
       if (key === 'v') changeView();
       if (key === 'r') home();
       if (key === 'h') openPage('help');
+      if (key === 'm') openPage('worlds');
       if (key === 'escape' || key === 'p') { e.preventDefault(); pause(); }
       if (key === ' ' && e.target.tagName !== 'BUTTON') {
         e.preventDefault();
@@ -506,7 +618,7 @@
         control.yaw = joy.yaw + pad.input.yaw + keyAxis('d','a');
         control.pitch = joy.pitch + pad.input.pitch + keyAxis('arrowup','arrowdown') + tilt.pitch;
         control.roll = joy.roll + pad.input.roll + keyAxis('arrowright','arrowleft') + tilt.roll;
-        game.update(dt, control, flightEvent, view.clearance);
+        game.update(dt, control, flightEvent, view.clearance, view.ceiling);
         telemetry();
         updateText('game-msg', flightHint());
       }
@@ -550,5 +662,6 @@
   }
   tick(0);
   $('loading').hidden = true;
+  if (params.has('scenes') && !params.has('clean')) openPage('worlds');
   requestAnimationFrame(frame);
 })();

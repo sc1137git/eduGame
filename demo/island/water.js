@@ -61,17 +61,28 @@
       vec3 horizon = vec3(.86,.952,.997);
       vec3 zenith = mix(vec3(.028,.53,.88), vec3(.055,.25,.635), smoothstep(.26,.93,h));
       vec3 col = mix(horizon,zenith, 1.-exp(-6.4*h));
+      #ifdef RIVER
+        col = mix(vec3(.99,.928,.79),vec3(.17,.596,.827),1.-exp(-7.5*h));
+        col += vec3(1.,.797,.403)*.28*pow(glow,14.);
+      #endif
       return col + vec3(1.,.84,.56) * (.16*pow(glow,6.) + .38*pow(glow,110.));
     }
     vec3 cloudSky(vec3 ray) {
       vec3 sky = skyColor(ray);
       vec2 p = vec2(atan(ray.x, -ray.z), asin(clamp(ray.y,-1.,1.))) / 6.283185;
       p.x += time * .00021;
+      #ifdef RIVER
+        p.y *= .67;
+        p.x += .14;
+      #endif
       vec2 uv = p * vec2(1.,8.);
       vec2 v = texture2D(grain, p*2.).xy - .5;
       v += .55*(texture2D(grain, p*4.).zw - .5);
       v += .28*(texture2D(grain, p*8.).yx - .5);
       vec2 c = texture2D(clouds,uv + v*vec2(.005,.029)).rg;
+      #ifdef RIVER
+        c = max(c, texture2D(clouds,uv * vec2(1.,1.23) + vec2(.291,0.) + v*vec2(.006,.024)).rg*.79);
+      #endif
       float cover = smoothstep(.04,.44,c.r+.16*v.y)*smoothstep(-.016,.06,ray.y);
       vec3 white = mix(vec3(.73,.849,.942),vec3(1.,.997,.972),smoothstep(.18,.75,c.g+.09*v.x));
       return mix(sky,white,cover*.97);
@@ -97,6 +108,7 @@
   };
   const waves = `
     uniform float time;
+    uniform float waveScale;
     vec3 band(vec2 p, vec2 d, float lengthM, float amplitude, float phase) {
       float k = 6.283185 / lengthM;
       float a = dot(d,p)*k - sqrt(9.81*k)*time + phase;
@@ -105,7 +117,7 @@
     void main(){
       vec2 p = position.xz;
       vec3 wave = ${bandSource};
-      float resolved = 1. - smoothstep(6.,15.,length(p));
+      float resolved = waveScale * (1. - smoothstep(6.,15.,length(p)));
       surface = vec3(p.x,wave.x*resolved,p.y);
       slopes = wave.yz*resolved;
       gl_Position = projectionMatrix * viewMatrix * vec4(surface,1.);
@@ -120,6 +132,9 @@
     uniform vec3 craft;
     uniform int debugView;
     uniform float footprint;
+    #ifdef RIVER
+      uniform vec2 boats[2];
+    #endif
     // Ripples fade to their mean when the pixel spans a significant wave fraction.
     vec2 ripplePhase(vec2 p, vec2 d, float lengthM, float slope, float pixel, float offset) {
       float k = 6.283185 / lengthM;
@@ -161,6 +176,17 @@
         gradient += ripple(m, vec2(-.48,.877), .047,.033,pixel);
       }
 
+      #ifdef RIVER
+        // Sheltered water carries finer, lower ripples and expanding boat wakes.
+        gradient *= .255;
+        for (int i = 0; i < 2; i++) {
+          vec2 wake = p - boats[i];
+          float d = length(wake);
+          gradient += .066 * wake / max(d,.001) * sin(31.*d-4.8*time)
+            * smoothstep(.32,.6,d)*(1.-smoothstep(.62,1.63,d))*(1.-smoothstep(.025,.102,pixel));
+        }
+      #endif
+
       // Prop wash and shadow use the real craft position.
       vec2 wash = p - craft.xz;
       float radius = length(wash);
@@ -173,6 +199,10 @@
       vec3 R = reflect(-eye,N);
       R.y = abs(R.y);
       vec3 reflected = skyColor(R);
+      #ifdef RIVER
+        reflected = mix(vec3(.13,.355,.29), reflected, smoothstep(.045,.27,R.y));
+        fre = .115 + .885 * fre;
+      #endif
       if (detailed) {
         vec4 ref = mirrorMatrix * vec4(surface,1.);
         vec2 uv = .5 + .5*ref.xy/ref.w + gradient * vec2(.068,.165) * min(1.,dist*.55);
@@ -191,6 +221,12 @@
       vec3 trans = exp(-vec3(2.07,.49,.38)*path);
       vec3 body = mix(vec3(.009,.212,.451),vec3(.0,.786,.694), exp(-.37*path));
       vec3 transmitted = mix(body,bottom,trans);
+      #ifdef RIVER
+        // Silt attenuates red and blue faster than green in the Xindian River.
+        trans = exp(-vec3(2.9,1.54,1.96)*path);
+        body = mix(vec3(.027,.296,.296),vec3(.084,.64,.48),exp(-.26*path));
+        transmitted = mix(body,vec3(.52,.69,.46)*(1.+reef*.32),trans);
+      #endif
       transmitted *= .96 + .48*dot(gradient, sun.xz);
       transmitted += smoothstep(.12,.46,length(gradient)) * vec3(.09,.14,.135);
       // Approximate illuminated folds on the bed by compressing two crossed
@@ -208,6 +244,14 @@
       float gloss = mix(680.,94.,smoothstep(.008,.28,pixel));
       float sparkle = pow(glint,gloss)*min(1.,gloss*.0036) * (1.-smoothstep(.025,.19,pixel));
       vec3 result = mix(transmitted,reflected,fre);
+      #ifdef RIVER
+        for (int i = 0; i < 2; i++) {
+          vec2 off = (p - boats[i]) * vec2(1.13,1.95);
+          result *= 1. - .46*(1.-smoothstep(.19,.88,dot(off,off)));
+        }
+        result += vec3(.74,.93,1.) * .18 * smoothstep(.038,.085,gradient.y)
+          * (1.-smoothstep(.016,.056,pixel));
+      #endif
       result += vec3(1.,.945,.75)*sparkle*1.17;
       result *= 1.-.31*exp(-34.*dot(wash+sun.xz*craft.y/sun.y,wash+sun.xz*craft.y/sun.y))*(1.-smoothstep(.27,2.,craft.y));
       float swell = surface.y * 18. + .4 * random.x;
@@ -215,6 +259,9 @@
       float foam = (1.-smoothstep(.018,.105,depth+.047*random.y))*.95;
       foam += smoothstep(.81,.995,sin(fringe + 1.6*random.x))*(1.-smoothstep(.05,.29,depth))*.48;
       foam += smoothstep(.55,.9,swell) * (1.-smoothstep(.3,1.24,depth))*.32;
+      #ifdef RIVER
+        foam *= .08;
+      #endif
       result = mix(result,vec3(.97,1.,.985),min(.95,foam));
       result = mix(result, skyColor(-eye), 1.-exp(-.000093*dist*dist));
       if(debugView==1) result = N*.5+.5;
@@ -231,11 +278,12 @@
 
   // World-anchored grid. Dense across the court, then progressively larger
   // cells under the distant ranges; the last ring extends beyond the camera.
-  function seaGrid() {
+  function seaGrid(river) {
     const axis = [];
-    for (let k = -72; k <= 72; k++) {
+    const inner = river ? 24 : 40;
+    for (let k = -(inner + 32); k <= inner + 32; k++) {
       const i = Math.abs(k);
-      const a = i <= 40 ? .15 * i : 6 + .17 * (Math.pow(1.204, i - 40) - 1) / .204;
+      const a = i <= inner ? 6 * i / inner : 6 + .17 * (Math.pow(1.204, i - inner) - 1) / .204;
       axis.push(Math.sign(k) * a);
     }
     const points = [], index = [], n = axis.length;
@@ -252,21 +300,23 @@
     return geometry;
   }
 
-  I.makeLagoon = function (scene, renderer, sun, bed, seed) {
+  I.makeLagoon = function (scene, renderer, sun, bed, seed, river = null) {
     const random = rand(seed);
     const grain = texture(Uint8Array.from({ length: 256 * 256 * 4 }, () => random() * 255), 256, 256, true);
     const mirror = new T.PerspectiveCamera();
     const target = new T.WebGLRenderTarget(1, 1, { minFilter: T.LinearFilter });
     // Mirror contains display-encoded sky and objects, as in the main pass.
     target.texture.encoding = T.sRGBEncoding;
+    const defines = river ? { RIVER: 1 } : {};
     const uniforms = {
+      waveScale: { value: river?.waveScale ?? 1 }, boats: { value: river?.boats },
       time: { value: 0 }, sun: { value: sun }, grain: { value: grain }, clouds: { value: cloudBank(random) },
       reflection: { value: target.texture }, mirrorMatrix: { value: new T.Matrix4() },
       bed: { value: bed }, detailed: { value: true }, craft: { value: v() },
       footprint: { value: 0.001 }, debugView: { value: 0 }
     };
     const sky = new T.Mesh(new T.SphereGeometry(200, 28, 16), new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, uniforms,
+      side: T.BackSide, depthWrite: false, uniforms, defines,
       vertexShader: `varying vec3 sight;
         void main() {
           sight = position;
@@ -286,10 +336,10 @@
     sky.frustumCulled = false;
     sky.renderOrder = 4;
     const data = 'varying vec3 surface; varying vec2 slopes;\n';
-    const water = new T.Mesh(seaGrid(), new T.ShaderMaterial({
-      uniforms, vertexShader: data + waves, fragmentShader: data + surfaceShader
+    const water = new T.Mesh(seaGrid(river), new T.ShaderMaterial({
+      uniforms, defines, vertexShader: data + waves, fragmentShader: data + surfaceShader
     }));
-    water.name = 'Lagoon';
+    water.name = river ? 'Xindian River' : 'Lagoon';
     water.renderOrder = 2;
     scene.add(water, sky);
 
@@ -331,6 +381,6 @@
       const ratio = Math.min(.48, 800 / canvas.width);
       target.setSize(high ? Math.ceil(canvas.width * ratio) : 1, high ? Math.ceil(canvas.height * ratio) : 1);
     }
-    return { draw, resize, uniforms, sky, water };
+    return { draw, resize, uniforms, sky, water, dispose() { target.dispose(); } };
   };
 })(Island, THREE);

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中正空運隊 · 操場第一單</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="flight.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<header><div class="glass title"><span class="tag">LV 01</span><b>中正空運隊</b></div>
+<div class="glass stats"><span id="alt"></span><span id="speed"></span><strong id="money"></strong></div>
+<button id="aim">對準 F</button><button id="view">俯視 V</button><button id="home">回 H</button><button id="help">說明</button></header>
+<button id="mini" aria-label="展開地圖"><canvas width="360" height="424"></canvas><small>全圖 Q</small></button>
+<div id="beacon"></div>
+<aside id="controller-preview" aria-label="無人機遙控器預覽，美國手，左搖桿 WASD，右搖桿方向鍵">
+      <svg viewBox="0 0 328 219" aria-hidden="true">
+        <defs>
+          <linearGradient id="tx-case" x2="0" y2="1">
+            <stop stop-color="#57718a"/><stop offset=".4" stop-color="#233f54"/><stop offset="1" stop-color="#102334"/>
+          </linearGradient>
+          <linearGradient id="tx-metal" x2=".8" y2="1">
+            <stop stop-color="white"/><stop offset=".47" stop-color="#90acbf"/><stop offset=".69" stop-color="#f5ffff"/><stop offset="1" stop-color="#688494"/>
+          </linearGradient>
+          <g id="tx-gimbal">
+            <rect x="-55" y="-55" width="110" height="110" rx="22" fill="#0d2233" stroke="#7d9cac" stroke-width="2"/>
+            <circle r="48" fill="#091724" stroke="url(#tx-metal)" stroke-width="4"/>
+            <circle r="40" stroke="#87a7bc" stroke-dasharray="1.7 6.15" stroke-width="4" fill="#102e44"/>
+            <circle r="24" fill="none" stroke="#38617b" stroke-width="1.5"/>
+            <path d="M0 -43V43M-43 0H43" stroke="#8eacbc" stroke-width="1.8"/>
+            <path d="M-4 -39h8l-4 -5zM-4 39h8l-4 5z M39 -4v8l5 -4z M-39 -4v8l-5 -4z" fill="#fff"/>
+          </g>
+          <g id="tx-tip">
+            <circle cy="3" r="14" fill="#020b15" opacity=".8"/>
+            <circle r="12" fill="url(#tx-metal)" stroke="#14212d" stroke-width="1.5"/>
+            <circle r="9" fill="currentColor" stroke="#f5ffff" stroke-width="1.6"/>
+            <circle r="4.8" fill="#361f1e" fill-opacity=".72"/>
+          </g>
+          <g id="tx-switch">
+            <rect width="23" height="15" x="-11.5" y="-6" rx="6" fill="#1c3141" stroke="#adbfcb" stroke-width="2"/>
+            <path d="M0 1l-6 -21" stroke="url(#tx-metal)" stroke-width="6" stroke-linecap="round"/>
+            <path d="M-5 -16l-2 -7" stroke="#f2f8fd" stroke-linecap="round" stroke-width="7"/>
+          </g>
+        </defs>
+        <!-- Carry bar, folding aerial and four metal toggle switches. -->
+        <path d="M103 47V25Q103 18 110 18H218Q225 18 225 25V47" fill="none" stroke="#092135" stroke-width="12" stroke-linejoin="round"/>
+        <path d="M103 47V25Q103 18 110 18H218Q225 18 225 25V47" fill="none" stroke="url(#tx-metal)" stroke-width="6"/>
+        <path d="M164 48V8M130 8H198" stroke="#0b1a26" stroke-width="13" stroke-linecap="round"/>
+        <rect x="152" y="30" width="24" height="18" rx="6" fill="#192d42"/>
+        <path d="M10 71Q10 47 35 42L68 33H103L115 43H213L225 33H260L293 42Q318 47 318 71V181Q318 208 295 211H251L235 202H93L77 211H33Q10 208 10 181Z" fill="url(#tx-case)" stroke="#d7ecf4" stroke-width="3"/>
+        <path d="M24 160V188Q24 197 34 197H57M304 160V188Q304 197 294 197H271" fill="none" stroke="#091725" stroke-width="10" stroke-linecap="round"/>
+        <use href="#tx-switch" transform="translate(44 47)"/>
+        <use href="#tx-switch" transform="translate(81 39)"/>
+        <use href="#tx-switch" transform="translate(247 39) scale(-1 1)"/>
+        <use href="#tx-switch" transform="translate(284 47) scale(-1 1)"/>
+        <g transform="translate(82 114)">
+          <use href="#tx-gimbal"/>
+          <line id="shaft-left" stroke="#cfdfed" stroke-width="8" stroke-linecap="round"/>
+          <g id="preview-left"><use href="#tx-tip"/></g>
+        </g>
+        <g transform="translate(246 114)">
+          <use href="#tx-gimbal"/>
+          <line id="shaft-right" stroke="#cfdfed" stroke-width="8" stroke-linecap="round"/>
+          <g id="preview-right"><use href="#tx-tip"/></g>
+        </g>
+        <circle cx="164" cy="68" r="14" fill="#122534" stroke="#86abba" stroke-width="2"/>
+        <path d="M159 62a8 8 0 1 0 10 0M164 59v9" stroke="#65ffce" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M149 94v50M179 94v50M61 181h41M226 181h41" stroke="#081927" stroke-width="7" stroke-linecap="round"/>
+        <path d="M149 113v12M179 113v12M76 181h11M241 181h11" stroke="#e2edf2" stroke-width="7" stroke-linecap="round"/>
+        <rect x="114" y="169" width="100" height="29" rx="5" fill="#86f0dd" stroke="#05192b" stroke-width="4"/>
+        <text x="164" y="190" text-anchor="middle" fill="#0b3441" font-size="18" font-family="monospace" font-weight="900">MODE 2</text>
+      </svg>
+      <div>無人機遙控器<span id="controller-source">鍵盤</span></div>
+    </aside>
+<div id="hud"><div id="target"></div><div id="tip"></div><div id="meter"><i></i></div>
+<div id="cargo"><b id="heat"></b><button id="switch"></button></div></div>
+<div class="stick" id="left"><span>升</span><span>右轉</span><span>降</span><span>左轉</span><i></i></div>
+<div class="stick" id="right"><span>前</span><span>右</span><span>後</span><span>左</span><i></i></div>
+<section id="cover"><article>
+<div id="sheet"><div id="eyebrow">新店中正國小　 /　LEVEL 01</div>
+<h1 id="heading">操場第一單</h1>
+<div id="copy">正在準備校園…</div>
+<div id="actions"><button id="primary" hidden></button><button id="secondary" hidden></button></div>
+</div><canvas id="atlas" width="660" height="780"></canvas>
+</article></section>
+<script src="../island/vendor/three.r128.min.js"></script>
+<script src="../island/flight.js"></script>
+<script src="../island/geometry.js"></script>
+<script src="../island/equipment.js"></script>
+<script src="model.js"></script>
+<script src="level.js"></script>
+<script src="play.js"></script>
+</body></html>

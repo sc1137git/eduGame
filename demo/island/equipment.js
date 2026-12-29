@@ -290,6 +290,7 @@
     };
   }
 
+  Object.assign(I, { makeDrone, launchPad });
   I.makeEquipment = function (scene, wave) {
     const trace = flightTrail(scene);
     launchPad(scene, Boolean(wave));

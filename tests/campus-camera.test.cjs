@@ -40,12 +40,13 @@ test("V follows the nose and switches back without altering flight", () => {
     assert.ok(lens.update(g, false).fpv);
     assert.ok(c.position.distanceTo(g.pos) < 0.14);
     const dir = c.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
-    assert.ok(
-      dir.distanceTo(new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw))) <
-        1e-6,
-    );
+    assert.ok(dir.distanceTo(new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw))) < 1e-6);
     lens.overhead = true;
-    assert.ok(lens.update(g, false).bird);
+    const down = lens.update(g, false);
+    assert.ok(down.bird && down.fpv);
+    assert.ok(c.position.distanceTo(g.pos) < 0.05);
+    assert.ok(c.getWorldDirection(new THREE.Vector3()).y < -0.999);
+    assert.ok(c.up.distanceTo(dir) < 1e-6);
     lens.overhead = false;
     assert.ok(lens.update(g, false).fpv);
     lens.toggle();

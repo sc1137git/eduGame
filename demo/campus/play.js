@@ -1,320 +1,3 @@
-const $ = (id) => document.getElementById(id);
-const campus = buildCampus(),
-  scene = campus.scene;
-const camera = new T.PerspectiveCamera(62, 1, 0.045, 500);
-let renderer;
-try {
-  renderer = new T.WebGLRenderer({ canvas: $("world"), antialias: true });
-} catch (e) {
-  $("copy").textContent =
-    "這個瀏覽器無法開啟 WebGL。請用開啟硬體加速的 Chrome、Edge 或 Safari 開啟試玩連結。";
-  throw e;
-}
-renderer.localClippingEnabled = true;
-scene.children.forEach((o) => {
-  if (o.isLight) o.intensity *= 0.76;
-});
-const mat = (c) => new T.MeshLambertMaterial({ color: c });
-function solid(parent, shape, c, x, y, z) {
-  const mesh = new T.Mesh(shape, mat(c));
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
-}
-function box(group, c, x, y, z, w, h, d) {
-  return solid(group, new T.BoxGeometry(w, h, d), c, x, y, z);
-}
-function station(site) {
-  const g = new T.Group();
-  scene.add(g);
-  g.position.set(site.x, 0, site.z);
-  const ring = new T.Mesh(
-    new T.RingGeometry(0.98, 1.17, 64),
-    new T.MeshBasicMaterial({ color: site.color, side: T.DoubleSide }),
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.055;
-  ring.userData.groundMark = true;
-  g.add(ring);
-  if (site !== sites.G) {
-    box(g, site.color, 0, 0.43, 0, 1.19, 0.78, 0.85);
-    box(g, 0xffefc5, 0, 0.86, 0, 1.31, 0.11, 0.96);
-    if (site === sites.A) {
-      for (const i of [-1, 1])
-        for (const j of [-1, 1])
-          solid(
-            g,
-            new T.CylinderGeometry(0.14, 0.14, 0.1, 16),
-            0x1d353c,
-            i * 0.49,
-            0.15,
-            j * 0.45,
-          ).rotation.x = Math.PI / 2;
-      for (let i = 0; i < 7; i++)
-        box(
-          g,
-          i % 2 ? 0xf9d08b : 0xfff8df,
-          -0.6,
-          0.66,
-          (i - 3) * 0.118,
-          0.02,
-          0.23,
-          0.115,
-        );
-    }
-  } else {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = site.color;
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = "white";
-    ctx.font = "900 94px sans-serif";
-    ctx.fillText("G", 27, 99);
-    const sign = new T.Mesh(
-      new T.PlaneGeometry(1.22, 1.22),
-      new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas) }),
-    );
-    sign.rotation.x = -Math.PI / 2;
-    sign.position.y = 0.045;
-    sign.userData.groundMark = true;
-    g.add(sign);
-  }
-  return g;
-}
-station(sites.A);
-station(sites.S);
-station(sites.G);
-const delivery = new Delivery(campusCollider(scene));
-const pad = new T.Group();
-scene.add(pad);
-Island.launchPad(pad, false);
-pad.scale.set(2, 1, 2);
-pad.rotation.y = Math.PI / 2;
-pad.position.set(sites.H.x - 2 * Island.PAD.z, 0, sites.H.z);
-const drone = Island.makeDrone(scene);
-drone.root.scale.setScalar(1.85);
-const shadow = solid(
-  scene,
-  new T.CircleGeometry(0.32, 32),
-  0x122627,
-  0,
-  0.075,
-  0,
-);
-shadow.rotation.x = -Math.PI / 2;
-shadow.material.transparent = true;
-shadow.material.opacity = 0.37;
-const parcel = box(scene, 0xffb63d, 0, 0, 0, 0.43, 0.34, 0.37);
-box(parcel, 0xfff5d1, 0, 0.02, 0, 0.1, 0.35, 0.38);
-box(parcel, 0xe06129, 0, 0.14, 0, 0.46, 0.06, 0.39);
-function recipient(site, dx, dz, color) {
-  const g = new T.Group();
-  scene.add(g);
-  g.position.set(site.x + dx, 0, site.z + dz);
-  for (const i of [-1, 1]) {
-    box(g, 0x173249, i * 0.13, 0.345, 0, 0.19, 0.69, 0.22);
-    box(g, color, i * 0.31, 1, 0, 0.13, 0.51, 0.22);
-  }
-  box(g, color, 0, 0.98, 0, 0.48, 0.68, 0.33);
-  solid(g, new T.SphereGeometry(0.225, 14, 10), 0xf5ba8d, 0, 1.51, 0);
-  solid(g, new T.CylinderGeometry(0.23, 0.235, 0.15, 14), color, 0, 1.67, 0);
-  box(g, color, 0, 1.61, 0.19, 0.43, 0.045, 0.21);
-  g.lookAt(site.x, 0, site.z);
-  return g;
-}
-const coach = recipient(sites.S, 1.65, 0, 0x20768b),
-  guard = recipient(sites.G, 1.75, 0.22, 0x254c79);
-function resize() {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, 1380 / innerWidth));
-  renderer.setSize(innerWidth, innerHeight, false);
-}
-resize();
-addEventListener("resize", resize);
-
-function map(canvas, big) {
-  const ctx = canvas.getContext("2d"),
-    w = canvas.width,
-    h = canvas.height,
-    u = w / 138;
-  const x = (a) => (a + 79) * u,
-    z = (a) => (a + 67) * u;
-  function rect(a, b, c, d, col) {
-    ctx.fillStyle = col;
-    ctx.fillRect(x(a), z(b), c * u, d * u);
-  }
-  function circle(a, b, r, col) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(x(a), z(b), r * u, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  function label(a, b, txt, size, col) {
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "bold " + size * u + "px system-ui,sans-serif";
-    ctx.fillStyle = col;
-    ctx.fillText(txt, x(a), z(b));
-  }
-  ctx.fillStyle = "#c3d5c8";
-  ctx.fillRect(0, 0, w, h);
-  rect(-69, -59, 118, 146, "#f5ebcd");
-  const f = CAMPUS.field;
-  for (const [r, c] of [
-    [0, "#d9775f"],
-    [7, "#5cb68c"],
-  ]) {
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.roundRect(
-      x(f.cx - f.hl + r),
-      z(f.cz - f.hw + r),
-      2 * (f.hl - r) * u,
-      2 * (f.hw - r) * u,
-      (f.hw - r) * u,
-    );
-    ctx.fill();
-  }
-  for (const q of f.zones) {
-    rect(q.x - 6, f.cz - 11, 12, 22, "#e3efcd");
-    rect(q.x - 5.55, f.cz - 10.55, 11.1, 21.1, "#539da1");
-  }
-  rect(-66, f.sprint.z0, 100, f.lane, "#d77b62");
-  for (let i = 1; i < 5; i++)
-    rect(-66, f.sprint.z0 + (i * f.lane) / 5, 100, 0.23, "#ffe7c2");
-  for (const a of CAMPUS.wings) {
-    rect(a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0, "#cfa56d");
-    if (a.passage) rect(-35.18, a.z0, 10.36, 11, "#fff4dc");
-    if (big) {
-      const vertical = a.z1 - a.z0 > a.x1 - a.x0;
-      const xx = vertical ? (a.x0 + a.x1) / 2 : 1,
-        zz = (a.z0 + a.z1) / 2;
-      if (vertical)
-        Array.from(a.name).forEach((c, i) =>
-          label(xx, zz + (i - 1) * 4.6, c, 4, "#523b22"),
-        );
-      else label(xx, zz, a.name, 4, "#523b22");
-    }
-  }
-  for (let a = -63; a < 34; a += 9)
-    if (a < -39 || a > -21) circle(a, 16.55, 5.61, "#579568");
-  for (let a = -63; a < 36; a += 9)
-    if (a < -39 || a > -21) circle(a, 83, 2, "#579568");
-  rect(7, 42, 22, 18, "#81b275");
-  rect(-42, 76, 24, 4, "#528578");
-  rect(-26, 85, 7, 2, "#a18d7b");
-  if (big) {
-    label(-31, 51, "中庭", 4, "#37645c");
-    label(18, 51, "教材園", 4, "#204637");
-  }
-  for (const [k, site] of Object.entries(sites)) {
-    const { x: a, z: b } = site,
-      active = site === delivery.target;
-    circle(a, b, active ? 7.5 : 6.1, active ? "#ffcb46" : "white");
-    circle(a, b, 5.5, site.color);
-    label(a, b, k, 6, "white");
-    if (big) {
-      const dx = k === "G" ? 17 : k === "S" ? -16 : 0;
-      const dz = k === "S" ? 0 : k === "G" ? 0 : -10;
-      rect(a + dx - 11, b + dz - 3, 22, 6, site.color);
-      label(a + dx, b + dz, site.name, 4, "white");
-    }
-  }
-  const p = delivery.pos;
-  if (range(p, sites.H) < 1 && screen) return;
-  ctx.save();
-  ctx.translate(x(p.x), Math.min(h - u * 4, z(p.z)));
-  ctx.rotate(delivery.yaw);
-  ctx.scale(u, u);
-  ctx.beginPath();
-  ctx.moveTo(0, -5);
-  ctx.lineTo(4, 4);
-  ctx.lineTo(0, 2);
-  ctx.lineTo(-4, 4);
-  ctx.closePath();
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  ctx.fillStyle = "#182c45";
-  ctx.fill();
-  ctx.restore();
-}
-const lens = new FlightCamera(camera);
-let screen = "order",
-  keys = new Set(),
-  pads = [
-    [0, 0],
-    [0, 0],
-  ];
-function clear() {
-  keys.clear();
-  pads = [
-    [0, 0],
-    [0, 0],
-  ];
-}
-function panel(type) {
-  clear();
-  screen = type;
-  $("cover").hidden = !type;
-  if (!type) return;
-  map($("atlas"), true);
-  const end = delivery.outcome,
-    totals = "累計 " + delivery.points + " 分　" + delivery.coins + " 金幣";
-  const content = {
-    order: [
-      "操場第一單",
-      "<b>校園餐車 → 司令台教練</b><br>從操場起飛，替教練送一份熱飯糰。<br><br>取餐後有 <em>90 秒</em> 保溫時間。<br>成功 +100 分、50 金幣，冷掉扣 30 分。",
-      "接單看地圖",
-    ],
-    briefing: [
-      "從黃色 H 起飛",
-      "按 <em>V</em> 切換 H 定點與機頭第一人稱。<br><b>按 W 約半秒</b> 升空，放開後按 <b>↑</b> 前進。<br>剩 2 公尺時放開搖桿，自動對位 2 秒。<br><br>取餐後按 F 對準司令台，或改送警衛室。",
-      "開始試飛",
-    ],
-    help: [
-      "飛行說明",
-      "左桿　W / S 升降，A / D 轉向<br>右桿　↑ ↓ 前後，← → 平移<br>V 切換 H 定點與機頭第一人稱<br>F 機頭朝目標　B 俯視　Q 地圖<br>R 回 H　G 改送　Esc 暫停<br>也能觸控雙桿或連接標準手把。<br><br>對準餐台、放開搖桿停 2 秒。<br>改送 G 要按 S 降落，停穩 1 秒。",
-      "繼續飛行",
-    ],
-    map: [
-      "校園地圖",
-      "<b>目前目標　" +
-        delivery.target.name +
-        "</b><br>深色箭頭是機頭方向。<br><br>H　操場起飛台<br>A　餐車取熱飯糰<br>S　司令台前懸停<br>G　警衛室旁降落",
-      "繼續飛行",
-    ],
-    result: [
-      end === "success" ? "送達成功！" : "飯糰冷掉了",
-      end === "success"
-        ? (delivery.guard ? "警衛已代收。" : "教練已收到熱飯糰。") +
-          "<br><em>+100 分　+50 金幣</em><br><br>" +
-          totals
-        : "這張單沒有收入。下次試試俯視對準。<br><em>−30 分　0 金幣</em><br><br>" +
-          totals,
-      "再接一單",
-    ],
-  }[type];
-  $("heading").textContent = content[0];
-  $("copy").innerHTML = content[1];
-  $("primary").textContent = content[2];
-  $("primary").hidden = false;
-  $("secondary").hidden = !(type === "map" && delivery.phase === "carry");
-  $("secondary").textContent = delivery.guard ? "改送司令台" : "改送警衛室";
-}
-$("primary").onclick = () => {
-  if (screen === "result") {
-    delivery.reset();
-    lens.overhead = false;
-    panel("order");
-  } else panel(screen === "order" ? "briefing" : "");
-};
-$("secondary").onclick = () => {
-  delivery.toggle();
-  panel("map");
-};
 $("switch").onclick = () => delivery.toggle();
 $("home").onclick = () => {
   if (delivery.phase !== "receipt") delivery.home();
@@ -322,25 +5,41 @@ $("home").onclick = () => {
 $("help").onclick = () => panel("help");
 $("mini").onclick = () => panel("map");
 $("aim").onclick = () => delivery.faceTarget();
-$("view").onclick = () => lens.toggle();
-$("ground").onclick = () => lens.toggle("ground");
-$("fpv").onclick = () => lens.toggle("fpv");
+$("view").onclick = () => changeView();
+$("ground").onclick = () => changeView("ground");
+$("fpv").onclick = () => changeView("fpv");
 $("down").onclick = () => {
   lens.overhead = !lens.overhead;
 };
+const keyName = (e) =>
+  e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
 addEventListener("keydown", (e) => {
-  const k = e.key.toLowerCase();
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (screen) {
-    if (["help", "map"].includes(screen) && ["q", "escape", "h"].includes(k))
-      panel("");
-    else if (k === "enter") {
-      e.preventDefault();
-      $("primary").click();
-    }
+  const k = keyName(e);
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat) {
+    if (!screen) e.preventDefault();
     return;
   }
-  if (k.startsWith("arrow")) e.preventDefault();
+  if (screen) {
+    if (["help", "map"].includes(screen) && ["q", "escape", "h"].includes(k)) panel("");
+    else if (k === "enter") {
+      e.preventDefault();
+      const focused = document.activeElement;
+      (focused.tagName === "BUTTON" &&
+      focused.matches("#cover button") &&
+      focused.matches(":focus-visible") &&
+      focused.offsetWidth
+        ? focused
+        : $("primary")
+      ).click();
+    } else if (k === "v" && screen === "briefing") changeView();
+    else if (k === "escape" && ["instructions", "briefing"].includes(screen)) panel("order");
+    else if (k === "g" && screen === "map" && !$("secondary").hidden) $("secondary").click();
+    else if (["order", "result"].includes(screen) && /^[0-9]$/.test(k))
+      selectLevel(Number(k) || 10);
+    return;
+  }
+  if (k.startsWith("arrow") || k === " ") e.preventDefault();
   keys.add(k);
   const id = {
     f: "aim",
@@ -354,7 +53,7 @@ addEventListener("keydown", (e) => {
   }[k];
   if (id) $(id).click();
 });
-addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("keyup", (e) => keys.delete(keyName(e)));
 addEventListener("blur", () => {
   clear();
   if (!screen) panel("help");
@@ -368,17 +67,44 @@ for (const [i, id] of ["left", "right"].entries()) {
   stick.onpointermove = (e) => {
     if (!stick.hasPointerCapture(e.pointerId)) return;
     const b = stick.getBoundingClientRect();
-    pads[i] = [
-      (e.clientX - b.left) / b.width - 0.5,
-      (e.clientY - b.top) / b.height - 0.5,
-    ].map((v) => clamp(v * 3, -1, 1));
+    pads[i] = [(e.clientX - b.left) / b.width - 0.5, (e.clientY - b.top) / b.height - 0.5].map(
+      (v) => clamp(v * 3, -1, 1),
+    );
   };
   stick.onlostpointercapture = () => (pads[i] = [0, 0]);
 }
-function controls() {
-  const pad = Array.from(navigator.getGamepads?.() || []).find(
-    (p) => p && p.mapping === "standard",
-  );
+function getPad() {
+  try {
+    return Array.from(navigator.getGamepads?.() || []).find((p) => p && p.mapping === "standard");
+  } catch {
+    return null;
+  }
+}
+let lastButtons = [];
+function padButtons(pad) {
+  const active = pad?.buttons.map((b) => b.pressed) || [];
+  const tapped = (n) => active[n] && !lastButtons[n];
+  if (screen) {
+    if (tapped(0)) $("primary").click();
+    else if (tapped(1) && !$("secondary").hidden) $("secondary").click();
+    else if (tapped(9) && ["map", "help"].includes(screen)) panel("");
+    else if (screen === "order" && (tapped(14) || tapped(15)))
+      selectLevel(clamp(delivery.order.level + (tapped(14) ? -1 : 1), 1, 10));
+    else if (screen === "briefing" && tapped(3)) changeView();
+  } else {
+    for (const [i, name] of [
+      [0, "aim"],
+      [1, "down"],
+      [2, "switch"],
+      [3, "view"],
+      [8, "mini"],
+      [9, "help"],
+    ])
+      if (tapped(i)) $(name).click();
+  }
+  lastButtons = active;
+}
+function controls(pad = getPad()) {
   const axes = [
     ["a", "d"],
     ["w", "s"],
@@ -414,6 +140,29 @@ function controls() {
         : "鍵盤";
   return { turn: axes[0], lift: -axes[1], right: axes[2], forward: -axes[3] };
 }
+function guidance(g, d, bird) {
+  const delta = g.target.y - g.pos.y,
+    isG = g.guard,
+    high = g.pos.y >= 28;
+  if (g.phase === "receipt")
+    return isG ? "已停槳，警衛取餐中" : g.destination.person + "正在確認收餐";
+  if (g.blocked) return "碰到障礙，先退開再調整高度";
+  if (g.shake >= 70) return "快打翻了！放開搖桿，讓餐點穩定";
+  if (g.pos.y < g.start.y + 0.11 && range(g.pos, g.start) < 1) return "按 W 或上推左桿起飛";
+  if (d > 2.45) {
+    if (!bird && lens.mode === "ground" && lens.occluded) return "視線受阻，按 V 切換機頭視角";
+    if (d > 38 && g.order.level >= 3 && !high) return "可升到 30 m 越過屋頂，按 F 對準";
+    if (d < 13 && Math.abs(delta) > 6) return "剩 2 m 放開右桿，按 B 俯視落點";
+    if (bird)
+      return lens.mode === "fpv" ? "機腹俯視，畫面上方是機頭" : "地圖朝上，前進仍以機頭為準";
+    return "按 F 對準，剩 2 m 放開右桿";
+  }
+  if (d > 1) return "放開右桿，自動對準中心";
+  if (isG) return g.pos.y < 0.3 ? "停穩 1 秒，自動停槳" : "按 S 或下拉左桿降落";
+  if (Math.abs(delta) > 0.4)
+    return (delta > 0 ? "W 上升 " : "S 下降 ") + Math.abs(delta).toFixed(1) + " m，接近後放開";
+  return g.phase === "pickup" ? "放開搖桿，懸停 2 秒取餐" : "放開搖桿，懸停 2 秒交餐";
+}
 function display() {
   const g = delivery,
     p = g.pos,
@@ -425,28 +174,53 @@ function display() {
   $("impact").classList.toggle("active", !screen && !received && g.blocked > 0);
   const yaw = g.yaw,
     front = new V(Math.sin(yaw), 0, -Math.cos(yaw));
+  pad.position.set(g.start.x - 2 * Island.PAD.z, g.start.base, g.start.z);
   drone.root.position.copy(p);
-  drone.root.rotation.y = -yaw;
-  drone.animate(performance.now() / 1000, p.y > 0.33, true, true);
-  shadow.position.set(p.x, 0.075, p.z);
+  const pitch = -0.018 * g.velocity.dot(front);
+  const bank = -0.016 * (g.velocity.x * Math.cos(yaw) + g.velocity.z * Math.sin(yaw));
+  drone.root.rotation.set(pitch, -yaw, bank, "YXZ");
+  drone.animate(
+    performance.now() / 1000,
+    p.y > 0.33 && p.distanceTo(new V(g.start.x, g.start.y, g.start.z)) > 0.04,
+    true,
+    true,
+  );
+  const floor = p.z > 37 && p.z < 65 && p.x > -48 && p.x < 36 ? 0.86 : 0;
+  shadow.position.set(p.x, floor + 0.075, p.z);
+  shadow.scale.setScalar(1 + Math.min(0.76, p.y * 0.048));
+  shadow.material.opacity = clamp(0.4 - p.y * 0.015, 0.08, 0.4);
+  meal.show(g);
+  landingCue(g);
   if (received) {
-    parcel.position.set(goal.x, goal.y - 1, goal.z);
-    if (isG) parcel.position.y = 0.22;
+    parcel.position.set(goal.x + (isG ? 0.46 : 0), isG ? 0.22 : goal.base + 1.09, goal.z);
     parcel.position.lerp(
-      (isG ? guard : coach).position.clone().add(new V(0, 1, 0)),
+      recipients
+        .get(goal)
+        .position.clone()
+        .add(new V(0, 1, 0)),
       clamp(1 - g.receipt, 0, 1),
     );
-  } else if (carrying) parcel.position.copy(p).add(new V(0, -0.29, 0));
-  else parcel.position.set(sites.A.x, 1.09, sites.A.z);
+  } else if (carrying) {
+    const lower = clamp((0.62 - p.y) / 0.37, 0, 1);
+    parcel.position.set(p.x + 0.46 * lower, Math.max(0.2, p.y - 0.32), p.z);
+  } else parcel.position.set(g.order.shop.x, g.order.shop.base + 1.09, g.order.shop.z);
   parcel.visible = !g.outcome;
   const { bird, fpv, ground } = lens.update(g, screen === "order");
   drone.root.visible = !fpv && p.distanceTo(camera.position) > 0.43;
   if (fpv && carrying) parcel.visible = false;
-  $("ground").setAttribute("aria-pressed", ground);
+  cradle.visible = carrying && !fpv && p.y > 0.56;
+  cradle.position.copy(p);
+  cradle.rotation.y = -yaw;
+  parcel.scale.setScalar(carrying ? 0.8 : 1);
+  parcel.rotation.y = carrying ? -yaw : 0;
+  $("ground").setAttribute("aria-pressed", !fpv);
   $("fpv").setAttribute("aria-pressed", fpv);
   $("down").setAttribute("aria-pressed", bird);
   $("down").textContent = bird ? "返回 B" : "俯視 B";
   $("reticle").hidden = !fpv;
+  $("reticle").classList.toggle("nadir", fpv && bird);
+  shadow.visible = !(bird && fpv);
+  if (bird && fpv && isG && p.y < 0.7) parcel.visible = false;
   const tracker = $("tracker"),
     distance = p.distanceTo(lens.eye);
   tracker.hidden = !ground || (distance < 8 && !lens.occluded);
@@ -459,88 +233,92 @@ function display() {
       ? "視線遮蔽 · V 看機頭"
       : "距 H " + Math.round(range(p, g.start || sites.H)) + " m";
   }
-  const here = new V(goal.x, goal.y + 0.95, goal.z).project(camera);
   const dx = goal.x - p.x,
     dz = goal.z - p.z;
-  const right = bird ? dx : dx * Math.cos(yaw) + dz * Math.sin(yaw),
-    ahead = bird ? -dz : dx * front.x + dz * front.z;
-  const arrow = "↑↗→↘↓↙←↖"[
-    (Math.round((Math.atan2(right, ahead) * 4) / Math.PI) + 8) % 8
-  ];
-  const beacon = $("beacon"),
-    visible =
-      here.z < 1 &&
-      here.z > -1 &&
-      Math.abs(here.x) < 0.93 &&
-      Math.abs(here.y) < 0.86;
-  beacon.hidden = !visible || d < 1.4 || received;
-  beacon.style.left =
-    clamp(((here.x + 1) * innerWidth) / 2, 72, innerWidth - 72) + "px";
-  beacon.style.top =
-    clamp(
-      Math.min(
-        ((1 - here.y) * innerHeight) / 2,
-        ground && Math.abs(here.x) < 0.27 ? innerHeight * 0.5 - 52 : Infinity,
-      ),
-      innerHeight < 500 ? 90 : 148,
-      innerHeight - 105,
-    ) + "px";
-  beacon.style.background = goal.color;
-  beacon.textContent = goal.name + " · " + d.toFixed(1) + " m";
+  const right = dx * Math.cos(yaw) + dz * Math.sin(yaw),
+    ahead = dx * front.x + dz * front.z;
+  const arrow = "↑↗→↘↓↙←↖"[(Math.round((Math.atan2(right, ahead) * 4) / Math.PI) + 8) % 8];
+  const marker = new V(goal.x, goal.base + (bird ? 0.06 : 1.55), goal.z).project(camera);
+  const beacon = $("beacon");
+  beacon.hidden =
+    received ||
+    d < 1.35 ||
+    Math.abs(marker.z) > 1 ||
+    Math.abs(marker.x) > 0.94 ||
+    Math.abs(marker.y) > 0.88 ||
+    (ground && lens.occluded);
+  if (!beacon.hidden) {
+    const w = innerWidth,
+      h = innerHeight;
+    let left = clamp(((marker.x + 1) * w) / 2, 82, w - 82);
+    let top = clamp(((1 - marker.y) * h) / 2 - 8, h < 510 ? 106 : 150, h - 120);
+    if (ground && Math.abs(marker.x) < 0.33) top = Math.min(top, h / 2 - 50);
+    // Float clear of the map, the Mode 2 transmitter and the lens selector.
+    if (top < (w < 600 ? 236 : 339)) {
+      if (w >= 960 && h >= 600) left = Math.max(left, 295);
+      left = Math.min(left, w - (w < 600 ? 188 : Math.min(w * 0.16, 205) + 102));
+    }
+    if (h < 500 && top < 119) top = 119;
+    if (w > 780 && h > 550 && Math.abs(left - w / 2) < 212) top = Math.max(top, 168);
+    if (w < 590) left = clamp(left, 81, w - 81);
+    beacon.style.left = left + "px";
+    beacon.style.top = top + "px";
+    beacon.style.background = goal.color;
+    beacon.textContent = goal.name + " · " + d.toFixed(1) + " m";
+  }
   $("alt").textContent = "高度 " + p.y.toFixed(1) + " m";
   $("speed").textContent = g.velocity.length().toFixed(1) + " m/s";
   $("money").textContent = g.points + " 分 · " + g.coins + " 幣";
+  $("guide").textContent = received
+    ? "交接確認"
+    : (carrying ? "送餐" : "取餐") + "  /  目標高度 " + goal.y.toFixed(1) + " m";
   $("target").textContent = received
-    ? "交接確認中…"
-    : (carrying ? "送往 " : "取餐 · ") +
-      goal.name +
-      "　" +
-      (d < 1 ? "◎" : arrow) +
-      " " +
-      d.toFixed(1) +
-      " m";
-  const vertical = p.y - goal.y;
-  $("tip").textContent = received
-    ? isG
-      ? "已停槳，警衛取餐中"
-      : "教練取餐中"
-    : g.blocked
-      ? "前方有障礙，先退開再調整高度"
-      : p.y < 0.43 && range(p, sites.H) < 1
-        ? "按 W 或上推左桿起飛"
-        : d > 2.45
-          ? bird
-            ? "箭頭指方向，前進仍以機頭為準"
-            : "F 對準方向，剩 2 m 放開搖桿"
-          : d > 1
-            ? "放開右桿，自動對準中心"
-            : isG
-              ? p.y < 0.3
-                ? "停穩 1 秒，自動停槳"
-                : "按 S 或下拉左桿降落"
-              : Math.abs(vertical) > 0.41
-                ? vertical > 0
-                  ? "下降 ↓ 靠近餐台"
-                  : "上升 ↑ 靠近餐台"
-                : "放開搖桿，懸停 2 秒";
-  $("meter").firstElementChild.style.width =
-    (100 * g.hold) / (isG ? 1 : 2) + "%";
+    ? goal.person + "取餐中"
+    : goal.name + "　" + (d < 1 ? "◎" : arrow) + " " + d.toFixed(1) + " m";
+  $("tip").textContent = guidance(g, d, bird);
+  if (g.hold > 0)
+    $("guide").textContent =
+      (isG ? "降落" : carrying ? "交餐" : "取餐") +
+      "中　" +
+      Math.max(0, (isG ? 1 : 2) - g.hold).toFixed(1) +
+      " 秒";
+  $("meter").firstElementChild.style.width = (100 * g.hold) / (isG ? 1 : 2) + "%";
   $("cargo").hidden = !carrying;
-  $("heat").textContent = "熱飯糰  " + Math.ceil(g.remaining) + " 秒";
-  $("switch").textContent = (isG ? "改送司令台" : "改送警衛室") + " G";
+  if (carrying) {
+    $("heat").textContent =
+      g.order.dish + (g.order.seconds ? "  " + Math.ceil(g.remaining) + " 秒" : "");
+    $("heat").classList.toggle("warning", !!g.order.seconds && g.remaining <= 15);
+    $("liquid").hidden = !g.order.liquid;
+    $("sway").textContent = "搖晃 " + Math.floor(g.shake) + "%";
+    $("liquid").lastElementChild.firstElementChild.style.width = g.shake + "%";
+    $("liquid").classList.toggle("warning", g.shake >= 70);
+    $("switch").hidden = !g.order.allowGuard;
+    $("switch").textContent = switchTitle(g) + " G";
+  }
   map($("mini").firstElementChild, false);
+  sky.position.copy(camera.position);
+  prepareScene(camera, quality < 0.8);
   renderer.render(scene, camera);
 }
 let last = 0,
   drawn = "";
+addEventListener("resize", () => {
+  drawn = "";
+});
 function animate(now) {
   const seconds = clamp((now - last) / 1000, 0, 0.25);
   last = now;
+  adaptQuality(seconds);
+  const gamepad = getPad();
+  padButtons(gamepad);
   if (!screen) {
-    const input = controls(),
+    const input = controls(gamepad),
       n = Math.ceil(seconds * 90);
     for (let i = 0; i < n; i++) delivery.move(seconds / n, input);
-    if (delivery.outcome) panel("result");
+    if (delivery.outcome) {
+      logbook.record();
+      panel("result");
+    }
   }
   if (!screen || drawn !== screen) {
     display();

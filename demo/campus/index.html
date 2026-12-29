@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>中正空運隊 · 操場第一單</title>
+<title>中正空運隊 · 新店無人機外送</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="flight.css">
 </head>
 <body>
 <canvas id="world"></canvas>
 <div id="impact" aria-hidden="true"></div>
-<header><div class="glass title"><span class="tag">LV 01</span><b>中正空運隊</b></div>
+<header><div class="glass title"><span class="tag" id="level">LV 01</span><b>中正空運隊</b></div>
 <div class="glass stats"><span id="alt"></span><span id="speed"></span><strong id="money"></strong></div>
-<button id="aim">對準 F</button><button id="down" aria-pressed="false" aria-keyshortcuts="B">俯視 B</button><button id="home">回 H</button><button id="help">說明</button></header>
+<button id="aim">對準 F</button><button id="down" aria-pressed="false" aria-keyshortcuts="B">俯視 B</button><button id="home" title="返回起飛點 R">回 H</button><button id="help">說明</button></header>
 <div id="views" role="group" aria-label="切換飛行視角，快捷鍵 V">
   <button id="ground" aria-pressed="true" aria-label="H 起飛點定點目視"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/></svg>H 定點</button>
   <button id="fpv" aria-pressed="false" aria-label="無人機第一人稱 FPV"><svg viewBox="0 0 24 24"><path d="M2 9L5 6H19L22 9V17H15L12 14L9 17H2Z"/><path d="M6 11H8M16 11H18"/></svg>機頭 FPV</button>
   <button id="view" aria-label="切換視角 V" aria-keyshortcuts="V" title="切換視角 V">V</button>
 </div>
 <div id="reticle" hidden></div><div id="tracker" hidden><span></span></div>
-<button id="mini" aria-label="展開地圖"><canvas width="360" height="424"></canvas><small>全圖 Q</small></button>
+<button id="mini" aria-label="展開地圖"><canvas width="384" height="384"></canvas><small>全圖 Q</small></button>
 <div id="beacon"></div>
 <aside id="controller-preview" aria-label="無人機遙控器預覽，美國手，左搖桿 WASD，右搖桿方向鍵">
       <svg viewBox="0 0 328 219" aria-hidden="true">
@@ -80,16 +80,36 @@
       </svg>
       <div>無人機遙控器<span id="controller-source">鍵盤</span></div>
     </aside>
-<div id="hud"><div id="target"></div><div id="tip"></div><div id="meter"><i></i></div>
-<div id="cargo"><b id="heat"></b><button id="switch"></button></div></div>
+<div id="hud"><div id="guide"></div><div id="target"></div><div id="tip"></div><div id="meter"><i></i></div>
+<div id="cargo">
+<b id="heat"></b>
+<div id="liquid" hidden><span id="sway"></span><div><i></i></div></div>
+<button id="switch"></button></div></div>
 <div class="stick" id="left"><span>升</span><span>右轉</span><span>降</span><span>左轉</span><i></i></div>
 <div class="stick" id="right"><span>前</span><span>右</span><span>後</span><span>左</span><i></i></div>
-<section id="cover"><article>
-<div id="sheet"><div id="eyebrow">新店中正國小　 /　LEVEL 01</div>
-<h1 id="heading">操場第一單</h1>
-<div id="copy">正在準備校園…</div>
-<div id="actions"><button id="primary" hidden></button><button id="secondary" hidden></button></div>
-</div><canvas id="atlas" width="660" height="780"></canvas>
+<section id="cover" role="dialog" aria-modal="true" aria-labelledby="heading"><article>
+<div id="sheet">
+  <div id="eyebrow">新店中正國小　 /　中正空運隊</div>
+  <h1 id="heading">操場第一單</h1>
+  <div id="ticket" hidden>
+    <canvas id="dish" width="160" height="160" aria-hidden="true"></canvas>
+    <div><strong id="meal"></strong><span id="risk"></span></div>
+    <b>＋50 幣</b>
+  </div>
+  <div id="route"></div>
+  <div id="copy">正在準備校園…</div>
+  <div id="preflight" hidden>
+    <button id="choose-ground" aria-pressed="true">H 定點</button>
+    <button id="choose-fpv" aria-pressed="false">機頭 FPV</button>
+  </div>
+  <div id="actions"><button id="primary" hidden></button><button id="secondary" hidden></button></div>
+</div>
+<div id="chart"><canvas id="atlas" width="840" height="840" aria-label="任務地圖"></canvas>
+<div id="maptools"><button id="scale">任務範圍</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
+</div>
+<nav id="levels" aria-label="選擇關卡" hidden>
+  <div id="level-summary"></div><div id="level-list"></div>
+</nav>
 </article></section>
 <script src="../island/vendor/three.r128.min.js"></script>
 <script src="../island/flight.js"></script>
@@ -98,5 +118,15 @@
 <script src="model.js"></script>
 <script src="level.js"></script>
 <script src="camera.js"></script>
+<script src="streets.js"></script>
+<script src="blocks.js"></script>
+<script src="district.js"></script>
+<script src="landmarks.js"></script>
+<script src="progress.js"></script>
+<script src="map.js"></script>
+<script src="detail.js"></script>
+<script src="visuals.js"></script>
+<script src="world.js"></script>
+<script src="ticket.js"></script>
 <script src="play.js"></script>
 </body></html>

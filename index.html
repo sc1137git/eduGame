@@ -393,6 +393,7 @@
     ======================================================================
     */
     const THUMBNAILS = {
+      delivery: '<img src="demo/campus/cover.jpg" alt="" width="960" height="540">',
       worlds: '<span class="destinations" aria-hidden="true">' +
         ['stars','desert','taipei','bitan'].map(scene =>
           '<img src="demo/island/worlds/' + scene + '.webp" alt="" width="760" height="492">'
@@ -606,6 +607,16 @@
     ======================================================================
     */
     const CARD_DATA = [
+      {
+        title: '中正空運隊',
+        href: 'demo/campus/index.html',
+        tag: 'tool',
+        badge: '單人外送 · 10 關',
+        description: '從新店中正國小起飛，切換 H 定點和機頭視角，練習取餐、避障與降落交貨。',
+        chips: ['無人機外送', 'Mode 2'],
+        keywords: ['新店', '中正國小', '空拍', '麥當勞', '無人機', 'FPV', '美國手', '單人', 'delivery'],
+        thumbnail: 'delivery',
+      },
       {
         title: '無人機足球・五大場景',
         href: 'demo/Drone_Soccer.html?scenes',

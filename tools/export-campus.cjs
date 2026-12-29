@@ -1,4 +1,4 @@
-// node tools/export-campus.cjs > Campus-Level1.html
+// node tools/export-campus.cjs > Campus-Delivery.html
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const read = name => readFileSync(join(__dirname, '../demo/campus', name), 'utf8');

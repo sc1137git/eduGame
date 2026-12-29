@@ -12,7 +12,13 @@
 <div id="impact" aria-hidden="true"></div>
 <header><div class="glass title"><span class="tag">LV 01</span><b>中正空運隊</b></div>
 <div class="glass stats"><span id="alt"></span><span id="speed"></span><strong id="money"></strong></div>
-<button id="aim">對準 F</button><button id="view">俯視 V</button><button id="home">回 H</button><button id="help">說明</button></header>
+<button id="aim">對準 F</button><button id="down" aria-pressed="false" aria-keyshortcuts="B">俯視 B</button><button id="home">回 H</button><button id="help">說明</button></header>
+<div id="views" role="group" aria-label="切換飛行視角，快捷鍵 V">
+  <button id="ground" aria-pressed="true" aria-label="H 起飛點定點目視"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/></svg>H 定點</button>
+  <button id="fpv" aria-pressed="false" aria-label="無人機第一人稱 FPV"><svg viewBox="0 0 24 24"><path d="M2 9L5 6H19L22 9V17H15L12 14L9 17H2Z"/><path d="M6 11H8M16 11H18"/></svg>機頭 FPV</button>
+  <button id="view" aria-label="切換視角 V" aria-keyshortcuts="V" title="切換視角 V">V</button>
+</div>
+<div id="reticle" hidden></div><div id="tracker" hidden><span></span></div>
 <button id="mini" aria-label="展開地圖"><canvas width="360" height="424"></canvas><small>全圖 Q</small></button>
 <div id="beacon"></div>
 <aside id="controller-preview" aria-label="無人機遙控器預覽，美國手，左搖桿 WASD，右搖桿方向鍵">
@@ -91,5 +97,6 @@
 <script src="../island/equipment.js"></script>
 <script src="model.js"></script>
 <script src="level.js"></script>
+<script src="camera.js"></script>
 <script src="play.js"></script>
 </body></html>

@@ -450,3 +450,130 @@ h1 {
     top: 78px;
   }
 }
+
+#views {
+  position: fixed;
+  top: calc(var(--pad) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 2px;
+  background: #09232ff0;
+  border: 1px solid #ffffff4a;
+  box-shadow: 0 3px 14px #061d302e;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+#views button {
+  border-radius: 10px;
+  border: 0;
+  padding: 6px 12px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: none;
+  background: transparent;
+}
+#views svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#views #view {
+  font: 700 12px monospace;
+  color: #deeff5;
+  border: 1px solid #c8f4ff57;
+  padding: 5px 8px;
+  margin: 0 3px;
+  border-radius: 7px;
+}
+#views button:hover {
+  background: #ffffff20;
+}
+#views button[aria-pressed="true"],
+#down[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--ink);
+}
+#reticle,
+#tracker {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #062334a1);
+  width: 40px;
+  height: 19px;
+}
+#reticle {
+  background: linear-gradient(90deg, #fff 28%, transparent 28% 72%, white 72%)
+    center/100% 2px no-repeat;
+}
+#reticle:after {
+  content: "";
+  position: absolute;
+  inset: 7px calc(50% - 2.5px);
+  background: white;
+  border-radius: 50%;
+}
+#tracker {
+  width: 68px;
+  height: 40px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+#tracker span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(100% + 8px);
+  background: #092331ce;
+  border-radius: 7px;
+  white-space: nowrap;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+#tracker.lost {
+  color: #ffdb78;
+  border-left-color: currentColor;
+  border-right-color: currentColor;
+}
+@media (max-width: 780px), (max-height: 550px) {
+  #views {
+    top: calc(var(--pad) + 40px);
+    padding: 3px;
+  }
+  #views button {
+    font-size: 12px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  #views svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 590px) and (orientation: portrait) {
+  #views {
+    left: var(--pad);
+    transform: none;
+    top: 56px;
+  }
+  #mini {
+    top: 56px;
+    width: clamp(83px, 25vw, 108px);
+  }
+  #view {
+    display: none !important;
+  }
+}

@@ -241,8 +241,8 @@ function map(canvas, big) {
   ctx.fill();
   ctx.restore();
 }
+const lens = new FlightCamera(camera);
 let screen = "order",
-  overhead = false,
   keys = new Set(),
   pads = [
     [0, 0],
@@ -271,12 +271,12 @@ function panel(type) {
     ],
     briefing: [
       "從黃色 H 起飛",
-      "機頭已朝向右方的 <em>A 餐車</em>。<br><b>按 W 約半秒</b> 升空，放開後按 <b>↑</b> 前進。<br>剩 2 公尺時放開搖桿，自動對位 2 秒。<br><br>取餐後按 F 對準司令台，或改送警衛室。",
+      "按 <em>V</em> 切換 H 定點與機頭第一人稱。<br><b>按 W 約半秒</b> 升空，放開後按 <b>↑</b> 前進。<br>剩 2 公尺時放開搖桿，自動對位 2 秒。<br><br>取餐後按 F 對準司令台，或改送警衛室。",
       "開始試飛",
     ],
     help: [
       "飛行說明",
-      "左桿　W / S 升降，A / D 轉向<br>右桿　↑ ↓ 前後，← → 平移<br>F 機頭朝目標　V 俯視　Q 地圖<br>R 回 H　G 改送　Esc 暫停<br>也能觸控雙桿或連接標準手把。<br><br>對準餐台、放開搖桿停 2 秒。<br>改送 G 要按 S 降落，停穩 1 秒。",
+      "左桿　W / S 升降，A / D 轉向<br>右桿　↑ ↓ 前後，← → 平移<br>V 切換 H 定點與機頭第一人稱<br>F 機頭朝目標　B 俯視　Q 地圖<br>R 回 H　G 改送　Esc 暫停<br>也能觸控雙桿或連接標準手把。<br><br>對準餐台、放開搖桿停 2 秒。<br>改送 G 要按 S 降落，停穩 1 秒。",
       "繼續飛行",
     ],
     map: [
@@ -307,7 +307,7 @@ function panel(type) {
 $("primary").onclick = () => {
   if (screen === "result") {
     delivery.reset();
-    overhead = false;
+    lens.overhead = false;
     panel("order");
   } else panel(screen === "order" ? "briefing" : "");
 };
@@ -322,8 +322,11 @@ $("home").onclick = () => {
 $("help").onclick = () => panel("help");
 $("mini").onclick = () => panel("map");
 $("aim").onclick = () => delivery.faceTarget();
-$("view").onclick = () => {
-  overhead = !overhead;
+$("view").onclick = () => lens.toggle();
+$("ground").onclick = () => lens.toggle("ground");
+$("fpv").onclick = () => lens.toggle("fpv");
+$("down").onclick = () => {
+  lens.overhead = !lens.overhead;
 };
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
@@ -342,6 +345,7 @@ addEventListener("keydown", (e) => {
   const id = {
     f: "aim",
     v: "view",
+    b: "down",
     h: "help",
     escape: "help",
     q: "mini",
@@ -435,35 +439,26 @@ function display() {
   } else if (carrying) parcel.position.copy(p).add(new V(0, -0.29, 0));
   else parcel.position.set(sites.A.x, 1.09, sites.A.z);
   parcel.visible = !g.outcome;
-  const bird = overhead || screen === "order";
-  if (screen === "order") {
-    camera.up.set(0, 1, 0);
-    camera.position.set(-44, 29, 25);
-    camera.lookAt(-15, 0, -10);
-  } else {
-    const offset = bird
-      ? new V(0, 15, 0)
-      : front
-          .clone()
-          .multiplyScalar(-3.4)
-          .add(new V(0, 1.95, 0));
-    const step = offset.clone().normalize().multiplyScalar(0.22);
-    camera.position.copy(p);
-    for (let i = 0; i < offset.length() / 0.22; i++) {
-      const next = camera.position.clone().add(step);
-      if (g.hit(next, 0.105)) break;
-      camera.position.copy(next);
-    }
-    if (bird) {
-      camera.up.set(0, 0, -1);
-      camera.lookAt(p);
-    } else {
-      camera.up.set(0, 1, 0);
-      camera.lookAt(p.clone().addScaledVector(front, 1.8));
-    }
+  const { bird, fpv, ground } = lens.update(g, screen === "order");
+  drone.root.visible = !fpv && p.distanceTo(camera.position) > 0.43;
+  if (fpv && carrying) parcel.visible = false;
+  $("ground").setAttribute("aria-pressed", ground);
+  $("fpv").setAttribute("aria-pressed", fpv);
+  $("down").setAttribute("aria-pressed", bird);
+  $("down").textContent = bird ? "返回 B" : "俯視 B";
+  $("reticle").hidden = !fpv;
+  const tracker = $("tracker"),
+    distance = p.distanceTo(lens.eye);
+  tracker.hidden = !ground || (distance < 8 && !lens.occluded);
+  if (!tracker.hidden) {
+    const at = p.clone().project(camera);
+    tracker.style.left = ((at.x + 1) * innerWidth) / 2 + "px";
+    tracker.style.top = ((1 - at.y) * innerHeight) / 2 + "px";
+    tracker.classList.toggle("lost", lens.occluded);
+    tracker.firstElementChild.textContent = lens.occluded
+      ? "視線遮蔽 · V 看機頭"
+      : "距 H " + Math.round(range(p, g.start || sites.H)) + " m";
   }
-  drone.root.visible = p.distanceTo(camera.position) > 0.72;
-  camera.updateMatrixWorld();
   const here = new V(goal.x, goal.y + 0.95, goal.z).project(camera);
   const dx = goal.x - p.x,
     dz = goal.z - p.z;
@@ -482,10 +477,16 @@ function display() {
   beacon.style.left =
     clamp(((here.x + 1) * innerWidth) / 2, 72, innerWidth - 72) + "px";
   beacon.style.top =
-    clamp(((1 - here.y) * innerHeight) / 2, 115, innerHeight - 105) + "px";
+    clamp(
+      Math.min(
+        ((1 - here.y) * innerHeight) / 2,
+        ground && Math.abs(here.x) < 0.27 ? innerHeight * 0.5 - 52 : Infinity,
+      ),
+      innerHeight < 500 ? 90 : 148,
+      innerHeight - 105,
+    ) + "px";
   beacon.style.background = goal.color;
   beacon.textContent = goal.name + " · " + d.toFixed(1) + " m";
-  $("view").textContent = overhead ? "跟隨 V" : "俯視 V";
   $("alt").textContent = "高度 " + p.y.toFixed(1) + " m";
   $("speed").textContent = g.velocity.length().toFixed(1) + " m/s";
   $("money").textContent = g.points + " 分 · " + g.coins + " 幣";

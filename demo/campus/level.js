@@ -23,6 +23,7 @@ function campusCollider(scene) {
   scene.traverseVisible((mesh) => {
     if (
       !mesh.isMesh ||
+      mesh.userData.groundMark ||
       (mesh.material.transparent && mesh.material.opacity < 0.4)
     )
       return;
@@ -89,10 +90,10 @@ class Delivery {
     this.remaining = 90;
     this.hold = 0;
     this.outcome = "";
-    this.blocked = 0;
     this.home();
   }
   home() {
+    this.blocked = 0;
     this.pos = startPos();
     this.velocity = new V();
     this.faceTarget();

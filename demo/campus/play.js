@@ -34,6 +34,7 @@ function station(site) {
   );
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.055;
+  ring.userData.groundMark = true;
   g.add(ring);
   if (site !== sites.G) {
     box(g, site.color, 0, 0.43, 0, 1.19, 0.78, 0.85);
@@ -76,6 +77,7 @@ function station(site) {
     );
     sign.rotation.x = -Math.PI / 2;
     sign.position.y = 0.045;
+    sign.userData.groundMark = true;
     g.add(sign);
   }
   return g;
@@ -416,6 +418,7 @@ function display() {
     isG = goal === sites.G;
   const carrying = g.phase === "carry",
     received = g.phase === "receipt";
+  $("impact").classList.toggle("active", !screen && !received && g.blocked > 0);
   const yaw = g.yaw,
     front = new V(Math.sin(yaw), 0, -Math.cos(yaw));
   drone.root.position.copy(p);

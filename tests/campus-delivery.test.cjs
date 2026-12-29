@@ -37,7 +37,13 @@ test("One order, two manual legs, exactly one payout after acceptance", () => {
   assert.equal(g.coins, 50);
 });
 test("Guard requires selection, landing and a stopped drone", () => {
-  const g = new Delivery(() => false);
+  const scene = new THREE.Scene(),
+    mark = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.22));
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.set(sites.G.x, 0.045, sites.G.z);
+  mark.userData.groundMark = true;
+  scene.add(mark);
+  const g = new Delivery(campusCollider(scene));
   point(g, "A");
   fly(g, 200);
   point(g, "G");
@@ -47,8 +53,10 @@ test("Guard requires selection, landing and a stopped drone", () => {
   g.pos.y = 2;
   fly(g, 180);
   assert.equal(g.phase, "carry");
-  point(g, "G");
-  fly(g, 100);
+  fly(g, 60, { lift: -1 });
+  assert.equal(g.pos.y, sites.G.y);
+  assert.equal(g.blocked, 0);
+  fly(g, 90);
   assert.equal(g.phase, "receipt");
   assert.equal(g.points, 0);
   fly(g, 120);
@@ -78,9 +86,19 @@ test("Building blocks a horizontal approach but allows flying above", () => {
   scene.add(wall);
   const g = new Delivery(campusCollider(scene));
   fly(g, 42, { lift: 1 });
+  assert.equal(g.blocked, 0);
   fly(g, 100, { forward: 1 });
   assert.ok(g.pos.x < -24.5);
+  assert.ok(g.blocked > 0);
   fly(g, 100, { lift: 1 });
+  assert.equal(g.blocked, 0);
   fly(g, 100, { forward: 1 });
   assert.ok(g.pos.x > -23);
+});
+test("Returning to H clears the collision warning immediately", () => {
+  const g = new Delivery((p) => p.y > 1);
+  fly(g, 45, { lift: 1 });
+  assert.ok(g.blocked > 0);
+  g.home();
+  assert.equal(g.blocked, 0);
 });
